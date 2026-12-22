@@ -1,0 +1,82 @@
+# Tallow
+
+**Keep the lamp lit until dawn.** Tallow is a horror survival roguelike that runs in the browser. You carry the last lamp in a parish where the sun has stopped coming up, your weapons work by themselves, and everything you put down leaves behind the fat that keeps your light burning.
+
+![A keeper in a circle of lamplight, surrounded by the congregation](docs/late.jpg)
+
+> **Content warning:** body horror, blood, sudden loud noises, jump scares and flickering light. The game says so before it starts, and flashes, jump scares, screen shake and volume can all be turned down or off.
+
+## Playing
+
+| | |
+|---|---|
+| **Move** | WASD or arrow keys, or press anywhere and drag (mouse or thumb) |
+| **Choose an upgrade** | Click, tap, or 1 / 2 / 3. R redraws |
+| **Pause** | Esc, P or the button. It also pauses when you look away |
+
+A night lasts eight minutes, with one boss in the middle and one at the end. You will probably not finish the first one.
+
+- **7 weapons**, each with five levels and an "anointed" form unlocked by carrying the right charm
+- **7 kinds of enemy, crowned elites and 2 bosses**, arriving in a different order each night
+- **3 keepers**, 8 omens that bend the rules of a run, 3 nights of rising difficulty, and permanent upgrades bought between runs
+- Best runs, progress and settings are saved in the browser
+
+![Level-up choices, nailed to leather](docs/offers.jpg)
+
+## The idea
+
+Most survivor games make the crowd the threat. I wanted the **dark** to be the threat, and the crowd to be what lives in it.
+
+So the light is the health bar that matters. The lamp burns down constantly. Tallow is both experience *and* lamp oil, and it lies wherever things died, which is usually out at the edge. As the lamp runs low the circle shrinks and everything outside it speeds up. Several enemies are built on that rule: Snuffers ignore you and go for the lamp, and the Stillfolk are frozen while your light is on them and run when it is not.
+
+![The lamp nearly out, health draining from the heart, and the Long Deacon standing over you](docs/gutter.jpg)
+
+### Pacing the fear
+
+A scare that happens constantly is just noise. A small **director** (`js/engine/director.js`) tracks how much trouble you are in and spends scares carefully: quiet, a cue, the thing itself, then room to breathe. It slows down when you are struggling and never interrupts a boss.
+
+- Three knocks from one side mean something is coming from that side
+- Whispers come about two seconds before the lamp gutters
+- Sometimes every sound stops, everything stands still, and all of them look at you
+- The full-screen scare happens at most twice a night
+
+The cues are honest, so listening is a skill. Captions give the same information, with directions, to anyone playing without sound.
+
+## How it is built
+
+Plain ES modules, a 2D canvas and the Web Audio API. **No dependencies, no build step, no image or sound files.** Every figure, icon, scrap of leather and scrap of skin is drawn in code when the page loads, and every sound is synthesised.
+
+The only files it borrows are two typefaces, both under the SIL Open Font License (texts in `fonts/`): Pirata One by Rodrigo Fuenzalida and Nicolas Massi, and IM Fell DW Pica by Igino Marini.
+
+```
+js/engine/   The rules. No DOM, no audio, no clock. Seeded, so a run can be replayed.
+js/render/   Sprites, leather, skin, the heart and the lantern, all drawn in code
+js/audio.js  Drones, heartbeat, whispers, knocks, bells and a choir
+js/ui.js     Menus and heads-up display (ordinary HTML, usable by keyboard)
+js/text.js   Everything the parish says
+```
+
+Some decisions worth explaining:
+
+- **Why no game engine or WebGL?** Hundreds of pre-rendered sprites is work a 2D canvas already does well, and it keeps the project readable end to end.
+- **Darkness is a separate, tiny canvas.** It is filled with near-black at a fifth of the resolution, has soft holes burned in it for the lamp, embers and candles, and is stretched over the scene. Dozens of lights cost almost nothing.
+- **The rules never touch the browser.** That lets a script play whole nights in seconds, which is how the difficulty was tuned and how I found that overlapping patches of Grave Salt were doing several times the damage of any other weapon.
+- **Fixed 60 Hz steps with interpolated drawing**, so the game plays the same on a 60 Hz phone and a 144 Hz monitor.
+- **Resolution drops only if it helps.** If frames are slow the renderer lowers its resolution, checks whether that worked, and puts it back if it did not.
+
+## Running it
+
+Any static server works, including one that hosts the game in a subfolder. With Node 22 or newer:
+
+```sh
+npm run dev      # http://localhost:4180
+npm test         # rules, upgrades, bosses, saves
+npm run check    # every script parses, every linked file exists
+npm run sim -- --runs=20 --keeper=maud --night=0 --verbose   # play nights without a browser
+```
+
+Opening the game with `?dev` adds `window.tallow`, with an autopilot (`tallow.bot()`), a speed control (`tallow.speed(4)`) and `tallow.skip(seconds)`.
+
+## Credits
+
+Design, code, art, sound and writing are original to this project. The genre owes a debt to *Vampire Survivors* and *Survivor.io*; no names, art or designs are taken from either.

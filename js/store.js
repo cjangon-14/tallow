@@ -1,0 +1,43 @@
+/** Everything kept between visits. Survives missing, blocked or damaged storage. */
+const KEY = "tallow:v1";
+const calm = typeof matchMedia === "function" && matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+const fresh = () => ({
+  settings: { volume: 0.8, ambience: 0.9, effects: 0.85, shake: calm ? 0 : 0.8, flashes: !calm, scares: true, captions: true },
+  stubs: 0, meta: {}, keepers: ["maud"], keeper: "maud", nights: 0, best: [], runs: 0, wins: 0,
+});
+
+export function mergeSave(raw) {
+  const base = fresh();
+  if (!raw || typeof raw !== "object") return base;
+  const num = (v, d) => (Number.isFinite(v) && v >= 0 ? v : d);
+  const out = { ...base, settings: { ...base.settings } };
+  for (const [k, v] of Object.entries(raw.settings ?? {})) if (k in base.settings && typeof v === typeof base.settings[k] && (typeof v !== "number" || (v >= 0 && v <= 1))) out.settings[k] = v;
+  for (const k of ["stubs", "nights", "runs", "wins"]) out[k] = Math.floor(num(raw[k], 0));
+  out.nights = Math.min(out.nights, 2);
+  if (raw.meta && typeof raw.meta === "object") for (const [k, v] of Object.entries(raw.meta)) if (num(v, 0)) out.meta[k] = Math.floor(v);
+  if (Array.isArray(raw.keepers)) out.keepers = [...new Set(["maud", ...raw.keepers.filter((k) => ["maud", "crake", "isolde"].includes(k))])];
+  if (out.keepers.includes(raw.keeper)) out.keeper = raw.keeper;
+  if (Array.isArray(raw.best)) out.best = raw.best.filter((b) => b && Number.isFinite(b.t) && Number.isFinite(b.kills)).slice(0, 5);
+  return out;
+}
+
+export function load() {
+  try { return mergeSave(JSON.parse(localStorage.getItem(KEY))); } catch { return fresh(); }
+}
+export function save(state) {
+  try { localStorage.setItem(KEY, JSON.stringify(state)); return true; } catch { return false; }
+}
+export function wipe(state) {
+  const { settings } = state;
+  Object.assign(state, fresh(), { settings });
+  save(state);
+}
+
+/** Wins first, then longest survived, then most put down. Returns the new entry's rank, or -1. */
+export function addBest(state, entry) {
+  state.best.push(entry);
+  state.best.sort((a, b) => (b.won - a.won) || (b.night - a.night) * (a.won && b.won ? 1 : 0) || (a.won && b.won ? a.t - b.t : b.t - a.t) || b.kills - a.kills);
+  state.best = state.best.slice(0, 5);
+  return state.best.indexOf(entry);
+}

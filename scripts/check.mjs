@@ -1,0 +1,27 @@
+// Checks that every script parses and every local file the site asks for exists.
+import { readdir, readFile, access } from "node:fs/promises";
+import { execFileSync } from "node:child_process";
+import { dirname, join, relative } from "node:path";
+import { fileURLToPath } from "node:url";
+const ROOT = fileURLToPath(new URL("..", import.meta.url));
+const files = (await readdir(ROOT, { recursive: true, withFileTypes: true })).filter((f) => f.isFile()).map((f) => join(f.parentPath, f.name)).filter((f) => !/[\\/](node_modules|\.git)[\\/]/.test(f));
+let bad = 0;
+const fail = (m) => { bad++; console.error(m); };
+for (const f of files) {
+  const name = relative(ROOT, f), css = f.endsWith(".css"), html = f.endsWith(".html"), js = /\.m?js$/.test(f);
+  if (js) try { execFileSync(process.execPath, ["--check", f], { stdio: "pipe" }); } catch (e) { fail(`${name}: ${e.stderr}`); }
+  if (!js && !css && !html) continue;
+  const text = await readFile(f, "utf8");
+  const pattern = js ? /(?:^(?:import|export)[^"`;=]* from |^import |\bimport\()"([^"]+)"/gm : css ? /url\(["']?([^"')]+)/g : /(?:src|href)="([^"]+)"/g;
+  const refs = [...text.matchAll(pattern)].map((m) => m[1]);
+  for (const r of refs) {
+    if (/^(node:|data:|#|https?:)/.test(r)) { if (r.startsWith("http")) fail(`${name}: external file ${r}`); continue; }
+    if (r.startsWith("/")) { fail(`${name}: ${r} breaks when hosted in a subfolder`); continue; }
+    await access(join(dirname(f), r)).catch(() => fail(`${name}: missing ${r}`));
+  }
+}
+const { version } = JSON.parse(await readFile(join(ROOT, "package.json"), "utf8"));
+if (!(await readFile(join(ROOT, "js/version.js"), "utf8")).includes(`"${version}"`)) fail(`js/version.js does not match package.json (${version})`);
+if (!(await readFile(join(ROOT, "CHANGELOG.md"), "utf8")).includes(`## ${version} `)) fail(`CHANGELOG.md has no section for ${version}`);
+console.log(bad ? `${bad} problem(s)` : `${files.length} files, no problems`);
+process.exit(bad ? 1 : 0);

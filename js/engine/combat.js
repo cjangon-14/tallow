@@ -1,0 +1,258 @@
+/** Damage, deaths, drops and the automatic weapons. */
+import { enemies as DEFS, MAX_ENEMIES } from "./data.js";
+import { weaponStats } from "./upgrades.js";
+
+const TAU = Math.PI * 2;
+const MAX_R = 42; // largest non-boss radius, for grid lookups
+const MAX_DROPS = 260;
+
+export function enemyScale(run) {
+  const m = Math.min(run.t, 600) / 60;
+  return (1 + 0.26 * m + 0.05 * m * m + 0.009 * m * m * m) * run.night.hp;
+}
+
+export function spawnEnemy(run, type, x, y, extra = {}) {
+  const def = DEFS[type];
+  if (!def.boss && !extra.elite && run.enemies.length >= MAX_ENEMIES) return null;
+  const k = extra.elite ? 1.5 : 1;
+  const hp = def.boss ? def.hp * run.night.hp : def.hp * enemyScale(run) * (extra.elite ? 14 : 1);
+  const e = {
+    id: ++run.nextId, type, x, y, px: x, py: y, hp, maxHp: hp,
+    speed: def.speed * run.night.speed * run.rng.range(0.9, 1.1) * (extra.elite ? 0.95 : 1),
+    dmg: def.dmg * run.night.dmg * (extra.elite ? 1.4 : 1), r: def.r * k,
+    mass: def.mass * (extra.elite ? 6 : 1), kx: 0, ky: 0, stun: 0, slow: 0, flash: 0, age: 0,
+    state: "walk", st: 0, face: 1, burnT: 0, phase: run.rng.next() * 10, boss: !!def.boss,
+    lit: false, dead: false, ...extra,
+  };
+  run.enemies.push(e);
+  if (def.boss) run.bosses.push(e);
+  return e;
+}
+
+/** Calls fn for each living enemy whose body touches the circle. */
+export function eachInCircle(run, x, y, r, fn) {
+  run.grid.near(x, y, r + MAX_R, (e) => {
+    if (e.dead || e.boss) return;
+    const dx = e.x - x, dy = e.y - y, rr = r + e.r;
+    if (dx * dx + dy * dy < rr * rr) fn(e, dx, dy);
+  });
+  for (const e of run.bosses) {
+    const dx = e.x - x, dy = e.y - y, rr = r + e.r;
+    if (!e.dead && !e.hidden && dx * dx + dy * dy < rr * rr) fn(e, dx, dy);
+  }
+}
+
+export function nearestEnemy(run, x, y, range, skip) {
+  let best = null, bd = range * range;
+  for (const e of run.enemies) {
+    if (e.dead || e.proc || e.hidden || (skip && skip.has(e.id))) continue;
+    const reach = e.boss ? e.r : 0;
+    const dx = e.x - x, dy = e.y - y;
+    const d = Math.max(0, Math.hypot(dx, dy) - reach) ** 2;
+    if (d < bd) { bd = d; best = e; }
+  }
+  return best;
+}
+
+export function hurtEnemy(run, e, amount, kx = 0, ky = 0, weapon = null) {
+  if (e.dead || e.hidden) return;
+  const dealt = Math.min(e.hp, amount);
+  e.hp -= amount;
+  e.flash = 0.12;
+  e.proc = null;
+  if (weapon) weapon.dealt += dealt;
+  e.kx += kx / e.mass;
+  e.ky += ky / e.mass;
+  if (e.hp <= 0) killEnemy(run, e);
+  else run.events.push({ t: "hit", x: e.x, y: e.y });
+}
+
+function killEnemy(run, e) {
+  e.dead = true;
+  run.kills++;
+  const def = DEFS[e.type];
+  run.events.push({ t: "die", type: e.type, x: e.x, y: e.y, r: e.r, elite: !!e.elite, boss: e.boss });
+  if (def.xp) dropTallow(run, e.x, e.y, def.xp * (e.elite ? 6 : 1));
+  if (e.elite || e.type === "deacon") run.drops.push(drop("reliquary", e.x, e.y));
+  if (e.type === "tub") {
+    for (let i = 0; i < 4; i++) {
+      const a = (i / 4) * TAU + e.phase;
+      const c = spawnEnemy(run, "chorister", e.x + Math.cos(a) * 14, e.y + Math.sin(a) * 14);
+      if (c) { c.kx = Math.cos(a) * 160; c.ky = Math.sin(a) * 160; }
+    }
+  }
+  if (e.boss) run.bossKills.push(e.type);
+}
+
+export const drop = (kind, x, y, v = 0) => ({ kind, x, y, px: x, py: y, v, age: 0, pull: 0 });
+
+export function dropTallow(run, x, y, v) {
+  // When the ground is full, fold new tallow into a piece that is already there.
+  if (run.drops.length >= MAX_DROPS) {
+    const pieces = run.drops.filter((d) => d.kind === "tallow");
+    if (pieces.length) { run.rng.pick(pieces).v += v; return; }
+  }
+  run.drops.push(drop("tallow", x, y, v));
+}
+
+/* Weapons ---------------------------------------------------------------- */
+function shoot(run, w, s, x, y, a, kind, extra) {
+  run.shots.push({
+    kind, x, y, px: x, py: y, vx: Math.cos(a) * s.speed, vy: Math.sin(a) * s.speed,
+    dmg: s.dmg * run.stats.damage, pierce: s.pierce, life: s.life ?? 1.1, r: 7, hit: new Set(), w, a, ...extra,
+  });
+}
+
+const fire = {
+  embers(run, w, s) {
+    const p = run.player, first = nearestEnemy(run, p.x, p.y, run.light + 70);
+    if (!first) return false;
+    const a = Math.atan2(first.y - p.y, first.x - p.x);
+    for (let i = 0; i < s.count; i++) {
+      shoot(run, w, s, p.x, p.y, a + (i - (s.count - 1) / 2) * 0.17, "ember", { burst: s.burst ?? 0 });
+    }
+    run.events.push({ t: "throw" });
+  },
+  bell(run, w, s) {
+    const p = run.player, r = s.radius * run.stats.area;
+    if (!nearestEnemy(run, p.x, p.y, r)) return false;
+    eachInCircle(run, p.x, p.y, r, (e, dx, dy) => {
+      const d = Math.hypot(dx, dy) || 1;
+      if (s.stun && !e.boss) e.stun = Math.max(e.stun, s.stun);
+      hurtEnemy(run, e, s.dmg * run.stats.damage, (dx / d) * s.knock, (dy / d) * s.knock, w);
+    });
+    run.events.push({ t: "toll", x: p.x, y: p.y, r, big: !!s.stun });
+  },
+  spade(run, w, s) {
+    const p = run.player, reach = s.reach * run.stats.area;
+    const target = nearestEnemy(run, p.x, p.y, reach + 10);
+    if (!target) return false;
+    const a = Math.atan2(target.y - p.y, target.x - p.x);
+    let hits = 0;
+    eachInCircle(run, p.x, p.y, reach, (e, dx, dy) => {
+      let da = Math.abs(Math.atan2(dy, dx) - a) % TAU;
+      if (da > Math.PI) da = TAU - da;
+      const d = Math.hypot(dx, dy) || 1;
+      if (da > s.arc / 2 + e.r / d) return;
+      hits++;
+      hurtEnemy(run, e, s.dmg * run.stats.damage, (dx / d) * s.knock, (dy / d) * s.knock, w);
+    });
+    if (s.leech && hits) p.hp = Math.min(p.maxHp, p.hp + s.leech);
+    run.events.push({ t: "swing", a, arc: Math.min(s.arc, TAU), reach });
+  },
+  salt(run, w, s) {
+    const p = run.player;
+    for (let i = 0; i < s.count; i++) {
+      const near = run.enemies.filter((e) => !e.dead && !e.proc && !e.hidden && Math.hypot(e.x - p.x, e.y - p.y) < run.light + 20);
+      const a = run.rng.next() * TAU, d = run.rng.range(30, 120);
+      const at = near.length ? run.rng.pick(near) : { x: p.x + Math.cos(a) * d, y: p.y + Math.sin(a) * d };
+      run.zones.push({ kind: "salt", x: at.x, y: at.y, r: s.radius * run.stats.area, life: s.life, max: s.life, dps: s.dps * run.stats.damage, tick: 0, w });
+    }
+    run.events.push({ t: "salt" });
+  },
+  nails(run, w, s) {
+    const p = run.player;
+    if (!nearestEnemy(run, p.x, p.y, 480)) return false;
+    const base = Math.atan2(p.fy, p.fx);
+    for (let i = 0; i < s.count; i++) {
+      const a = s.ring ? base + (i / s.count) * TAU : base + (i - (s.count - 1) / 2) * 0.13;
+      shoot(run, w, s, p.x, p.y, a, "nail");
+    }
+    run.events.push({ t: "nails" });
+  },
+  moths(run, w, s) {
+    const p = run.player;
+    if (!nearestEnemy(run, p.x, p.y, 420)) return false;
+    for (let i = 0; i < s.count; i++) shoot(run, w, s, p.x, p.y, run.rng.next() * TAU, "moth", { r: 9, turn: 5 });
+    run.events.push({ t: "moths" });
+  },
+};
+
+export function stepWeapons(run, dt) {
+  const p = run.player;
+  for (const w of run.weapons) {
+    const s = weaponStats(w);
+    if (w.id === "candles") {
+      w.angle += s.spin * dt * run.stats.haste;
+      const R = s.radius * run.stats.area;
+      for (let i = 0; i < s.count; i++) {
+        const a = w.angle + (i / s.count) * TAU;
+        eachInCircle(run, p.x + Math.cos(a) * R, p.y + Math.sin(a) * R, 13, (e, dx, dy) => {
+          if (e.burnT > 0) return;
+          e.burnT = 0.4;
+          hurtEnemy(run, e, s.dmg * run.stats.damage, dx * 4, dy * 4, w);
+        });
+      }
+      continue;
+    }
+    if (s.aura) {
+      w.auraT = (w.auraT ?? 0) - dt;
+      if (w.auraT <= 0) {
+        w.auraT = 0.25;
+        eachInCircle(run, p.x, p.y, s.aura * run.stats.area, (e) => { e.slow = 0.4; if (e.saltT > 0) return; e.saltT = 0.24; hurtEnemy(run, e, s.dps * run.stats.damage * 0.25, 0, 0, w); });
+      }
+    }
+    w.t -= dt * run.stats.haste;
+    if (w.t <= 0) w.t = fire[w.id](run, w, s) === false ? 0.1 : s.cd;
+  }
+}
+
+export function stepShots(run, dt) {
+  const list = run.shots;
+  for (const b of list) {
+    b.px = b.x; b.py = b.y;
+    b.life -= dt;
+    if (b.turn) {
+      b.seek = (b.seek ?? 0) - dt;
+      if (b.seek <= 0 || !b.target || b.target.dead) {
+        b.target = nearestEnemy(run, b.x, b.y, 300, b.hit);
+        b.seek = 0.3;
+      }
+      if (b.target) {
+        const want = Math.atan2(b.target.y - b.y, b.target.x - b.x);
+        let d = (want - b.a) % TAU;
+        if (d > Math.PI) d -= TAU; else if (d < -Math.PI) d += TAU;
+        b.a += Math.max(-b.turn * dt, Math.min(b.turn * dt, d));
+      }
+      b.a += Math.sin(b.life * 14) * 0.06;
+      const sp = Math.hypot(b.vx, b.vy);
+      b.vx = Math.cos(b.a) * sp; b.vy = Math.sin(b.a) * sp;
+    }
+    b.x += b.vx * dt; b.y += b.vy * dt;
+    if (b.life <= 0) continue;
+    eachInCircle(run, b.x, b.y, b.r, (e) => {
+      if (b.life <= 0 || b.hit.has(e.id)) return;
+      b.hit.add(e.id);
+      if (b.burst) {
+        const r = b.burst * run.stats.area;
+        eachInCircle(run, b.x, b.y, r, (o, dx, dy) => hurtEnemy(run, o, b.dmg, dx * 2, dy * 2, b.w));
+        run.events.push({ t: "burst", x: b.x, y: b.y, r });
+        b.life = 0;
+        return;
+      }
+      hurtEnemy(run, e, b.dmg, b.vx * 0.16, b.vy * 0.16, b.w);
+      if (b.pierce-- <= 0) b.life = 0;
+      // Moths may chew the same large body again.
+      if (b.turn && e.boss) b.hit.delete(e.id);
+    });
+  }
+  run.shots = list.filter((b) => b.life > 0);
+}
+
+export function stepZones(run, dt) {
+  for (const z of run.zones) {
+    if (z.delay > 0) {
+      z.delay -= dt;
+      if (z.delay <= 0) run.events.push({ t: "splash", x: z.x, y: z.y });
+      continue;
+    }
+    z.life -= dt;
+    z.tick -= dt;
+    if (z.tick > 0) continue;
+    z.tick = 0.25;
+    // Crossing two patches at once is no worse than crossing one.
+    if (z.kind === "salt") eachInCircle(run, z.x, z.y, z.r, (e) => { e.slow = 0.35; if (e.saltT > 0) return; e.saltT = 0.24; hurtEnemy(run, e, z.dps * 0.25, 0, 0, z.w); });
+    else if (Math.hypot(run.player.x - z.x, run.player.y - z.y) < z.r + 4) run.hurtPlayer(z.dmg, z.by);
+  }
+  run.zones = run.zones.filter((z) => z.life > 0);
+}

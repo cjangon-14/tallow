@@ -1,0 +1,203 @@
+/**
+ * The director paces the night. It decides who comes out of the dark and when,
+ * and it spends fear carefully: quiet, a cue, the thing itself, then room to breathe.
+ */
+import { DEACON_TIME, NIGHT_LENGTH } from "./data.js";
+import { spawnEnemy, drop } from "./combat.js";
+
+const TAU = Math.PI * 2;
+
+export function planNight(rng) {
+  // Who joins, and in what order, changes from night to night.
+  const order = rng.shuffle(["snuffer", "handmaid", "weeper", "still", "tub"]);
+  // Tubs and weepers are rough on a fresh keeper, so they never open the night.
+  while (["tub", "weeper", "still"].includes(order[0]) || order[1] === "still") order.push(order.shift());
+  return {
+    joins: order.map((type, i) => ({ type, at: [65, 115, 165, 265, 330][i] })),
+    elites: [90, 170, 290, 355, 425].map((t) => t + rng.range(-8, 8)),
+    hour: 0,
+  };
+}
+
+export function createDirector() {
+  return {
+    spawnT: 0, nextScare: 34, last: null, faces: 0, lastFace: -999, giftT: 14, calm: 0,
+    pending: [], tension: 0, deacon: false, render: false, seen: {},
+  };
+}
+
+export const swarmTarget = (run) => {
+  const m = Math.min(run.t, 520) / 60;
+  return (12 + 21 * m + 1.9 * m * m) * run.night.swarm * run.stats.swarm;
+};
+
+function pickType(run) {
+  const bag = [["kneeler", 10], ["chorister", run.t > 32 ? 6 + run.t / 60 : 0]];
+  const weight = { snuffer: 2.2, handmaid: 2.4, weeper: 1.6, still: 1.8, tub: 0.8 };
+  for (const j of run.plan.joins) if (run.t >= j.at) bag.push([j.type, weight[j.type]]);
+  let r = run.rng.next() * bag.reduce((a, b) => a + b[1], 0);
+  for (const [type, w] of bag) if ((r -= w) <= 0) return type;
+  return "kneeler";
+}
+
+function outside(run, a, extra = 0) {
+  const r = run.rng.range(430, 540) + extra;
+  return [run.player.x + Math.cos(a) * r, run.player.y + Math.sin(a) * r];
+}
+
+function later(run, delay, fn) { run.director.pending.push({ at: run.clock + delay, fn }); }
+
+/* Scares ------------------------------------------------------------------ */
+const scares = {
+  // The lamp gutters. Whispers first; anything that waits for darkness then moves.
+  gutter(run) {
+    run.events.push({ t: "whisper", a: run.rng.next() * TAU });
+    later(run, 2.2, () => { run.gutter = 2.3; run.events.push({ t: "gutter", dur: 2.3 }); });
+    return 2.2;
+  },
+  // Every sound stops, everything stops, everything looks. Then it does not.
+  hush(run) {
+    run.hush = 6;
+    run.events.push({ t: "hush", dur: 4.4 });
+    const d = run.director;
+    const face = d.faces < 2 && run.t - d.lastFace > 110 && run.t > 95 && run.rng.chance(0.7);
+    later(run, 4.4, () => {
+      run.frenzy = 2.6;
+      run.events.push({ t: "burst-out" });
+      if (face) { d.faces++; d.lastFace = run.t; run.events.push({ t: "face" }); }
+      else run.events.push({ t: "scream" });
+    });
+    return 4;
+  },
+  // Three knocks from one side. Believe them.
+  knock(run) {
+    const a = run.rng.next() * TAU;
+    run.events.push({ t: "knock", a });
+    later(run, 2.4, () => {
+      const type = run.t > 150 && run.rng.chance(0.4) ? "kneeler" : "chorister";
+      const n = Math.round(9 + run.t / 26);
+      for (let i = 0; i < n; i++) {
+        const b = a + run.rng.range(-0.32, 0.32);
+        const r = run.light + run.rng.range(70, 190);
+        spawnEnemy(run, type, run.player.x + Math.cos(b) * r, run.player.y + Math.sin(b) * r, { rush: true });
+      }
+    });
+    return 2.4;
+  },
+  // A line of them walks by at the edge of the light. Leave them be.
+  procession(run) {
+    const a = run.rng.next() * TAU, dir = { x: Math.cos(a), y: Math.sin(a) };
+    const off = run.light + 38;
+    for (let i = 0; i < 12; i++) {
+      const along = -300 - i * 34;
+      spawnEnemy(run, "kneeler", run.player.x + dir.x * along - dir.y * off, run.player.y + dir.y * along + dir.x * off, { proc: dir });
+    }
+    run.events.push({ t: "procession", a: a + Math.PI });
+    return 3;
+  },
+  // Something very large is standing just past the light. It never does anything.
+  watcher(run) {
+    run.events.push({ t: "watcher", a: run.rng.next() * TAU, dur: 6 });
+    return 2;
+  },
+  voice(run) {
+    run.events.push({ t: "voice", n: run.rng.int(1000), a: run.rng.next() * TAU });
+    return 1;
+  },
+};
+
+export function stepDirector(run, dt) {
+  const d = run.director, p = run.player;
+
+  // Tension follows what the player is actually going through.
+  let close = 0;
+  for (const e of run.enemies) if (Math.abs(e.x - p.x) < 130 && Math.abs(e.y - p.y) < 130) close++;
+  const want = Math.min(1, close / 34 + (1 - p.hp / p.maxHp) * 0.55 + (run.oil < 25 ? 0.25 : 0) + (run.bosses.length ? 0.35 : 0) + (run.gutter > 0 ? 0.3 : 0));
+  d.tension += (want - d.tension) * Math.min(1, dt * (want > d.tension ? 1.2 : 0.3));
+
+  for (const x of d.pending) if (run.clock >= x.at) { x.done = true; x.fn(); }
+  if (d.pending.length) d.pending = d.pending.filter((x) => !x.done);
+
+  // New arrivals get one line, the first time.
+  for (const j of run.plan.joins) if (!d.seen[j.type] && run.t >= j.at) { d.seen[j.type] = true; run.events.push({ t: "arrive", type: j.type }); spawnFew(run, j.type, 3); }
+  const hour = Math.floor(run.t / 60);
+  if (hour > run.plan.hour && hour < 8) { run.plan.hour = hour; run.events.push({ t: "hour", n: hour }); }
+
+  if (!d.deacon && run.t >= DEACON_TIME) { d.deacon = true; bossIn(run, "deacon"); }
+  if (!d.render && run.t >= NIGHT_LENGTH) { d.render = true; bossIn(run, "render"); }
+  while (run.plan.elites.length && run.t >= run.plan.elites[0]) {
+    run.plan.elites.shift();
+    const types = ["kneeler", "chorister", ...run.plan.joins.filter((j) => run.t >= j.at && j.type !== "tub" && j.type !== "still").map((j) => j.type)];
+    const type = run.rng.pick(types);
+    spawnEnemy(run, type, ...outside(run, run.rng.next() * TAU), { elite: true });
+    run.events.push({ t: "elite", type });
+  }
+
+  spawn(run, dt);
+  gifts(run, dt);
+
+  // Scares: never during a boss, never on top of each other, slower after a rough patch.
+  if (run.bosses.length || run.hush > 0 || run.gutter > 0) return;
+  d.nextScare -= dt * (d.tension > 0.75 ? 0.45 : 1);
+  if (d.nextScare > 0) return;
+  const deck = ["gutter", "knock", "voice", "watcher"];
+  if (run.t > 60) deck.push("procession", "hush", "gutter");
+  if (run.t > 150) deck.push("hush", "knock");
+  const id = run.rng.pick(deck.filter((s) => s !== d.last));
+  d.last = id;
+  const spent = scares[id](run);
+  d.calm = 5;
+  d.nextScare = spent + (id === "voice" || id === "watcher" ? run.rng.range(10, 17) : run.rng.range(19, 31));
+}
+
+function spawnFew(run, type, n) {
+  const a = run.rng.next() * TAU;
+  for (let i = 0; i < n; i++) spawnEnemy(run, type, ...outside(run, a + run.rng.range(-0.3, 0.3)));
+}
+
+function bossIn(run, type) {
+  const a = run.rng.next() * TAU;
+  run.hush = 0; run.frenzy = 0;
+  // Clear the stage a little: the crowd draws back into the dark.
+  for (const e of run.enemies) {
+    const dx = e.x - run.player.x, dy = e.y - run.player.y, l = Math.hypot(dx, dy) || 1;
+    if (l < 360) { e.kx += (dx / l) * 700; e.ky += (dy / l) * 700; }
+  }
+  const r = run.light + (type === "render" ? 170 : 60);
+  spawnEnemy(run, type, run.player.x + Math.cos(a) * r, run.player.y + Math.sin(a) * r);
+  run.events.push({ t: "boss", type, a });
+}
+
+function spawn(run, dt) {
+  const d = run.director;
+  d.calm = Math.max(0, d.calm - dt);
+  if ((d.spawnT -= dt) > 0) return;
+  d.spawnT = 0.5;
+  if (run.hush > 0) return;
+  let target = swarmTarget(run), rate = 1 + target * (0.02 + run.t * 0.00011);
+  if (run.bosses.length) { target *= 0.4; rate *= 0.45; }
+  if (d.calm > 0) rate *= 0.5;
+  const alive = run.enemies.length;
+  if (alive >= target) return;
+  rate = Math.min(rate, target - alive);
+  let n = Math.floor(rate) + (run.rng.chance(rate % 1) ? 1 : 0);
+  // They arrive in clumps, mostly from one side at a time.
+  const a = run.rng.next() * TAU;
+  while (n-- > 0) spawnEnemy(run, pickType(run), ...outside(run, a + run.rng.range(-0.9, 0.9)));
+}
+
+function gifts(run, dt) {
+  const d = run.director, p = run.player;
+  if ((d.giftT -= dt) > 0) return;
+  d.giftT = run.rng.range(15, 22);
+  const loose = run.drops.filter((x) => x.kind !== "tallow" && x.kind !== "reliquary");
+  if (loose.length >= 4) {
+    const far = loose.find((x) => Math.hypot(x.x - p.x, x.y - p.y) > 900);
+    if (!far) return;
+    run.drops.splice(run.drops.indexOf(far), 1);
+  }
+  // Just outside the light, so that taking one means going to get it.
+  const kind = run.oil < 35 && run.rng.chance(0.6) ? "oil" : run.rng.pick(["oil", "broth", "broth", "lure", "passing"]);
+  const a = run.rng.next() * TAU, r = run.rng.range(240, 340);
+  run.drops.push(drop(kind, p.x + Math.cos(a) * r, p.y + Math.sin(a) * r));
+}

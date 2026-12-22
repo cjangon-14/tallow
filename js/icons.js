@@ -1,0 +1,55 @@
+/**
+ * Engraved marks for weapons, charms and gifts: bone, iron, ink and blood on a 64 unit plate.
+ * Each is a self-contained image, so the rough ink edge is rasterised once and then cached.
+ */
+const B = 'fill="#d9c79c"', I = 'fill="#6d6258"', D = 'fill="#1a0e08"', R = 'fill="#96200f"', N = 'fill="none"', F = 'fill="#d8792a"', L = 'fill="#7b5230"';
+const h = (d) => `<path d="${d}" fill="none" stroke-width="1.1"/>`;                 // hatching
+const w = (d, c, n) => `<path d="${d}" fill="none" stroke="${c}" stroke-width="${n}"/>`; // coloured line
+const drop = (x, y, s = 1) => `<path d="M${x} ${y}c${2 * s} ${4 * s} ${3 * s} ${5.5 * s} ${3 * s} ${7 * s}a${3 * s} ${3 * s} 0 0 1-${6 * s} 0c0-${1.5 * s} ${1 * s}-${3 * s} ${3 * s}-${7 * s}z" ${R} stroke-width="1.2"/>`;
+const tooth = (x, y, a) => `<path transform="translate(${x} ${y}) rotate(${a})" d="M-3.4-4.500C-1.500-6 1.500-6 3.400-4.500 4.500-1 3 1 2.600 5.500 1.500 6.500 1 3 0 2.500-1 3-1.500 6.500-2.600 5.500-3 1-4.500-1-3.400-4.500z" ${B} stroke-width="1.5"/>`;
+
+const P = {
+  // A skull, burning from the inside.
+  embers: `<path d="M12 40C4 30 9 22 13 17c1 5 3 6 5 6-2-9 4-15 9-20 0 7 3 9 6 12 2-3 2-6 1-9 7 4 9 10 8 16 3-1 4-3 4-6 6 7 9 15 4 24z" ${F}/>${h("M17 32c-2-5 0-8 2-10M31 21c-1-4-2-6-3-8M45 32c2-4 1-7 0-9")}
+    <path d="M32 24c11 0 17 7 17 16 0 6-3 9-6 11v7l-4 3h-14l-4-3v-7c-3-2-6-5-6-11 0-9 6-16 17-16z" ${B}/><path d="M20 39c1-3 8-3 9 1 0 4-2 6-5 6-3 0-5-3-4-7zM35 40c1-4 8-4 9-1 1 4-1 7-4 7-3 0-5-2-5-6zM32 46l-3 6h6z" ${D}/><circle cx="25" cy="41" r="1.500" ${F} stroke="none"/><circle cx="40" cy="41" r="1.500" ${F} stroke="none"/>${h("M26 55v6M30 55v6M34 55v6M38 55v6M37 26l-2 5 3 2-1 3M18 45l3 3M46 45l-3 3")}`,
+  // A cracked bell with a mouth in it.
+  bell: `<path d="M27 6h10v7H27z" ${I}/><path d="M32 11c12 0 15 9 16 20 1 10 3 15 9 19v5H7v-5c6-4 8-9 9-19 1-11 4-20 16-20z" ${I}/><path d="M18 43c2-9 8-13 14-13s12 4 14 13c-3 5-8 7-14 7s-11-2-14-7z" ${D}/><path d="M20 39l4-5 2 6 4-8 3 8 4-8 3 7 3-4 2 5M21 45l3-4 3 6 3-6 3 6 4-6 2 5 3-4" ${B} stroke-width="1.200"/><path d="M26 55c0 10 12 10 12 0z" ${R}/>${h("M22 20c-2 4-3 8-3 12M26 17c-2 4-3 7-3 10M43 20c1 3 2 6 2 9M12 50c3-3 5-6 6-9")}<path d="M37 12l-3 6 4 4-3 5" ${N} stroke-width="2"/>`,
+  // A spade that has been used for something other than earth.
+  spade: `<path d="M23 4h18v6h-6v22h-6V10h-6z" ${L}/><path d="M17 30h30v15c0 9-7 13-15 17-8-4-15-8-15-17z" ${I}/>${h("M22 34v12M26 34v18M42 34v5M38 34v3M31 13v16M33 14v12")}<path d="M17 44c5-3 6 2 10-1 4-4 6 3 11-2 3-3 6 0 9-1v5c0 9-7 13-15 17-8-4-15-8-15-17z" ${R}/>${drop(24, 52, 0.7)}<path d="M20 36l8 1M37 34l6 3" ${N} stroke-width="1"/>`,
+  // A dead hand, lit.
+  candles: `<path d="M22 60V48c-6-3-12-10-13-15 0-4 5-4 7-1l5 6-2-18c0-4 5-4 6 0l2 13V17c0-4 6-4 6 0v16l3-14c1-4 6-3 6 1l-3 17 5-8c2-3 6-1 5 3-2 8-5 13-9 17v11z" ${B}/>${h("M20 27h4M28 24h4M39 27h4M27 41c5 3 9 2 13-1M27 46c3 2 7 2 10 0M25 52v7M29 53v6M36 51v8M12 33l3 2")}<path d="M22 60h18v-5c-6 3-12-3-18 0z" ${R} stroke-width="1.400"/>
+    ${[[22, 15], [30, 12], [41, 13], [50, 24], [12, 26]].map(([x, y]) => `<path d="M${x} ${y - 11}c3 5 4 7 4 9a4 4 0 0 1-8 0c0-2 1-4 4-9z" ${F} stroke-width="1.300"/>`).join("")}`,
+  // Salt running out of the back of a skull.
+  salt: `<path d="M15 23C15 10 27 4 38 7c10 3 15 12 12 20-1 4-4 6-7 7l-2 7-7 1-3-5c-9 1-16-5-16-14z" ${B} transform="rotate(-28 32 24)"/><path d="M20 27c1-4 8-5 9 0 0 4-3 6-5 6-3 0-5-3-4-6zM34 20c1-4 7-5 9-1 1 4-2 6-5 6-3 0-5-2-4-5zM32 29l1 5 4-3z" ${D}/><path d="M34 37c3 6 0 10-6 13-6 2-11 6-15 11h40c-3-7-8-10-11-13-2-3-3-7-2-11z" fill="#eee3c4"/>${h("M36 40v8M32 50l-6 5M40 49l4 6M36 53v4M22 57h3M45 58h3M30 58h3M40 13l-3 4 3 3")}`,
+  // Coffin nails, through an eye.
+  nails: `<path d="M4 38c9-14 47-14 56 0-9 14-47 14-56 0z" ${B}/><circle cx="32" cy="38" r="10.500" fill="#8b8a5e"/><circle cx="32" cy="38" r="5" ${D}/>${w("M8 38c6-3 8 1 12-2M56 38c-5 3-7-2-11 1M12 43c4 0 6-2 9-1M50 33c-4 0-5 2-8 1", "#96200f", 1.4)}
+    <path d="M29 4l9-1 1 5-3 1-3 30-3-1-1-28-2-1zM10 9l7-5 4 4-2 2 11 25-3 2-14-23-3 1zM54 8l-6-5-5 4 2 2-9 26 3 2 12-24 3 1z" ${I}/>${h("M33 12v18M17 14l8 17M47 14l-7 17")}${drop(31, 47, 0.9)}${drop(22, 47, 0.6)}`,
+  // The moth with the face on its back.
+  moths: `<path d="M27 22C20 8 9 7 3 12c0 11 6 18 15 20-7 3-10 9-8 17 8 2 14-3 17-11zM37 22c7-14 18-15 24-10 0 11-6 18-15 20 7 3 10 9 8 17-8 2-14-3-17-11z" ${L}/><path d="M7 14c6 0 12 4 16 11M9 19c4 0 8 3 12 8M57 14c-6 0-12 4-16 11M55 19c-4 0-8 3-12 8M14 45c4-1 7-4 9-8M50 45c-4-1-7-4-9-8" ${N} stroke-width="1.100"/><circle cx="13" cy="17" r="3" ${B} stroke-width="1.400"/><circle cx="51" cy="17" r="3" ${B} stroke-width="1.400"/><path d="M29 10C27 5 23 3 20 3M35 10c2-5 6-7 9-7" ${N}/><path d="M27 34h10c2 9 0 18-5 26-5-8-7-17-5-26z" ${B}/>${h("M27 41h10M27 46h10M28 51h8")}<path d="M32 10c6 0 9 4 9 10 0 4-2 6-3 8l-1 6H27l-1-6c-1-2-3-4-3-8 0-6 3-10 9-10z" ${B}/><path d="M25 21c1-3 5-2 5 1s-5 3-5-1zM34 22c0-3 4-4 5-1 0 4-5 4-5 1zM32 25l-1 3h2z" ${D}/>${h("M30 31v3M32 31v3M34 31v3")}`,
+  // Lungs. It was always lungs.
+  bellows: `<path d="M28 4h8v15l7 6-3 4-8-6-8 6-3-4 7-6z" ${B}/>${h("M28 8h8M28 12h8M28 16h8")}<path d="M25 24c-10-2-19 11-20 26 0 9 6 10 12 7 7-3 11-4 11-12zM39 24c10-2 19 11 20 26 0 9-6 10-12 7-7-3-11-4-11-12z" ${R}/>${w("M24 30c-5 2-9 8-11 15M24 34c-2 5-5 8-7 15M17 38l-6 3M40 30c5 2 9 8 11 15M40 34c2 5 5 8 7 15M47 38l6 3", "#d98a62", 1.3)}${h("M9 50c2 3 5 3 8 1M55 50c-2 3-5 3-8 1M9 44l4 3M55 44l-4 3")}`,
+  // The rope is hair. It is still growing.
+  rope: `<path d="M27 3h10v6H27z" ${I}/>${[0, 1, 2, 3, 4].map((i) => `<path d="M23 ${10 + i * 7}c0-4 7-5 9-1 2-4 9-3 9 1 0 5-6 7-9 9-3-2-9-4-9-9z" ${L}/>${h(`M26 ${11 + i * 7}c2 0 4 2 5 4M38 ${11 + i * 7}c-2 0-4 2-5 4`)}`).join("")}<path d="M24 44h16v6H24z" ${R}/><path d="M25 50c-4 4-6 8-7 12 4-1 5-3 6-3 0 2 0 3 1 4 3-1 3-4 4-4 1 2 2 4 3 4s2-2 3-4c1 0 1 3 4 4 1-1 1-2 1-4 1 0 2 2 6 3-1-4-3-8-7-12z" ${L}/>${h("M27 53l-3 6M31 53l-1 6M35 53l1 6M38 53l3 5M24 47h16")}`,
+  // Razor and stone, both wet.
+  whetstone: `<path d="M4 46l34-14 22 9-32 16z" ${I}/><path d="M4 46l24 11v5L4 51zM28 57l32-16v5L28 62z" fill="#4a423b"/>${h("M14 46l22-9M20 49l24-10M28 52l20-9")}<path d="M6 25C16 12 34 5 55 5l2 7C40 14 26 22 14 36c-5-2-8-6-8-11z" fill="#a9a294"/><path d="M12 28C24 17 38 11 55 9" ${N} stroke-width="1.100"/><path d="M6 25c6 1 5 5 9 4 3 0 2-5 6-4 3 1 2-4 5-4-5 4-9 9-12 15-5-2-8-6-8-11z" ${R}/>${drop(18, 34, 0.8)}<path d="M53 4l8-1v11l-6-1z" ${L}/>`,
+  // A wick, seated where the thought used to be.
+  wick: `<path d="M34 1c6 8 8 11 8 15a8 8 0 0 1-16 0c0-4 2-8 8-15z" ${F}/><path d="M34 10c2 3 3 5 3 7a3 3 0 0 1-6 0c0-2 1-4 3-7z" fill="#f3dfa6" stroke="none"/><path d="M33 20c-2 4 2 5 0 10" ${N} stroke-width="2.600"/><path d="M18 33c2-4 4-3 6-5 3 3 6-1 9 1 3-2 6 2 9-1 4 2 6 5 6 10 0 7-3 9-6 12v8l-5 4H25l-4-4v-8c-3-3-6-6-6-12z" ${B}/><path d="M20 41c1-4 8-4 9 0 0 4-2 6-5 6s-5-2-4-6zM34 41c1-4 8-4 9 0 1 4-1 6-4 6s-5-2-5-6zM31 47l-2 6h5z" ${D}/>${h("M25 57v5M29 57v5M33 57v5M37 57v5")}<path d="M17 34c0 5 3 4 3 8M46 33c1 6-3 5-2 10M29 29c0 4 2 3 2 7" ${N} stroke="#f0e2b8" stroke-width="2.600"/>`,
+  // One of them still has the foot in it.
+  boots: `<path d="M20 4h19l-1 28c5 5 17 6 21 13v8H17V32z" ${L}/><path d="M15 53h45v6H15z" ${D}/><path d="M22 3c3-3 13-3 15 0v5H22z" ${R}/><path d="M26 1h6v7h-6z" ${B} stroke-width="1.500"/>${h("M22 14h6M22 20h6M22 26h6M21 37l5 4M20 44l8 3M34 14v14M31 10v20M41 41l-3 5M47 43l-3 5")}<path d="M46 45c4-3 11 0 13 3l1 5H47z" ${D}/>${[[49, 48], [53, 48.5], [57, 50]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="2.200" ${B} stroke-width="1.100"/>`).join("")}`,
+  // The stone holds an eye, and the eye looks for you.
+  lodestone: `<path d="M10 24L22 9l19-3 14 13 3 18-13 17-20 5L9 46z" ${I}/>${h("M14 25l8-11M18 25l8-14M50 20l-9-8M53 26l-6-9M13 44l10 10M17 44l10 11M52 40l-9 11")}<path d="M12 34c8-14 32-14 40 0-8 13-32 13-40 0z" ${B}/><circle cx="32" cy="33" r="9.500" ${R}/><path d="M32 24c3 5 3 13 0 18-3-5-3-13 0-18z" ${D}/>${w("M15 34c4-1 5 2 8 0M49 34c-4 1-5-2-8 0", "#96200f", 1.3)}`,
+  // Teeth, strung.
+  rosary: `<path d="M32 9C16 9 8 18 10 28c2 9 12 13 22 14 10-1 20-5 22-14 2-10-6-19-22-19z" ${N} stroke-width="1.600"/>${[[32, 9, 0], [20, 12, -30], [44, 12, 30], [11, 21, -70], [53, 21, 70], [13, 33, -120], [51, 33, 120], [23, 40, -150], [41, 40, 150]].map((t) => tooth(...t)).join("")}<path d="M29 42h6v6h8v5h-8v10h-6V53h-8v-5h8z" ${B}/>${h("M31 45v3M33 45v3M31 55v5M24 50h4M37 50h4")}${drop(43, 53, 0.7)}`,
+  // Broth, and who it is made of.
+  broth: `<path d="M22 29l-4-19c-3-1-4-6 0-6 2-3 6-1 5 2l5 22zM33 29V13c-3-2-1-6 1-5 2-2 6 0 4 4v17z" ${B}/><ellipse cx="32" cy="31" rx="28" ry="8" ${L}/><path d="M9 31c5-5 41-5 46 0-6 5-40 5-46 0z" ${R}/><circle cx="45" cy="28" r="5.500" ${B}/><circle cx="46" cy="27" r="2.200" ${D}/><path d="M4 32c0 14 9 25 20 26v4h16v-4c11-1 20-12 20-26-8 9-48 9-56 0z" ${I}/>${h("M9 42c2 6 7 11 13 13M13 42c3 5 6 8 11 10M54 42c-1 4-4 8-7 10M20 45c4 4 8 5 12 5")}`,
+  // Rendered down, and put up in a jar.
+  oil: `<path d="M20 4h24v8H20z" ${L}/><path d="M22 12h20v4c8 3 11 8 11 14v24c0 5-3 8-8 8H19c-5 0-8-3-8-8V30c0-6 3-11 11-14z" fill="#8f8a74"/><path d="M14 30c6-4 10 3 17 0s12-3 19 1v23c0 3-2 5-5 5H19c-3 0-5-2-5-5z" fill="#d9a743"/><circle cx="33" cy="43" r="10" ${B}/><circle cx="35" cy="44" r="5" fill="#5b6a44"/><circle cx="35.500" cy="44" r="2.200" ${D}/>${w("M24 41c3 0 3 3 6 2M26 48c2-1 3 1 5 0M38 35c0 2-2 2-2 4", "#96200f", 1.2)}${h("M16 24c1-3 3-5 6-6M17 34v18M20 36v8M24 7v3M29 7v3M34 7v3M39 7v3")}`,
+  // Stubs. Count the knuckles.
+  stubs: `<path d="M6 58V36c0-6 12-6 12 0v22zM25 58V26c0-7 14-7 14 0v32zM46 58V40c0-6 11-6 11 0v18z" ${B}/>${h("M8 45h8M9 48h6M27 38h10M28 41h8M48 49h7M49 52h5M29 53h6")}<path d="M8 36c0-3 8-3 8 0v3H8zM28 26c0-4 8-4 8 0v4h-8zM48 40c0-3 7-3 7 0v3h-7z" fill="#a98a5c" stroke-width="1.300"/><path d="M3 58c5-3 8 1 14-1 6-3 12 2 20-1 7-2 15 0 24 1v4H3z" ${R}/>${[[12, 27], [32, 16], [51, 31]].map(([x, y]) => `<path d="M${x} ${y - 12}c3 5 4 7 4 9a4 4 0 0 1-8 0c0-2 1-4 4-9z" ${F} stroke-width="1.300"/>`).join("")}`,
+  // For the tally of the dead.
+  skull: `<path d="M32 6c15 0 23 9 23 22 0 8-4 12-8 15v9l-5 5H22l-5-5v-9c-4-3-8-7-8-15C9 15 17 6 32 6z" ${B}/><path d="M16 28c1-6 11-6 13 0 0 6-3 9-7 9s-7-4-6-9zM35 28c2-6 12-6 13 0 1 5-2 9-6 9s-7-3-7-9zM32 37l-4 8h8z" ${D}/>${h("M24 49v7M29 49v8M35 49v8M40 49v7M38 8l-3 7 4 3-2 4")}`,
+};
+const cache = {};
+const src = (id) => (cache[id] ??= `data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="-2 -2 68 68"><filter id="r" x="-10%" y="-10%" width="120%" height="120%"><feTurbulence type="fractalNoise" baseFrequency=".16" numOctaves="2" seed="4"/><feDisplacementMap in="SourceGraphic" scale="2.4" xChannelSelector="R" yChannelSelector="G"/></filter><g filter="url(#r)" stroke="#150a05" stroke-width="2.300" stroke-linejoin="round" stroke-linecap="round">${P[id] ?? P.embers}</g></svg>`)}`);
+export const icon = (id) => `<img class="icon" src="${src(id)}" alt="" draggable="false">`;
+export const iconIds = Object.keys(P);

@@ -1,0 +1,111 @@
+/** Stats, level-up offers, reliquaries and weapon anointing. */
+import { BASE, weapons, evolutions, charms, keepers, omens, chandlery, MAX_WEAPONS, MAX_CHARMS, MAX_LEVEL } from "./data.js";
+
+const ADD = ["hp", "regen", "speed", "damage", "haste", "area", "light", "pickup", "oilDrain", "xp"];
+
+export function recalc(run) {
+  const s = { ...BASE, taken: 1, swarm: 1, fever: 0, revives: 0, rerolls: 1 };
+  const mult = { hpMult: 1, lightMult: 1, oilMult: 1, speedMult: 1 };
+  const apply = (mods, n = 1) => {
+    for (const [k, v] of Object.entries(mods)) {
+      if (ADD.includes(k) || k === "rerolls" || k === "revives" || k === "fever") s[k] += v * n;
+      else if (k in mult) mult[k] *= v;
+      else if (k === "taken" || k === "swarm") s[k] *= v;
+    }
+  };
+  apply(keepers[run.keeper].mods);
+  if (run.omen) apply(omens[run.omen].mods);
+  for (const [id, n] of Object.entries(run.meta)) if (chandlery[id]) apply(chandlery[id].mods, n);
+  for (const c of run.charms) {
+    const d = charms[c.id];
+    s[d.stat] += d.step * c.level;
+    if (d.regen) s.regen += d.regen * c.level;
+  }
+  for (const w of run.weapons) if (w.evolved) s.light += evolutions[w.evolved].stats.light ?? 0;
+  s.hp = Math.round(s.hp * mult.hpMult);
+  s.light *= mult.lightMult;
+  s.oilDrain *= mult.oilMult;
+  s.speed *= mult.speedMult;
+  const p = run.player;
+  if (p.maxHp !== undefined && s.hp > p.maxHp) p.hp += s.hp - p.maxHp;
+  p.maxHp = s.hp;
+  p.hp = Math.min(p.hp ?? s.hp, s.hp);
+  run.stats = s;
+  return s;
+}
+
+export const weaponStats = (w) => (w.evolved ? evolutions[w.evolved].stats : weapons[w.id].levels[w.level - 1]);
+
+export const canEvolve = (run, w) =>
+  !w.evolved && w.level >= MAX_LEVEL && run.charms.some((c) => c.id === weapons[w.id].charm);
+
+/** Every upgrade that is legal right now, with a weight for random draws. */
+export function upgradePool(run) {
+  const pool = [];
+  for (const w of run.weapons) {
+    if (canEvolve(run, w)) pool.push({ kind: "evolve", id: w.id, weight: 40 });
+    else if (!w.evolved && w.level < MAX_LEVEL) pool.push({ kind: "weapon", id: w.id, level: w.level + 1, weight: 11 });
+  }
+  if (run.weapons.length < MAX_WEAPONS) {
+    for (const id of Object.keys(weapons)) {
+      if (!run.weapons.some((w) => w.id === id)) pool.push({ kind: "weapon", id, level: 1, weight: 6 });
+    }
+  }
+  for (const id of Object.keys(charms)) {
+    const c = run.charms.find((x) => x.id === id);
+    if (c ? c.level >= MAX_LEVEL : run.charms.length >= MAX_CHARMS) continue;
+    // Lean slightly towards charms that would anoint a weapon you carry.
+    const wanted = run.weapons.some((w) => weapons[w.id].charm === id);
+    pool.push({ kind: "charm", id, level: (c?.level ?? 0) + 1, weight: c ? 6 : wanted ? 8 : 4.5 });
+  }
+  return pool;
+}
+
+export function drawOffers(run, n = 3) {
+  const pool = upgradePool(run);
+  const out = [];
+  while (out.length < n && pool.length) {
+    let r = run.rng.next() * pool.reduce((a, o) => a + o.weight, 0);
+    let i = 0;
+    while (i < pool.length - 1 && (r -= pool[i].weight) > 0) i++;
+    out.push(pool.splice(i, 1)[0]);
+  }
+  const fill = [{ kind: "gift", id: "broth" }, { kind: "gift", id: "oil" }, { kind: "gift", id: "stubs" }];
+  while (out.length < n) out.push(fill[out.length]);
+  return out;
+}
+
+export function applyUpgrade(run, offer) {
+  if (offer.kind === "weapon") {
+    const w = run.weapons.find((x) => x.id === offer.id);
+    if (w) w.level++;
+    else run.weapons.push({ id: offer.id, level: 1, t: 0.4, angle: 0, evolved: null, dealt: 0 });
+  } else if (offer.kind === "evolve") {
+    const w = run.weapons.find((x) => x.id === offer.id);
+    w.evolved = weapons[w.id].evo;
+    w.t = 0;
+    run.events.push({ t: "evolve", id: w.evolved });
+  } else if (offer.kind === "charm") {
+    const c = run.charms.find((x) => x.id === offer.id);
+    if (c) c.level++;
+    else run.charms.push({ id: offer.id, level: 1 });
+  } else if (offer.id === "broth") run.player.hp = Math.min(run.player.maxHp, run.player.hp + 40);
+  else if (offer.id === "oil") run.oil = run.stats.oilMax;
+  else if (offer.id === "stubs") run.bonusStubs += 5;
+  recalc(run);
+}
+
+/** A reliquary always anoints a weapon if it can, otherwise gives 1 to 3 upgrades. */
+export function openReliquary(run) {
+  const got = [];
+  const ready = run.weapons.find((w) => canEvolve(run, w));
+  const n = ready ? 1 : run.rng.chance(0.08) ? 3 : run.rng.chance(0.3) ? 2 : 1;
+  for (let i = 0; i < n; i++) {
+    const offer = ready ? { kind: "evolve", id: ready.id } : drawOffers(run, 1)[0];
+    applyUpgrade(run, offer);
+    got.push(offer);
+  }
+  return got;
+}
+
+export const xpNeed = (level) => Math.round(3 + level * 3.6 + Math.pow(level, 2) * 0.62);

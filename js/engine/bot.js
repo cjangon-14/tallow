@@ -1,0 +1,54 @@
+/** A plain autopilot, used by the balance simulator and the ?dev test hook. Not part of the game. */
+import { weapons, evolutions } from "./data.js";
+import { canEvolve } from "./upgrades.js";
+
+export function botInput(run, skill = 1) {
+  const p = run.player;
+  const close = run.enemies.filter((e) => Math.abs(e.x - p.x) < 240 && Math.abs(e.y - p.y) < 240);
+  let best = null, bs = -Infinity;
+  for (let i = 0; i <= 16; i++) {
+    const a = (i / 16) * Math.PI * 2, still = i === 16;
+    const ux = still ? 0 : Math.cos(a), uy = still ? 0 : Math.sin(a);
+    let score = still ? -0.2 : (ux * p.fx + uy * p.fy) * 0.35;
+    for (const look of [0.25, 0.55]) {
+      const x = p.x + ux * run.stats.speed * look, y = p.y + uy * run.stats.speed * look;
+      for (const e of close) {
+        const d = Math.hypot(e.x - x, e.y - y) - e.r - p.r;
+        if (d < 80) score -= (d < 6 ? 9 : 34 / (d + 8)) * (e.boss ? 3 : 1) * skill;
+      }
+      for (const b of run.hostile) {
+        const d = Math.hypot(b.x + b.vx * look - x, b.y + b.vy * look - y);
+        if (d < 34) score -= 6 * skill;
+      }
+      for (const z of run.zones) if (z.kind === "wax" && Math.hypot(z.x - x, z.y - y) < z.r + 14) score -= 7 * skill;
+      for (const s of run.strikes) {
+        const dx = x - s.x, dy = y - s.y;
+        const along = dx * Math.cos(s.a) + dy * Math.sin(s.a), side = Math.abs(-dx * Math.sin(s.a) + dy * Math.cos(s.a));
+        if (along > 0 && along < s.len && side < s.w + 16) score -= 12 * skill;
+      }
+    }
+    for (const d of run.drops) {
+      const dx = d.x - p.x, dy = d.y - p.y, l = Math.hypot(dx, dy) || 1;
+      if (l > 420) continue;
+      const worth = d.kind === "tallow" ? 1 + d.v * 0.3 : d.kind === "broth" ? (p.hp < p.maxHp * 0.75 ? 40 : 2) : 26;
+      score += ((dx * ux + dy * uy) / l) * worth * (18 / (l + 40));
+    }
+    if (score > bs) { bs = score; best = { x: ux, y: uy }; }
+  }
+  return best;
+}
+
+export function botChoice(run) {
+  const value = (o) => {
+    if (o.kind === "evolve") return 100;
+    if (o.kind === "weapon") return o.level > 1 ? 20 + o.level : run.weapons.length < 4 ? 22 : 8;
+    if (o.kind === "charm") return run.weapons.some((w) => weapons[w.id].charm === o.id) && o.level === 1 ? 24 : o.id === "whetstone" || o.id === "bellows" ? 17 : 11;
+    return 0;
+  };
+  let bi = 0;
+  run.offers.forEach((o, i) => { if (value(o) > value(run.offers[bi])) bi = i; });
+  return bi;
+}
+
+export const describeBuild = (run) =>
+  run.weapons.map((w) => (w.evolved ? evolutions[w.evolved].name : `${weapons[w.id].name} ${w.level}`) + (canEvolve(run, w) ? "*" : "")).join(", ");

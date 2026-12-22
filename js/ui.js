@@ -1,0 +1,161 @@
+/** Menus and heads-up display. Plain DOM; the game itself never waits on it. */
+import { weapons, evolutions, charms, keepers, omens, nights, chandlery, upgradeCost, NIGHT_LENGTH, MAX_LEVEL } from "./engine/data.js";
+import { stubsEarned } from "./engine/world.js";
+import { icon } from "./icons.js";
+import { dress, drawWordmark } from "./render/materials.js";
+import * as text from "./text.js";
+import { VERSION } from "./version.js";
+
+const $ = (id) => document.getElementById(id);
+export const clock = (s) => { const v = Math.max(0, Math.ceil(s)); return `${Math.floor(v / 60)}:${String(v % 60).padStart(2, "0")}`; };
+
+/** Pirata One draws 0 with a bar through it, so 180 reads as 188. Its capital O is a clean zero. */
+const zero = (n) => String(n).replaceAll("0", "O");
+const num = (n) => `<span role="img" aria-label="${n}">${zero(n)}</span>`;
+
+export function describe(offer, run) {
+  if (offer.kind === "evolve") { const e = evolutions[weapons[offer.id].evo]; return { icon: offer.id, name: e.name, step: `${weapons[offer.id].name}, anointed`, body: e.blurb, gold: true }; }
+  if (offer.kind === "weapon") {
+    const w = weapons[offer.id], owned = offer.level > 1;
+    const has = run?.charms.some((c) => c.id === w.charm);
+    return { icon: offer.id, name: w.name, step: owned ? `Level ${offer.level}` : "New weapon", body: owned ? w.up[offer.level - 1] : w.blurb, pair: `Anointed at level ${MAX_LEVEL} with ${charms[w.charm].name}${has ? " (carried)" : ""}` };
+  }
+  if (offer.kind === "charm") {
+    const c = charms[offer.id], w = Object.values(weapons).find((x) => x.charm === offer.id);
+    return { icon: offer.id, name: c.name, step: offer.level > 1 ? `Level ${offer.level}` : "New charm", body: c.text, pair: `Anoints ${w.name}` };
+  }
+  return { broth: { icon: "broth", name: "Bone Broth", step: "Gift", body: "Restores 40 health" }, oil: { icon: "oil", name: "Lamp Oil", step: "Gift", body: "Fills the lamp" }, stubs: { icon: "stubs", name: "Candle Stubs", step: "Gift", body: "5 stubs for the Chandlery" } }[offer.id];
+}
+
+export function createUi({ store, sprites, act }) {
+  const screen = $("screen");
+  let capTimer = 0, cardTimer = 0, kitKey = "";
+
+  /** Buttons carry data-do="action:value"; one listener handles all of them. */
+  screen.addEventListener("click", (e) => {
+    const b = e.target.closest("[data-do]");
+    if (!b || b.disabled) return;
+    const [name, value] = b.dataset.do.split(":");
+    act(name, value, b);
+  });
+  screen.addEventListener("input", (e) => { if (e.target.dataset.set) act("set", e.target.dataset.set, e.target); });
+
+  function show(html, { mode = "veil", focus = "[data-first]" } = {}) {
+    screen.className = `on ${mode}`;
+    screen.innerHTML = html;
+    screen.scrollTop = 0;
+    for (const c of screen.querySelectorAll("canvas[data-fig]")) paint(c);
+    dress(screen);
+    screen.querySelector(focus)?.focus({ preventScroll: true });
+  }
+  const hide = () => { screen.className = ""; screen.innerHTML = ""; };
+  function paint(c) {
+    const [set, id] = c.dataset.fig.split(":"), s = sprites[set][id];
+    c.width = s.frames[0].width; c.height = s.frames[0].height;
+    c.getContext("2d").drawImage(s.frames[0], 0, 0);
+  }
+  const stubs = (n) => `<span class="stubs">${icon("stubs")} ${n}</span>`;
+  const toggle = (key, label, note) => `<div class="set"><span>${label}${note ? `<small>${note}</small>` : ""}</span><button class="toggle" type="button" aria-pressed="${store.settings[key]}" aria-label="${label}" data-do="toggle:${key}">${store.settings[key] ? "On" : "Off"}</button></div>`;
+  const slider = (key, label, note) => `<label class="set"><span>${label}${note ? `<small>${note}</small>` : ""}</span><input type="range" min="0" max="1" step="0.05" value="${store.settings[key]}" data-set="${key}"></label>`;
+  const settingRows = () => slider("volume", "Volume") + slider("ambience", "Ambience", "Drones, wind, voices") + slider("effects", "Effects", "Weapons, knocks, footfalls") + slider("shake", "Screen shake")
+    + toggle("flashes", "Flashes and flicker", "Off keeps the lamp steady and softens hits") + toggle("scares", "Jump scares", "Off replaces them with a distant sound") + toggle("captions", "Captions", "Describes sounds and where they come from");
+
+  const screens = {
+    warning() {
+      show(`<div data-mat="leather" class="sheet"><h1>Before you go in</h1>
+        <p>Tallow is a horror game. It contains body horror, blood, sudden loud noises, jump scares and long stretches of dread.</p>
+        <p>It also has <strong>flickering light and brief flashes</strong>. If you are sensitive to either, turn them off here. You can change all of this later.</p>
+        ${toggle("flashes", "Flashes and flicker")}${toggle("scares", "Jump scares")}${slider("volume", "Volume")}
+        <div class="row"><button data-mat="skin" class="btn main" type="button" data-first data-do="accept">I understand</button><span class="soft">Best with headphones, in the dark.</span></div></div>`, { mode: "solid" });
+    },
+    title() {
+      const b = store.best[0];
+      show(`<div class="title"><header><h1 class="wordmark" aria-label="Tallow"><canvas></canvas><i class="flame"></i><i class="flame"></i></h1><p>Keep the lamp lit until dawn.</p></header>
+        <nav><button data-mat="skin" class="btn main" type="button" data-first data-do="setup">Go outside</button>
+        <div><button class="btn bare" type="button" data-do="shop">Chandlery</button><button class="btn bare" type="button" data-do="help">How to survive</button><button class="btn bare" type="button" data-do="best">Best nights</button><button class="btn bare" type="button" data-do="settings">Settings</button></div>
+        <span class="soft">${b ? `Best: ${b.won ? `reached dawn, ${nights[b.night]?.name ?? ""}` : `held for ${clock(b.t)}`}` : "Nobody has come back yet."}</span><small class="version">Version ${VERSION}</small></nav></div>`, { mode: "clear" });
+      const at = drawWordmark(screen.querySelector(".wordmark canvas"));
+      screen.querySelectorAll(".flame").forEach((f, i) => { f.style.left = `${at[i][0]}%`; f.style.top = `${at[i][1]}%`; });
+    },
+    setup(s) {
+      show(`<div data-mat="leather" class="sheet wide"><h1>Who carries the lamp?</h1><div class="picks">${Object.entries(keepers).map(([id, k]) => {
+        const own = store.keepers.includes(id);
+        return `<button data-mat="skin" data-nails="2" class="pick keeper" type="button" aria-pressed="${s.keeper === id}" ${own || store.stubs >= k.cost ? "" : "disabled"} data-do="keeper:${id}"><canvas data-fig="keepers:${id}"></canvas><b>${k.name}</b><small>${k.role}. Starts with ${weapons[k.weapon].name}.</small><span>${k.bio}</span><span class="pair">${own ? k.perk : `${k.perk} Unlock for ${k.cost} stubs (you have ${store.stubs}).`}</span></button>`;
+      }).join("")}</div>
+      ${store.nights > 0 ? `<h2>Which night?</h2><div class="picks">${nights.map((n, i) => `<button data-mat="skin" data-nails="2" class="pick" type="button" aria-pressed="${s.night === i}" ${i <= store.nights ? "" : "disabled"} data-do="night:${i}"><b>${n.name}</b><small>${i <= store.nights ? n.text : "Survive the night before it."}</small></button>`).join("")}</div>` : ""}
+      ${s.omens.length ? `<h2>Choose an omen for tonight</h2><div class="picks">${s.omens.map((id) => `<button data-mat="skin" data-nails="2" class="pick" type="button" aria-pressed="${s.omen === id}" data-do="omen:${id}"><b>${omens[id].name}</b><small>${omens[id].text}</small></button>`).join("")}</div>` : ""}
+      <div class="row stay"><button data-mat="skin" class="btn main" type="button" data-first data-do="start">Light the lamp</button><button class="btn bare" type="button" data-do="title">Back</button></div></div>`, { mode: "solid" });
+    },
+    levelup(run) {
+      show(`<div data-mat="leather" class="sheet wide level"><h1>The tallow offers</h1><div class="picks">${run.offers.map((o, i) => {
+        const d = describe(o, run);
+        return `<button data-mat="skin" data-nails="2" class="pick ${d.gold ? "gold" : ""}" type="button" ${i ? "" : "data-first"} data-do="choose:${i}">${icon(d.icon)}<b>${d.name}</b><small>${d.step}</small><span>${d.body}</span>${d.pair ? `<span class="pair">${d.pair}</span>` : ""}</button>`;
+      }).join("")}</div><div class="row"><button data-mat="leather" class="btn" type="button" data-do="reroll" ${run.rerolls ? "" : "disabled"}>Redraw (${num(run.rerolls)} left)</button><span class="soft">Level ${run.level}. <span class="keys">Press 1, 2 or 3 to take one.</span></span></div></div>`);
+    },
+    reliquary(run) {
+      show(`<div data-mat="leather" class="sheet level"><h1>The reliquary opens</h1><div class="picks" style="grid-template-columns:1fr">${run.reward.map((o) => { const d = describe(o, run); return `<div data-mat="skin" data-nails="4" class="pick find ${d.gold ? "gold" : ""}">${icon(d.icon)}<b>${d.name}</b><small>${d.step}</small><span>${d.body}</span></div>`; }).join("")}</div><div class="row"><button data-mat="skin" class="btn main" type="button" data-first data-do="close">Take it</button></div></div>`);
+    },
+    pause(run) {
+      show(`<div data-mat="leather" class="sheet"><h1>Paused</h1><p class="soft">${nights[run.nightIndex].name}. Level ${run.level}, ${run.kills} put down.${run.omen ? ` Omen: ${omens[run.omen].name}.` : ""}</p>${build(run)}
+        <div class="row"><button data-mat="skin" class="btn main" type="button" data-first data-do="resume">Keep going</button><button data-mat="leather" class="btn" type="button" data-do="abandon">Give up the night</button></div>
+        <h2>Settings</h2>${settingRows()}</div>`);
+    },
+    end(run, extra) {
+      const won = run.status === "won";
+      show(`<div data-mat="leather" class="sheet"><h1>${won ? "Dawn" : "The light went out"}</h1>${won ? text.dawns.map((l) => `<p>${l}</p>`).join("") : `<p>${text.deathLine(run.by)}</p>`}
+        <dl class="facts"><div><dt>${won ? "Finished in" : "Held for"}</dt><dd>${num(clock(run.t))}</dd></div><div><dt>Put down</dt><dd>${num(run.kills)}</dd></div><div><dt>Level</dt><dd>${num(run.level)}</dd></div><div><dt>Stubs earned</dt><dd>${num(stubsEarned(run))}</dd></div></dl>
+        ${extra.rank === 0 ? `<p>Your best night so far.</p>` : ""}${extra.unlocked ? `<p>${extra.unlocked} is now open to you.</p>` : ""}
+        <div class="row"><button data-mat="skin" class="btn main" type="button" data-first data-do="setup">Go again</button><button data-mat="leather" class="btn" type="button" data-do="shop">Chandlery (${num(store.stubs)} stubs)</button><button class="btn bare" type="button" data-do="title">Title</button></div><h2>What you carried</h2>${build(run)}</div>`, { mode: won ? "veil" : "solid" });
+    },
+    shop() {
+      show(`<div data-mat="leather" class="sheet wide"><h1>The Chandlery</h1><p style="max-width:none">What is left of each night can be traded here. These stay with every keeper. You have ${stubs(store.stubs)}.</p><div class="shop">${Object.entries(chandlery).map(([id, u]) => {
+        const n = store.meta[id] ?? 0, full = n >= u.max, cost = upgradeCost(id, n);
+        return `<div class="good"><span><b>${u.name}</b><small>${u.text}. ${n} of ${u.max} bought.</small></span><button data-mat="leather" class="btn" type="button" data-do="buy:${id}" aria-label="Buy ${u.name} for ${cost} stubs" ${full || store.stubs < cost ? "disabled" : ""}>${full ? "Full" : stubs(zero(cost))}</button></div>`;
+      }).join("")}</div><div class="row"><button data-mat="skin" class="btn main" type="button" data-first data-do="setup">Go outside</button><button class="btn bare" type="button" data-do="title">Back</button></div></div>`, { mode: "solid" });
+    },
+    best() {
+      show(`<div data-mat="leather" class="sheet"><h1>Best nights</h1>${store.best.length ? `<div class="scroll"><table><tr><th>Keeper</th><th>Night</th><th>Outcome</th><th>Put down</th></tr>${store.best.map((b) => `<tr><td>${keepers[b.keeper]?.name ?? "Unknown"}</td><td>${nights[b.night]?.name ?? ""}</td><td>${b.won ? `Dawn, ${clock(b.t)}` : `Held ${clock(b.t)}`}</td><td>${b.kills}</td></tr>`).join("")}</table></div><p class="soft" style="margin-top:16px">${store.runs} nights begun, ${store.wins} finished.</p>` : `<p>No nights yet. Go outside and this page will remember you.</p>`}
+        <div class="row"><button data-mat="skin" class="btn main" type="button" data-first data-do="title">Back</button></div></div>`, { mode: "solid" });
+    },
+    settings() {
+      show(`<div data-mat="leather" class="sheet"><h1>Settings</h1>${settingRows()}<div class="row"><button data-mat="skin" class="btn main" type="button" data-first data-do="title">Done</button><button class="btn bare" type="button" data-do="wipe">Erase all progress</button></div></div>`, { mode: "solid" });
+    },
+    help() {
+      show(`<div data-mat="leather" class="sheet wide"><h1>How to survive</h1>
+        <p>Move with <strong>WASD or the arrow keys</strong>, or press anywhere and drag. Your weapons work by themselves.</p>
+        <p>The dead leave <strong>tallow</strong>. It is your experience and your lamp oil. When the lamp runs low your circle of light shrinks, and everything outside the light moves faster.</p>
+        <p>Take a weapon to level 5 while carrying the charm it names, and it can be <strong>anointed</strong> into something much worse. Anything crowned with candles carries a reliquary.</p>
+        <p>Listen. Three knocks mean something is coming from that side. Whispers mean the lamp is about to gutter. If everything goes quiet, move.</p>
+        <h2>The congregation</h2><div class="cast">${text.bestiary.map(([id, name, line]) => `<div><canvas data-fig="enemies:${id}"></canvas><p><b>${name}</b>${line}</p></div>`).join("")}</div>
+        <div class="row"><button data-mat="skin" class="btn main" type="button" data-first data-do="title">Back</button></div></div>`, { mode: "solid" });
+    },
+  };
+
+  function build(run) {
+    const rows = [...run.weapons].sort((a, b) => b.dealt - a.dealt).map((w) => `<li>${icon(w.id)}<div>${w.evolved ? evolutions[w.evolved].name : `${weapons[w.id].name}, level ${w.level}`}</div><span>${Math.round(w.dealt).toLocaleString("en")} damage</span></li>`);
+    return `<ul class="build">${rows.join("")}${run.charms.map((c) => `<li class="charm">${icon(c.id)}<div>${charms[c.id].name}, level ${c.level}</div><span>${charms[c.id].text}${c.level > 1 ? ", each level" : ""}</span></li>`).join("")}</ul>`;
+  }
+
+  /* In play ---------------------------------------------------------------- */
+  const last = {};
+  const put = (id, v) => { if (last[id] !== v) { last[id] = v; $(id).textContent = v; } };
+  const fill = (id, k) => { const v = ((Math.max(0, Math.min(1, k)) - 1) * 100).toFixed(1); if (last[id + "%"] !== v) { last[id + "%"] = v; $(id).style.transform = `translateX(${v}%)`; } };
+  $("skull").innerHTML = icon("skull");
+  function hud(run) {
+    fill("xp", run.xp / run.need);
+    put("clock", zero(clock(NIGHT_LENGTH - run.t))); put("until", run.t < NIGHT_LENGTH ? "until dawn" : "she is here"); put("kills", zero(run.kills));
+    const b = run.bosses.find((x) => x.type === "render") ?? run.bosses[0];
+    $("boss").hidden = !b || run.status === "won";
+    if (b) { put("bossName", text.bossCards[b.type][0]); fill("bossHp", b.hp / b.maxHp); }
+    const key = run.weapons.map((w) => w.id + w.level + (w.evolved ?? "")).join() + run.charms.map((c) => c.id + c.level).join();
+    if (key !== kitKey) {
+      kitKey = key;
+      $("kit").innerHTML = run.weapons.map((w) => `<div class="kit ${w.evolved ? "done" : ""}">${icon(w.id)}${w.evolved ? "" : `<b>${w.level}</b>`}</div>`).join("") + run.charms.map((c) => `<div class="kit charm">${icon(c.id)}<b>${c.level}</b></div>`).join("");
+    }
+  }
+  function caption(line, ms = 2600) { const c = $("caption"); c.textContent = line; c.classList.add("on"); clearTimeout(capTimer); capTimer = setTimeout(() => c.classList.remove("on"), ms); }
+  function card([name, line], ms = 2800) { const c = $("card"); c.innerHTML = `<b>${name}</b><span>${line}</span>`; c.classList.add("on"); clearTimeout(cardTimer); cardTimer = setTimeout(() => c.classList.remove("on"), ms); }
+  const quiet = () => { $("caption").classList.remove("on"); $("card").classList.remove("on"); };
+
+  return { screens, hide, fit: () => dress(screen), hud, caption, card, quiet, showHud: (v) => { $("hud").hidden = !v; kitKey = v ? kitKey : ""; } };
+}

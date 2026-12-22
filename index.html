@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Tallow: a horror survival roguelike</title>
+<meta name="description" content="Keep the lamp lit until dawn. A horror survival roguelike for the browser, made with plain JavaScript, canvas and synthesised sound.">
+<meta name="theme-color" content="#050405">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="preload" href="fonts/PirataOne-Regular.ttf" as="font" type="font/ttf" crossorigin>
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<canvas id="view" aria-label="The churchyard, at night"></canvas>
+<div class="grain" aria-hidden="true"></div>
+<div id="hud" hidden>
+  <div class="xp" role="progressbar" aria-label="Experience"><i id="xp"></i></div>
+  <div class="top">
+    <canvas id="vitals" role="img" aria-label="Health and lamp"></canvas>
+    <div class="clock"><b id="clock" role="timer"></b><small id="until">until dawn</small></div>
+    <div class="right"><span class="tally"><span id="skull"></span><span id="kills"></span></span><button id="pause" type="button" aria-label="Pause"><i></i><i></i></button></div>
+  </div>
+  <div id="boss" hidden><span id="bossName"></span><div><i id="bossHp"></i></div></div>
+  <div id="kit"></div>
+</div>
+<div id="stick" hidden><i></i></div>
+<div id="card" aria-live="polite"></div>
+<p id="caption" aria-live="polite"></p>
+<main id="screen"></main>
+<noscript><p class="plain">Tallow needs JavaScript to run.</p></noscript>
+<script type="module" src="js/main.js"></script>
+</body>
+</html>

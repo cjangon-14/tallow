@@ -1,0 +1,192 @@
+/** Ties the pure engine to the canvas, the speakers, the menus and the clock. */
+import { createRun, step, choose, reroll, closeReliquary, stubsEarned, STEP } from "./engine/world.js";
+import { omens, keepers, chandlery, upgradeCost, nights } from "./engine/data.js";
+import { spawnEnemy } from "./engine/combat.js";
+import { buildSprites } from "./render/sprites.js";
+import { createRenderer } from "./render/renderer.js";
+import { createAudio } from "./audio.js";
+import { createInput } from "./input.js";
+import { createUi } from "./ui.js";
+import { createVitals } from "./render/vitals.js";
+import { publishTextures } from "./render/materials.js";
+import { load, save, wipe, addBest } from "./store.js";
+import * as text from "./text.js";
+
+const store = load();
+const dev = new URLSearchParams(location.search).has("dev");
+const canvas = document.getElementById("view");
+const sprites = buildSprites(Math.min(2.6, 1.5 * Math.min(window.devicePixelRatio || 1, 2)));
+const view = createRenderer(canvas, sprites, store.settings);
+const audio = createAudio(store.settings);
+const ui = createUi({ store, sprites, act });
+const vitals = createVitals(document.getElementById("vitals"), store.settings);
+
+let run = null, scene = attract();
+let mode = "menu";          // menu | play | paused | choosing | ending
+let left = 0, last = 0, endT = 0, shownAt = 0, speed = 1, bot = null, botMove = null, botN = 0;
+const setup = { keeper: store.keeper, night: store.nights, omens: [], omen: null };
+const input = createInput(canvas, document.getElementById("stick"), () => mode === "play");
+
+/* Grain: one small noise tile, moved about by CSS. */
+{
+  const c = document.createElement("canvas"); c.width = c.height = 180;
+  const g = c.getContext("2d"), d = g.createImageData(180, 180);
+  for (let i = 0; i < d.data.length; i += 4) { d.data[i] = d.data[i + 1] = d.data[i + 2] = Math.random() * 255; d.data[i + 3] = 255; }
+  g.putImageData(d, 0, 0);
+  document.querySelector(".grain").style.backgroundImage = `url(${c.toDataURL()})`;
+}
+
+/** The title screen is a real night, stopped at the moment they all look at you. */
+function attract() {
+  const r = createRun({ seed: 5, keeper: store.keeper });
+  const kinds = ["still", "kneeler", "still", "handmaid", "weeper", "still", "tub", "kneeler"];
+  for (let i = 0; i < 30; i++) {
+    const a = i * 2.399, d = 214 + (i % 6) * 34;
+    const e = spawnEnemy(r, kinds[i % kinds.length], Math.cos(a) * d, Math.sin(a) * d * 0.9);
+    e.age = 5; e.face = Math.cos(a) > 0 ? -1 : 1;
+  }
+  r.hush = 99; r.oil = 70; r.light = 178;
+  return r;
+}
+
+function newOmens() {
+  const ids = Object.keys(omens);
+  setup.omens = [];
+  if (store.runs > 0) while (setup.omens.length < 3) { const id = ids[Math.floor(Math.random() * ids.length)]; if (!setup.omens.includes(id)) setup.omens.push(id); }
+  setup.omen = setup.omens[0] ?? null;
+}
+
+function begin(seed = (Math.random() * 2 ** 32) >>> 0) {
+  store.runs++; store.keeper = setup.keeper; save(store);
+  run = createRun({ seed, keeper: setup.keeper, night: setup.night, meta: store.meta, omen: setup.omen });
+  view.reset(); input.clear(); ui.hide(); ui.quiet(); ui.showHud(true); ui.hud(run); vitals(run, 0, 0);
+  mode = "play"; left = 0; botMove = null;
+  text.openings.forEach((l, i) => setTimeout(() => { if (run?.t < 16 && mode === "play") ui.caption(l, 3600); }, 700 + i * 4300));
+}
+
+function finish() {
+  const won = run.status === "won";
+  store.stubs += stubsEarned(run);
+  let unlocked = null;
+  if (won) { store.wins++; if (run.nightIndex === store.nights && store.nights < nights.length - 1) { store.nights++; unlocked = nights[store.nights].name; setup.night = store.nights; } }
+  const rank = addBest(store, { t: run.t, kills: run.kills, level: run.level, won, night: run.nightIndex, keeper: run.keeper });
+  save(store);
+  ui.showHud(false); ui.quiet();
+  mode = "menu"; shownAt = performance.now();
+  ui.screens.end(run, { rank, unlocked });
+}
+
+function pause() { if (mode !== "play") return; mode = "paused"; input.clear(); ui.screens.pause(run); audio.play({ t: "ui" }); }
+function resume() { ui.hide(); mode = "play"; left = 0; input.clear(); }
+
+/** Everything a button can ask for. */
+function act(name, value, el) {
+  audio.start();
+  if (name !== "set" && name !== "choose") audio.play({ t: "ui" });
+  if (name === "accept") ui.screens.title();
+  else if (name === "title") { scene = attract(); run = null; view.reset(); ui.screens.title(); }
+  else if (name === "setup") { newOmens(); ui.screens.setup(setup); }
+  else if (["shop", "best", "settings", "help"].includes(name)) ui.screens[name]();
+  else if (name === "keeper") {
+    if (!store.keepers.includes(value)) { if (store.stubs < keepers[value].cost) return; store.stubs -= keepers[value].cost; store.keepers.push(value); save(store); }
+    setup.keeper = value; ui.screens.setup(setup); refocus(`keeper:${value}`);
+  } else if (name === "night") { setup.night = Number(value); ui.screens.setup(setup); refocus(`night:${value}`); }
+  else if (name === "omen") { setup.omen = value; ui.screens.setup(setup); refocus(`omen:${value}`); }
+  else if (name === "start") begin();
+  else if (name === "buy") { const n = store.meta[value] ?? 0, cost = upgradeCost(value, n); if (n < chandlery[value].max && store.stubs >= cost) { store.stubs -= cost; store.meta[value] = n + 1; save(store); ui.screens.shop(); refocus(`buy:${value}`); } }
+  else if (name === "toggle") { store.settings[value] = !store.settings[value]; el.setAttribute("aria-pressed", store.settings[value]); el.textContent = store.settings[value] ? "On" : "Off"; save(store); }
+  else if (name === "set") { store.settings[value] = Number(el.value); audio.mix(); save(store); }
+  else if (name === "wipe") { if (el.dataset.sure) { wipe(store); setup.keeper = "maud"; setup.night = 0; ui.screens.settings(); } else { el.dataset.sure = "1"; el.textContent = "Press again to erase everything"; } }
+  else if (name === "resume") resume();
+  else if (name === "abandon") { run.status = "dead"; run.by = "fever"; finish(); }
+  else if (name === "choose") { if (performance.now() - shownAt < 260) return; if (choose(run, Number(value))) { audio.play({ t: "ui" }); after(); } }
+  else if (name === "reroll") { if (reroll(run)) ui.screens.levelup(run); }
+  else if (name === "close") { closeReliquary(run); after(); }
+}
+const refocus = (id) => document.querySelector(`[data-do="${id}"]`)?.focus({ preventScroll: true });
+
+/** After a choice: either another choice is waiting, or back to the dark. */
+function after() {
+  if (run.status === "play") return resume();
+  open();
+}
+function open() {
+  mode = "choosing"; shownAt = performance.now(); input.clear(); ui.quiet();
+  if (run.status === "levelup") ui.screens.levelup(run); else ui.screens.reliquary(run);
+}
+
+/* Turning what the engine reports into sight, sound and words -------------- */
+function present(e) {
+  view.handle(e, run);
+  if (e.t === "face" && !store.settings.scares) return audio.play({ t: "scream" }, run);
+  audio.play(e, run);
+  const say = (l, ms) => store.settings.captions && ui.caption(l, ms);
+  if (e.t === "face") view.showFace();
+  else if (e.t === "voice") ui.caption(text.voices[e.n % text.voices.length], 3400);
+  else if (e.t === "whisper") say(`Whispering, ${text.side(e.a)}`);
+  else if (e.t === "gutter" && !run.bosses.length) say("The lamp gutters");
+  else if (e.t === "hush") say("Everything has stopped", 3800);
+  else if (e.t === "knock") say(`Three knocks, ${text.side(e.a)}`);
+  else if (e.t === "procession") say(`Singing, ${text.side(e.a)}. Do not touch them`, 3800);
+  else if (e.t === "snuff") say("It took some of the light");
+  else if (e.t === "arrive") ui.card(text.arrivals[e.type]);
+  else if (e.t === "elite") ui.caption("One of them is wearing a crown of candles", 3400);
+  else if (e.t === "boss") ui.card(text.bossCards[e.type], 4200);
+  else if (e.t === "phase2") ui.caption("She has started to sing with you", 3400);
+  else if (e.t === "relight") ui.card(["Relight", "Not yet."]);
+  else if (e.t === "dead" || e.t === "won") { mode = "ending"; endT = e.t === "won" ? 5 : 2.6; ui.quiet(); }
+}
+
+function frame(now) {
+  requestAnimationFrame(frame);
+  const raw = Math.min(250, now - last); last = now;
+  const dt = Math.min(0.1, raw / 1000);
+  if (mode === "play") {
+    left += dt * speed;
+    let n = 0;
+    while (left >= STEP && mode === "play" && n++ < 6 * speed) {
+      left -= STEP;
+      if (bot && botN++ % 6 === 0) botMove = bot.botInput(run);
+      step(run, STEP, bot ? botMove : input.read());
+      if (run.events.length) { for (const e of run.events) present(e); run.events.length = 0; }
+      if (run.status === "levelup" || run.status === "reliquary") {
+        if (bot) { if (run.status === "levelup") while (run.status === "levelup") choose(run, bot.botChoice(run)); else closeReliquary(run); } else open();
+      }
+    }
+    if (left > STEP * 6) left = 0; // a stall is not paid back as a burst
+    ui.hud(run); vitals(run, now / 1000, dt);
+    view.pace(raw);
+  } else if (mode === "ending" && (endT -= dt) <= 0) finish();
+  const shown = run && mode !== "menu" ? run : run ?? scene;
+  view.draw(shown, left / STEP, dt);
+  audio.update(run, dt, mode === "play" || mode === "choosing");
+}
+
+addEventListener("resize", () => { view.resize(); ui.fit(); });
+addEventListener("pointerdown", () => audio.start());
+document.getElementById("pause").addEventListener("click", pause);
+addEventListener("keydown", (e) => {
+  if (e.repeat) return;
+  if (e.code === "Escape" || e.code === "KeyP") { if (mode === "play") pause(); else if (mode === "paused") resume(); }
+  else if (mode === "choosing" && /^(Digit|Numpad)[1-3]$/.test(e.code) && run.status === "levelup") act("choose", Number(e.code.at(-1)) - 1);
+  else if (mode === "choosing" && e.code === "KeyR" && run.status === "levelup") act("reroll");
+});
+// Look away and the night waits for you.
+const away = () => { if (!dev) pause(); };
+document.addEventListener("visibilitychange", () => { if (document.hidden) { away(); audio.suspend(); } else audio.resume(); });
+addEventListener("blur", away);
+
+// The menus are measured and cut to fit, so the lettering has to be here first.
+await Promise.race([Promise.all([publishTextures(), ...['20px "Pirata One"', '20px "Fell"', 'italic 20px "Fell"'].map((f) => document.fonts.load(f))]).catch(() => {}), new Promise((r) => setTimeout(r, 4000))]);
+ui.screens.warning();
+requestAnimationFrame((t) => { last = t; frame(t); });
+
+// ?dev exposes an autopilot and time controls for testing. See the README.
+if (dev) import("./engine/bot.js").then((b) => {
+  window.tallow = {
+    store, view, audio, setup, get run() { return run; }, get mode() { return mode; }, begin,
+    bot: (on = true) => { bot = on ? b : null; }, speed: (n) => { speed = n; }, scare: () => view.showFace(), present,
+    /** Runs the night forward to t seconds without drawing it. */
+    skip(t) { while (run.status !== "dead" && run.status !== "won" && run.t < t) { if (run.status === "levelup") choose(run, b.botChoice(run)); else if (run.status === "reliquary") closeReliquary(run); else step(run, STEP, b.botInput(run)); run.events.length = 0; } if (run.status === "dead" || run.status === "won") { mode = "ending"; endT = 1; } return [run.status, run.t]; },
+  };
+});

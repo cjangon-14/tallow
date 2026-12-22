@@ -1,0 +1,192 @@
+/**
+ * All tunable content: weapons, charms, enemies, keepers, omens, nights and
+ * permanent upgrades. No logic here beyond small text helpers.
+ * Distances are world units, times are seconds.
+ */
+
+export const NIGHT_LENGTH = 480;     // Mother Render rises at this time
+export const DEACON_TIME = 210;      // mid-run boss
+export const MAX_WEAPONS = 5;
+export const MAX_CHARMS = 5;
+export const MAX_LEVEL = 5;
+export const MAX_ENEMIES = 420;
+
+export const BASE = {
+  hp: 100, regen: 0, speed: 132, damage: 1, haste: 1, area: 1,
+  light: 205, pickup: 82, oilMax: 100, oilDrain: 2.1, armor: 0, xp: 1,
+};
+
+/* Weapons ---------------------------------------------------------------- */
+// levels[n] is the full stat block at level n + 1; `up` describes the step.
+export const weapons = {
+  embers: {
+    name: "Thrown Embers", charm: "bellows", evo: "cinderchoir",
+    blurb: "Hot coals, thrown at whatever is closest.",
+    levels: [
+      { cd: 0.95, dmg: 11, count: 1, speed: 340, pierce: 0 },
+      { cd: 0.95, dmg: 12, count: 2, speed: 340, pierce: 0 },
+      { cd: 0.85, dmg: 15, count: 2, speed: 350, pierce: 1 },
+      { cd: 0.85, dmg: 16, count: 3, speed: 350, pierce: 1 },
+      { cd: 0.72, dmg: 20, count: 4, speed: 360, pierce: 1 },
+    ],
+    up: ["", "One more ember", "Hotter, and they pass through one body", "One more ember", "One more ember, thrown faster"],
+  },
+  bell: {
+    name: "Handbell", charm: "rope", evo: "funeraltoll",
+    blurb: "One low note that shoves everything back.",
+    levels: [
+      { cd: 2.5, dmg: 13, radius: 98, knock: 190 },
+      { cd: 2.4, dmg: 18, radius: 108, knock: 200 },
+      { cd: 2.2, dmg: 23, radius: 120, knock: 210 },
+      { cd: 2.0, dmg: 29, radius: 132, knock: 220 },
+      { cd: 1.75, dmg: 37, radius: 146, knock: 230 },
+    ],
+    up: ["", "Louder, and it carries further", "Louder, rung more often", "Louder, and it carries further", "Louder, rung more often"],
+  },
+  spade: {
+    name: "Sexton's Spade", charm: "whetstone", evo: "sextonsdue",
+    blurb: "A wide, heavy swing at the nearest shape.",
+    levels: [
+      { cd: 1.25, dmg: 24, reach: 86, arc: 1.9, knock: 90 },
+      { cd: 1.15, dmg: 31, reach: 92, arc: 2.0, knock: 95 },
+      { cd: 1.05, dmg: 40, reach: 98, arc: 2.2, knock: 100 },
+      { cd: 0.95, dmg: 49, reach: 106, arc: 2.4, knock: 105 },
+      { cd: 0.85, dmg: 62, reach: 114, arc: 2.7, knock: 110 },
+    ],
+    up: ["", "A heavier swing", "A wider, heavier swing", "Longer reach, faster swing", "A wide, brutal swing"],
+  },
+  candles: {
+    name: "Vigil Candles", charm: "wick", evo: "ringofvigil",
+    blurb: "Lit candles circle you and burn what they touch.",
+    levels: [
+      { count: 2, dmg: 11, radius: 72, spin: 2.5 },
+      { count: 3, dmg: 13, radius: 76, spin: 2.6 },
+      { count: 4, dmg: 16, radius: 80, spin: 2.7 },
+      { count: 5, dmg: 19, radius: 86, spin: 2.8 },
+      { count: 6, dmg: 24, radius: 92, spin: 3.0 },
+    ],
+    up: ["", "One more candle", "One more candle, hotter", "One more candle, a wider ring", "One more candle, hotter and faster"],
+  },
+  salt: {
+    name: "Grave Salt", charm: "boots", evo: "consecrated",
+    blurb: "Scattered salt that sears and slows whatever crosses it.",
+    levels: [
+      { cd: 3.0, dps: 17, radius: 48, life: 3.4, count: 1 },
+      { cd: 2.8, dps: 21, radius: 54, life: 3.6, count: 1 },
+      { cd: 2.7, dps: 25, radius: 58, life: 3.8, count: 2 },
+      { cd: 2.5, dps: 31, radius: 64, life: 4.0, count: 2 },
+      { cd: 2.3, dps: 38, radius: 70, life: 4.4, count: 3 },
+    ],
+    up: ["", "Wider and harsher", "Thrown in two places", "Wider and harsher", "Thrown in three places"],
+  },
+  nails: {
+    name: "Coffin Nails", charm: "lodestone", evo: "crownofnails",
+    blurb: "Long iron nails, driven the way you are walking.",
+    levels: [
+      { cd: 1.15, dmg: 15, count: 2, speed: 430, pierce: 3 },
+      { cd: 1.1, dmg: 18, count: 3, speed: 440, pierce: 3 },
+      { cd: 1.0, dmg: 21, count: 3, speed: 450, pierce: 5 },
+      { cd: 0.95, dmg: 25, count: 4, speed: 460, pierce: 5 },
+      { cd: 0.85, dmg: 30, count: 5, speed: 470, pierce: 6 },
+    ],
+    up: ["", "One more nail", "Sharper, driven deeper", "One more nail", "One more nail, driven faster"],
+  },
+  moths: {
+    name: "Corpse Moths", charm: "rosary", evo: "dustsaint",
+    blurb: "Pale moths that find warm things and chew.",
+    levels: [
+      { cd: 1.9, dmg: 10, count: 2, speed: 190, pierce: 2, life: 3.2 },
+      { cd: 1.8, dmg: 12, count: 3, speed: 195, pierce: 2, life: 3.4 },
+      { cd: 1.7, dmg: 14, count: 4, speed: 200, pierce: 3, life: 3.6 },
+      { cd: 1.6, dmg: 17, count: 5, speed: 210, pierce: 3, life: 3.8 },
+      { cd: 1.45, dmg: 21, count: 6, speed: 220, pierce: 4, life: 4 },
+    ],
+    up: ["", "One more moth", "One more moth, hungrier", "One more moth", "One more moth, hungrier"],
+  },
+};
+
+// Anointed weapons: a level 5 weapon plus its matching charm.
+export const evolutions = {
+  cinderchoir: { name: "Cinder Choir", from: "embers", blurb: "Embers burst where they land.", stats: { cd: 0.6, dmg: 28, count: 5, speed: 370, pierce: 0, burst: 52 } },
+  funeraltoll: { name: "Funeral Toll", from: "bell", blurb: "The great bell. What hears it stops moving.", stats: { cd: 1.6, dmg: 62, radius: 205, knock: 150, stun: 0.7 } },
+  sextonsdue: { name: "Sexton's Due", from: "spade", blurb: "A full circle, and each swing feeds you a little.", stats: { cd: 0.72, dmg: 86, reach: 132, arc: 6.3, knock: 130, leech: 0.8 } },
+  ringofvigil: { name: "Ring of Vigil", from: "candles", blurb: "Ten candles, and a wider circle of light.", stats: { count: 10, dmg: 36, radius: 104, spin: 3.1, light: 45 } },
+  consecrated: { name: "Consecrated Ground", from: "salt", blurb: "The ground under you is always salted.", stats: { cd: 2.0, dps: 52, radius: 78, life: 4.6, count: 3, aura: 98 } },
+  crownofnails: { name: "Crown of Nails", from: "nails", blurb: "Nails in every direction at once.", stats: { cd: 0.8, dmg: 38, count: 14, speed: 470, pierce: 7, ring: true } },
+  dustsaint: { name: "The Dust Saint", from: "moths", blurb: "A whole cloud of them. It knows your voice.", stats: { cd: 1.0, dmg: 25, count: 8, speed: 240, pierce: 6, life: 4.2 } },
+};
+
+/* Charms (passives) ------------------------------------------------------ */
+export const charms = {
+  bellows: { name: "Bellows", stat: "haste", step: 0.1, text: "Weapons fire 10% faster" },
+  rope: { name: "Bell Rope", stat: "area", step: 0.1, text: "Areas are 10% larger" },
+  whetstone: { name: "Whetstone", stat: "damage", step: 0.12, text: "12% more damage" },
+  wick: { name: "Long Wick", stat: "light", step: 20, text: "Your light reaches further" },
+  boots: { name: "Dead Man's Boots", stat: "speed", step: 11, text: "You walk faster" },
+  lodestone: { name: "Lodestone", stat: "pickup", step: 24, text: "Tallow comes to you from further away" },
+  rosary: { name: "Knuckle Rosary", stat: "hp", step: 16, regen: 0.25, text: "More health, and it slowly comes back" },
+};
+
+/* Enemies ---------------------------------------------------------------- */
+export const enemies = {
+  kneeler: { name: "Kneeler", hp: 13, speed: 40, dmg: 8, r: 13, xp: 1, mass: 1 },
+  chorister: { name: "Chorister", hp: 9, speed: 80, dmg: 6, r: 10, xp: 1, mass: 0.6 },
+  snuffer: { name: "Snuffer", hp: 34, speed: 56, dmg: 4, r: 14, xp: 3, mass: 1.2, oil: 16 },
+  handmaid: { name: "Handmaid", hp: 38, speed: 60, dmg: 11, r: 17, xp: 3, mass: 1.5 },
+  still: { name: "Stillfolk", hp: 50, speed: 150, dmg: 14, r: 14, xp: 4, mass: 2 },
+  weeper: { name: "Weeper", hp: 32, speed: 44, dmg: 9, r: 14, xp: 3, mass: 1 },
+  tub: { name: "Tub", hp: 190, speed: 28, dmg: 19, r: 27, xp: 12, mass: 5 },
+  deacon: { name: "The Long Deacon", hp: 5000, speed: 96, dmg: 22, r: 26, xp: 60, mass: 60, boss: true },
+  render: { name: "Mother Render", hp: 40000, speed: 34, dmg: 26, r: 62, xp: 0, mass: 900, boss: true },
+};
+
+/* Keepers ---------------------------------------------------------------- */
+export const keepers = {
+  maud: {
+    name: "Maud Harrow", role: "Lamplighter", weapon: "embers", cost: 0, mods: {},
+    bio: "Lit forty lamps a night for nineteen years. There is one left.",
+    perk: "No strengths, no weaknesses.",
+  },
+  crake: {
+    name: "Tobias Crake", role: "Sexton", weapon: "spade", cost: 120, mods: { hp: 30, speed: -10, light: -12 },
+    bio: "Dug most of these graves. Recognises most of these faces.",
+    perk: "More health. Slower, with a dimmer lamp.",
+  },
+  isolde: {
+    name: "Isolde Penn", role: "Bell-ringer", weapon: "bell", cost: 220, mods: { hp: -20, area: 0.15, speed: 10 },
+    bio: "Deaf since the spring. It is the only reason she is still here.",
+    perk: "Larger areas and quick feet. Less health.",
+  },
+};
+
+/* Omens: one per run after the first night, chosen from three ------------- */
+export const omens = {
+  thinblood: { name: "Thin Blood", text: "30% more damage. 30% less health.", mods: { damage: 0.3, hpMult: 0.7 } },
+  longdark: { name: "The Long Dark", text: "35% more experience. Your light is 15% smaller.", mods: { xp: 0.35, lightMult: 0.85 } },
+  fatseason: { name: "Fat Season", text: "Lamp burns 40% slower. More of them come.", mods: { oilMult: 0.6, swarm: 1.2 } },
+  wetrope: { name: "Wet Rope", text: "Areas 25% larger. Weapons 10% slower.", mods: { area: 0.25, haste: -0.1 } },
+  hollowbones: { name: "Hollow Bones", text: "Walk 18% faster. Take 20% more damage.", mods: { speedMult: 1.18, taken: 1.2 } },
+  fever: { name: "Fever", text: "Weapons 20% faster. Health drains until it reaches half.", mods: { haste: 0.2, fever: 0.7 } },
+  borrowed: { name: "Borrowed Time", text: "Start with a second weapon. Experience is 10% slower.", mods: { extraWeapon: 1, xp: -0.1 } },
+  coldhands: { name: "Cold Hands", text: "Health returns slowly. 10% less damage.", mods: { regen: 0.7, damage: -0.1 } },
+};
+
+/* Nights: difficulty, each unlocked by surviving the one before ----------- */
+export const nights = [
+  { name: "The First Night", text: "Hold the light until dawn.", hp: 1, dmg: 1, speed: 1, swarm: 1, stubs: 1 },
+  { name: "The Second Night", text: "They are quicker, and they remember you.", hp: 1.4, dmg: 1.25, speed: 1.08, swarm: 1.12, stubs: 1.5 },
+  { name: "The Third Night", text: "There was never a dawn. Hold anyway.", hp: 1.9, dmg: 1.5, speed: 1.14, swarm: 1.2, stubs: 2.2 },
+];
+
+/* The Chandlery: permanent upgrades bought with candle stubs -------------- */
+export const chandlery = {
+  coat: { name: "Waxed Coat", text: "+8 health", max: 5, cost: 25, mods: { hp: 8 } },
+  coals: { name: "Better Coals", text: "+5% damage", max: 5, cost: 30, mods: { damage: 0.05 } },
+  glass: { name: "Clean Glass", text: "+8 light radius", max: 4, cost: 25, mods: { light: 8 } },
+  reservoir: { name: "Deep Reservoir", text: "Lamp burns 7% slower", max: 4, cost: 20, mods: { oilDrain: -0.12 } },
+  soles: { name: "New Soles", text: "+4 walking speed", max: 4, cost: 25, mods: { speed: 4 } },
+  ledger: { name: "Parish Ledger", text: "+5% experience", max: 4, cost: 35, mods: { xp: 0.05 } },
+  dice: { name: "Bone Dice", text: "+1 redraw each run", max: 3, cost: 40, mods: { rerolls: 1 } },
+  relight: { name: "Relight", text: "Once per run, get back up", max: 1, cost: 180, mods: { revives: 1 } },
+};
+export const upgradeCost = (id, owned) => Math.round(chandlery[id].cost * (1 + owned * 0.8));

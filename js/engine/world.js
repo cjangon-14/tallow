@@ -1,0 +1,220 @@
+/**
+ * One run of Tallow. Pure rules: no DOM, no audio, no wall-clock time.
+ * Call step() with a fixed dt and read run.events for anything worth showing.
+ *
+ *   run.status: "play" | "levelup" | "reliquary" | "dead" | "won"
+ */
+import { createRng } from "./rng.js";
+import { createGrid } from "./grid.js";
+import { keepers, nights, omens, weapons } from "./data.js";
+import { recalc, drawOffers, applyUpgrade, openReliquary, xpNeed } from "./upgrades.js";
+import { stepWeapons, stepShots, stepZones, hurtEnemy } from "./combat.js";
+import { stepEnemies } from "./ai.js";
+import { planNight, createDirector, stepDirector } from "./director.js";
+
+export const STEP = 1 / 60;
+
+export function createRun({ seed = 1, keeper = "maud", night = 0, meta = {}, omen = null } = {}) {
+  const rng = createRng(seed);
+  const run = {
+    seed, rng, keeper, nightIndex: night, night: nights[night], meta, omen,
+    status: "play", t: 0, clock: 0, kills: 0, level: 1, xp: 0, need: xpNeed(1), nextId: 0,
+    player: { x: 0, y: 0, px: 0, py: 0, r: 11, fx: 1, fy: 0, mx: 0, my: 0, hurtT: 0, hp: undefined, maxHp: undefined, moving: false },
+    weapons: [], charms: [], enemies: [], bosses: [], shots: [], hostile: [], zones: [], strikes: [], drops: [],
+    bossKills: [], events: [], offers: [], reward: [], oil: 100, light: 205, gutter: 0, hush: 0, frenzy: 0,
+    bonusStubs: 0, by: null, grid: createGrid(), plan: planNight(rng), director: createDirector(),
+  };
+  run.hurtPlayer = (amount, by) => hurtPlayer(run, amount, by);
+  applyUpgrade(run, { kind: "weapon", id: keepers[keeper].weapon });
+  if (omen && omens[omen].mods.extraWeapon) {
+    applyUpgrade(run, { kind: "weapon", id: rng.pick(Object.keys(weapons).filter((w) => w !== keepers[keeper].weapon)) });
+  }
+  run.oil = run.stats.oilMax;
+  run.rerolls = run.stats.rerolls;
+  run.revives = run.stats.revives;
+  return run;
+}
+
+export function step(run, dt, input = { x: 0, y: 0 }) {
+  if (run.status !== "play") return;
+  run.clock += dt;
+  run.t += dt;
+  movePlayer(run, dt, input);
+  stepLamp(run, dt);
+  run.grid.rebuild(run.enemies);
+  stepDirector(run, dt);
+  stepEnemies(run, dt);
+  run.grid.rebuild(run.enemies);
+  stepWeapons(run, dt);
+  stepShots(run, dt);
+  stepZones(run, dt);
+  stepHostile(run, dt);
+  run.enemies = run.enemies.filter((e) => !e.dead);
+  if (run.bosses.some((b) => b.dead)) run.bosses = run.bosses.filter((b) => !b.dead);
+  stepDrops(run, dt);
+
+  if (run.player.hp <= 0) return fall(run);
+  if (run.bossKills.includes("render")) {
+    run.status = "won";
+    run.events.push({ t: "won" });
+    return;
+  }
+  if (run.status === "play") levelCheck(run);
+}
+
+function movePlayer(run, dt, input) {
+  const p = run.player, s = run.stats;
+  p.px = p.x; p.py = p.y;
+  let { x, y } = input;
+  // A bad value here would poison the position for the rest of the run.
+  if (!Number.isFinite(x) || !Number.isFinite(y)) x = y = 0;
+  const l = Math.hypot(x, y);
+  if (l > 1) { x /= l; y /= l; }
+  p.moving = l > 0.08;
+  p.mx = p.moving ? x : 0; p.my = p.moving ? y : 0;
+  if (p.moving) {
+    p.x += x * s.speed * dt; p.y += y * s.speed * dt;
+    p.fx = x / Math.min(1, l); p.fy = y / Math.min(1, l);
+  }
+  if (p.hurtT > 0) p.hurtT -= dt;
+  p.hp = Math.min(p.maxHp, p.hp + s.regen * dt);
+  if (s.fever && p.hp > p.maxHp / 2) p.hp -= s.fever * dt;
+}
+
+function stepLamp(run, dt) {
+  const s = run.stats;
+  run.oil = Math.max(0, run.oil - s.oilDrain * dt);
+  run.gutter = Math.max(0, run.gutter - dt);
+  run.hush = Math.max(0, run.hush - dt);
+  run.frenzy = Math.max(0, run.frenzy - dt);
+  const full = s.light * (0.5 + 0.5 * Math.pow(run.oil / s.oilMax, 0.6));
+  const want = run.gutter > 0 ? full * 0.3 : full;
+  run.light += (want - run.light) * Math.min(1, dt * (run.gutter > 0 ? 9 : 4));
+}
+
+function hurtPlayer(run, amount, by) {
+  const p = run.player;
+  if (p.hurtT > 0 || amount <= 0 || run.status !== "play") return;
+  p.hp -= amount * run.stats.taken;
+  p.hurtT = 0.5;
+  run.by = by;
+  run.events.push({ t: "hurt", amount, by });
+}
+
+function fall(run) {
+  const p = run.player;
+  if (run.revives > 0) {
+    run.revives--;
+    p.hp = p.maxHp * 0.6;
+    p.hurtT = 2.5;
+    run.oil = run.stats.oilMax;
+    for (const e of [...run.enemies]) {
+      const dx = e.x - p.x, dy = e.y - p.y, d = Math.hypot(dx, dy) || 1;
+      if (d < 320) hurtEnemy(run, e, e.boss ? 200 : 9999, (dx / d) * 300, (dy / d) * 300);
+    }
+    run.enemies = run.enemies.filter((e) => !e.dead);
+    run.events.push({ t: "relight" });
+    return;
+  }
+  p.hp = 0;
+  run.status = "dead";
+  run.events.push({ t: "dead", by: run.by });
+}
+
+function stepHostile(run, dt) {
+  const p = run.player;
+  for (const b of run.hostile) {
+    b.px = b.x; b.py = b.y;
+    b.x += b.vx * dt; b.y += b.vy * dt; b.life -= dt;
+    if (Math.hypot(b.x - p.x, b.y - p.y) < b.r + p.r - 3) { b.life = 0; hurtPlayer(run, b.dmg, b.by); }
+  }
+  run.hostile = run.hostile.filter((b) => b.life > 0);
+  for (const s of run.strikes) {
+    s.t -= dt;
+    if (s.t > 0 || !s.dmg) continue;
+    const dx = p.x - s.x, dy = p.y - s.y;
+    const along = dx * Math.cos(s.a) + dy * Math.sin(s.a), side = Math.abs(-dx * Math.sin(s.a) + dy * Math.cos(s.a));
+    if (along > 0 && along < s.len && side < s.w + p.r - 4) hurtPlayer(run, s.dmg, s.by);
+    run.events.push({ t: "strike", x: s.x, y: s.y, a: s.a, len: s.len });
+  }
+  run.strikes = run.strikes.filter((s) => s.t > 0);
+}
+
+function stepDrops(run, dt) {
+  const p = run.player, reach = run.stats.pickup;
+  let changed = false;
+  for (const d of run.drops) {
+    d.px = d.x; d.py = d.y;
+    d.age += dt;
+    const dx = p.x - d.x, dy = p.y - d.y, l = Math.hypot(dx, dy) || 1;
+    if (d.kind === "tallow" && (d.pull > 0 || l < reach)) {
+      d.pull = Math.min(620, d.pull + 900 * dt + 40);
+      const move = Math.min(l, d.pull * dt);
+      d.x += (dx / l) * move; d.y += (dy / l) * move;
+    }
+    if (l < (d.kind === "tallow" ? 15 : 26)) { d.taken = true; changed = true; take(run, d); }
+  }
+  if (changed) run.drops = run.drops.filter((d) => !d.taken);
+}
+
+function take(run, d) {
+  const p = run.player;
+  run.events.push({ t: "take", kind: d.kind, v: d.v });
+  if (d.kind === "tallow") {
+    run.xp += d.v * run.stats.xp;
+    // Fat burns worse as the night goes on, so a big crowd never means free light.
+    run.oil = Math.min(run.stats.oilMax, run.oil + (1.5 * d.v) / (1 + Math.pow(run.t / 65, 1.35)));
+  } else if (d.kind === "oil") run.oil = run.stats.oilMax;
+  else if (d.kind === "broth") p.hp = Math.min(p.maxHp, p.hp + 28);
+  else if (d.kind === "lure") { for (const o of run.drops) if (o.kind === "tallow") o.pull = 260; }
+  else if (d.kind === "passing") {
+    run.events.push({ t: "toll", x: p.x, y: p.y, r: 460, big: true });
+    for (const e of [...run.enemies]) {
+      if (Math.hypot(e.x - p.x, e.y - p.y) < 460) hurtEnemy(run, e, e.boss || e.elite ? 150 : 9999);
+    }
+    run.enemies = run.enemies.filter((e) => !e.dead);
+  } else if (d.kind === "reliquary") {
+    run.reward = openReliquary(run);
+    run.status = "reliquary";
+    run.events.push({ t: "reliquary" });
+  }
+}
+
+function levelCheck(run) {
+  if (run.xp < run.need) return;
+  run.xp -= run.need;
+  run.level++;
+  run.need = xpNeed(run.level);
+  run.offers = drawOffers(run);
+  run.status = "levelup";
+  run.events.push({ t: "level", n: run.level });
+}
+
+export function choose(run, index) {
+  const offer = run.offers[index];
+  if (run.status !== "levelup" || !offer) return false;
+  applyUpgrade(run, offer);
+  run.offers = [];
+  run.status = "play";
+  levelCheck(run);
+  return true;
+}
+
+export function reroll(run) {
+  if (run.status !== "levelup" || run.rerolls <= 0) return false;
+  run.rerolls--;
+  run.offers = drawOffers(run);
+  return true;
+}
+
+export function closeReliquary(run) {
+  if (run.status !== "reliquary") return;
+  run.reward = [];
+  run.status = "play";
+}
+
+/** Candle stubs: what a run is worth in the Chandlery. */
+export function stubsEarned(run) {
+  const base = run.t / 9 + run.kills / 45 + run.bossKills.length * 20 + (run.status === "won" ? 40 : 0);
+  return Math.floor(base * run.night.stubs) + run.bonusStubs;
+}

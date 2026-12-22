@@ -1,0 +1,200 @@
+/**
+ * All sound is synthesised here with the Web Audio API: no samples, no downloads.
+ * Ambience follows the director's tension; cues are panned to where they come from.
+ */
+const rnd = (a, b) => a + Math.random() * (b - a);
+
+export function createAudio(settings) {
+  let ctx = null, master, amb, sfx, wet, noiseBuf, drone, wind, dread, choirGain, ring;
+  let beat = 0, breath = 6, hymn = 14, hushT = 0, tension = 0, lastAt = {};
+
+  /** Pass an OfflineAudioContext to measure the mix without speakers. */
+  function start(context) {
+    if (ctx) { if (ctx.state === "suspended") ctx.resume?.(); return; }
+    const Ctx = window.AudioContext || window.webkitAudioContext;
+    if (!context && !Ctx) return;
+    ctx = context || new Ctx();
+    const len = ctx.sampleRate * 3;
+    noiseBuf = ctx.createBuffer(1, len, ctx.sampleRate);
+    const n = noiseBuf.getChannelData(0);
+    for (let i = 0; i < len; i++) n[i] = Math.random() * 2 - 1;
+
+    const limit = ctx.createDynamicsCompressor();
+    limit.threshold.value = -7; limit.ratio.value = 12; limit.attack.value = 0.001; limit.release.value = 0.22;
+    // The limiter lets the first instant of a loud sound through, so round that off too.
+    const half = ctx.createGain(), round = ctx.createWaveShaper();
+    half.gain.value = 0.5; round.curve = Float32Array.from({ length: 1025 }, (_, i) => Math.tanh((i / 512 - 1) * 2) * 0.96);
+    master = ctx.createGain(); master.connect(limit); limit.connect(half); half.connect(round); round.connect(ctx.destination);
+    amb = ctx.createGain(); amb.connect(master);
+    sfx = ctx.createGain(); sfx.connect(master);
+
+    // A cold stone room.
+    const ir = ctx.createBuffer(2, ctx.sampleRate * 2.8, ctx.sampleRate);
+    for (let c = 0; c < 2; c++) { const d = ir.getChannelData(c); let lp = 0; for (let i = 0; i < d.length; i++) { const k = i / d.length; lp += ((Math.random() * 2 - 1) - lp) * (0.55 - k * 0.45); d[i] = lp * Math.pow(1 - k, 2.6); } }
+    const conv = ctx.createConvolver(); conv.buffer = ir;
+    wet = ctx.createGain(); wet.gain.value = 0.55; wet.connect(conv); conv.connect(master);
+
+    drone = bus(0.0); wind = bus(0.0); dread = bus(0.0); choirGain = bus(2.2);
+    const lp = filter("lowpass", 190, 2); lp.connect(drone);
+    for (const [f, g, type] of [[41.2, 0.5, "sawtooth"], [43.4, 0.42, "sawtooth"], [61.9, 0.25, "sawtooth"], [82.1, 0.16, "triangle"], [116.8, 0.09, "sawtooth"]]) osc(type, f, g, lp);
+    lfo(0.07, 80, lp.frequency); lfo(0.11, 0.05, drone.gain);
+    const w = loopNoise(), bp = filter("bandpass", 420, 1.6); w.connect(bp); bp.connect(wind);
+    lfo(0.09, 230, bp.frequency); lfo(0.053, 0.02, wind.gain);
+    // Four notes that should not be next to each other.
+    const trem = ctx.createGain(); trem.gain.value = 0.7; trem.connect(dread); lfo(5.3, 0.3, trem.gain);
+    for (const f of [349.2, 370, 523.3, 554.4, 739.9]) osc("sine", f * rnd(0.996, 1.004), 0.16, trem);
+    ring = bus(0); osc("sine", 3150, 1, ring);
+    mix();
+  }
+
+  const bus = (v) => { const g = ctx.createGain(); g.gain.value = v; g.connect(amb); return g; };
+  const filter = (type, f, q = 1) => { const x = ctx.createBiquadFilter(); x.type = type; x.frequency.value = f; x.Q.value = q; return x; };
+  function osc(type, f, g, to) { const o = ctx.createOscillator(), v = ctx.createGain(); o.type = type; o.frequency.value = f; v.gain.value = g; o.connect(v); v.connect(to); o.start(); return o; }
+  function lfo(f, depth, param) { const o = ctx.createOscillator(), v = ctx.createGain(); o.frequency.value = f; v.gain.value = depth; o.connect(v); v.connect(param); o.start(); }
+  function loopNoise() { const s = ctx.createBufferSource(); s.buffer = noiseBuf; s.loop = true; s.start(); return s; }
+
+  function mix() {
+    if (!ctx) return;
+    const t = ctx.currentTime;
+    master.gain.setTargetAtTime(settings.volume * 0.9, t, 0.05);
+    amb.gain.setTargetAtTime(settings.ambience, t, 0.05);
+    sfx.gain.setTargetAtTime(settings.effects * 2.3, t, 0.05);
+  }
+
+  /* One-shots ------------------------------------------------------------- */
+  function out(pan, send, to = sfx) {
+    const p = ctx.createStereoPanner(); p.pan.value = Math.max(-1, Math.min(1, pan || 0)); p.connect(to);
+    if (send) { const s = ctx.createGain(); s.gain.value = send * settings.effects; p.connect(s); s.connect(wet); }
+    return p;
+  }
+  function env(g, t, peak, a, dur) { g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(peak, t + a); g.gain.exponentialRampToValueAtTime(0.0001, t + dur); }
+  function tone({ type = "sine", f, to = f, dur = 0.3, gain = 0.2, a = 0.005, pan = 0, send = 0, at = 0 }) {
+    const t = ctx.currentTime + at, o = ctx.createOscillator(), g = ctx.createGain();
+    o.type = type; o.frequency.setValueAtTime(f, t); o.frequency.exponentialRampToValueAtTime(Math.max(20, to), t + dur);
+    env(g, t, gain, a, dur); o.connect(g); g.connect(out(pan, send)); o.start(t); o.stop(t + dur + 0.05);
+  }
+  function hiss({ kind = "bandpass", f = 1000, to = f, q = 1, dur = 0.2, gain = 0.2, a = 0.004, pan = 0, send = 0, at = 0 }) {
+    const t = ctx.currentTime + at, s = ctx.createBufferSource(), x = filter(kind, f, q), g = ctx.createGain();
+    s.buffer = noiseBuf; x.frequency.setValueAtTime(f, t); x.frequency.exponentialRampToValueAtTime(Math.max(30, to), t + dur);
+    env(g, t, gain, a, dur); s.connect(x); x.connect(g); g.connect(out(pan, send)); s.start(t, Math.random() * 1.5, dur + 0.05);
+  }
+  const every = (name, gap) => { const t = ctx.currentTime; if (t - (lastAt[name] ?? -9) < gap) return false; lastAt[name] = t; return true; };
+
+  /** Speech with the voice taken out: noise through two moving formants, in syllables. */
+  function whisper(pan, dur = 2.1, gain = 0.95) {
+    const t = ctx.currentTime, s = ctx.createBufferSource(), a = filter("bandpass", 1500, 5), b = filter("bandpass", 2900, 7), g = ctx.createGain(), p = out(pan, 0.5);
+    s.buffer = noiseBuf; s.loop = true; s.connect(a); s.connect(b); a.connect(g); b.connect(g); g.connect(p);
+    g.gain.setValueAtTime(0.0001, t);
+    for (let k = 0.05; k < dur - 0.15;) {
+      const d = rnd(0.07, 0.2), v = gain * rnd(0.4, 1) * Math.sin((k / dur) * Math.PI);
+      a.frequency.setTargetAtTime(rnd(700, 2100), t + k, 0.02); b.frequency.setTargetAtTime(rnd(2300, 3700), t + k, 0.02);
+      g.gain.linearRampToValueAtTime(v, t + k + d * 0.35); g.gain.linearRampToValueAtTime(v * 0.08, t + k + d);
+      k += d + (Math.random() < 0.2 ? 0.16 : 0.01);
+    }
+    g.gain.linearRampToValueAtTime(0.0001, t + dur);
+    p.pan.linearRampToValueAtTime(Math.max(-1, Math.min(1, pan * 0.35)), t + dur);
+    s.start(t, Math.random()); s.stop(t + dur + 0.05);
+  }
+
+  /** A few voices holding a hymn they no longer know. */
+  function sing(notes, each = 2.4, gain = 0.05, bend = 1) {
+    notes.forEach((f, i) => {
+      for (const det of [0.992, 1, 1.011]) {
+        const t = ctx.currentTime + i * each, o = ctx.createOscillator(), a = filter("bandpass", 640, 5), b = filter("bandpass", 1080, 7), g = ctx.createGain(), v = ctx.createOscillator(), vg = ctx.createGain();
+        o.type = "sawtooth"; o.frequency.setValueAtTime(f * det, t); o.frequency.linearRampToValueAtTime(f * det * bend, t + each * 1.3);
+        v.frequency.value = rnd(4.2, 5.6); vg.gain.value = f * 0.009; v.connect(vg); vg.connect(o.frequency);
+        g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(gain, t + each * 0.4); g.gain.linearRampToValueAtTime(0.0001, t + each * 1.35);
+        o.connect(a); o.connect(b); a.connect(g); b.connect(g); g.connect(choirGain); const s = ctx.createGain(); s.gain.value = 0.9 * settings.ambience; g.connect(s); s.connect(wet);
+        o.start(t); v.start(t); o.stop(t + each * 1.4); v.stop(t + each * 1.4);
+      }
+    });
+  }
+  const bell = (f, gain, dur = 3.2, pan = 0, at = 0) => [[1, 1], [2.02, 0.5], [2.41, 0.42], [3.03, 0.25], [4.2, 0.16], [0.5, 0.5]].forEach(([m, g]) => tone({ f: f * m, dur: dur / Math.sqrt(m), gain: gain * g, a: 0.003, pan, send: 0.4, at }));
+  const thud = (gain, pan = 0, at = 0) => { tone({ f: 120, to: 42, dur: 0.24, gain, pan, send: 0.5, at }); hiss({ kind: "lowpass", f: 900, to: 160, dur: 0.12, gain: gain * 0.7, pan, send: 0.4, at }); };
+  function shriek(gain, dur) {
+    for (let i = 0; i < 7; i++) { const f = 520 * Math.pow(1.0595, i * 1.5) * rnd(0.98, 1.02); tone({ type: "sawtooth", f, to: f * rnd(1.5, 2.1), dur: dur * rnd(0.8, 1.1), gain: gain * 0.16, a: 0.012, pan: rnd(-0.8, 0.8), send: 0.5 }); }
+    hiss({ f: 1800, to: 3400, q: 0.8, dur, gain: gain * 0.6, a: 0.01, send: 0.5 }); tone({ f: 70, to: 32, dur: dur * 1.2, gain: gain * 0.9, a: 0.004 });
+  }
+
+  const sounds = {
+    hit: () => every("hit", 0.05) && hiss({ kind: "lowpass", f: rnd(900, 1500), to: 260, dur: 0.08, gain: 0.2 }),
+    die: (e, pan) => { if (e.boss) { shriek(0.7, 2.2); thud(0.7); } else if (every("die", 0.045)) { hiss({ kind: "lowpass", f: rnd(500, 900), to: 120, dur: 0.19, gain: 0.3, pan }); if (Math.random() < 0.13) tone({ type: "sawtooth", f: rnd(170, 260), to: rnd(80, 120), dur: 0.36, gain: 0.03, a: 0.04, pan, send: 0.7 }); } },
+    throw: () => every("throw", 0.12) && hiss({ f: 900, to: 420, q: 1.4, dur: 0.14, gain: 0.07 }),
+    nails: () => every("nails", 0.12) && [0, 0.025].forEach((at) => tone({ type: "triangle", f: rnd(2100, 2700), to: 1500, dur: 0.08, gain: 0.035, at })),
+    swing: () => every("swing", 0.1) && hiss({ f: 340, to: 1300, q: 1.1, dur: 0.2, gain: 0.17, a: 0.06 }),
+    toll: (e) => every("toll", 0.2) && bell(e.big ? 98 : 262, e.big ? 0.2 : 0.075, e.big ? 3.6 : 1.7),
+    salt: () => every("salt", 0.2) && hiss({ kind: "highpass", f: 4200, dur: 0.26, gain: 0.045, a: 0.03 }),
+    moths: () => every("moths", 0.4) && [0, 0.05, 0.1, 0.15, 0.2].forEach((at) => hiss({ f: 2400, q: 3, dur: 0.04, gain: 0.05, at, pan: rnd(-0.4, 0.4) })),
+    burst: (e, pan) => every("burst", 0.07) && hiss({ kind: "lowpass", f: 1500, to: 170, dur: 0.3, gain: 0.13, pan }),
+    take: (e) => {
+      if (e.kind === "tallow") return every("tallow", 0.045) && tone({ f: rnd(500, 620), to: 350, dur: 0.08, gain: 0.07 });
+      if (e.kind === "oil") { hiss({ kind: "lowpass", f: 400, to: 1700, dur: 0.7, gain: 0.2, a: 0.25 }); } else if (e.kind !== "reliquary") [0, 0.09, 0.2].forEach((at) => tone({ f: 330 - at * 500, to: 200, dur: 0.12, gain: 0.12, at }));
+    },
+    hurt: () => { thud(0.5); hiss({ f: 1300, to: 500, q: 2, dur: 0.22, gain: 0.17 }); },
+    snuff: () => { hiss({ kind: "highpass", f: 2600, to: 900, dur: 0.6, gain: 0.24, send: 0.4 }); },
+    crouch: (e, pan) => every("crouch", 0.25) && [0, 0.06, 0.11, 0.19, 0.24].forEach((at) => hiss({ f: rnd(900, 2300), q: 9, dur: 0.035, gain: 0.6, at, pan, send: 0.3 })),
+    spit: (e, pan) => every("spit", 0.2) && tone({ type: "sawtooth", f: 190, to: 95, dur: 0.24, gain: 0.05, pan, send: 0.5 }),
+    level: () => { bell(196, 0.1, 2.4); bell(233, 0.07, 2.4); },
+    evolve: () => { bell(98, 0.2, 4); sing([233, 277, 349], 0.7, 0.07); },
+    reliquary: () => { hiss({ f: 500, to: 180, q: 7, dur: 0.8, gain: 0.32, a: 0.2, send: 0.5 }); bell(147, 0.11, 3); },
+    whisper: (e) => whisper(Math.cos(e.a)),
+    voice: (e) => whisper(Math.cos(e.a), 1.8, 1.1),
+    gutter: () => { hiss({ kind: "lowpass", f: 700, to: 110, dur: 0.8, gain: 0.32, send: 0.3 }); tone({ f: 58, to: 38, dur: 1.8, gain: 0.32, a: 0.08 }); },
+    hush: (e) => { hushT = e.dur; },
+    "burst-out": () => { hushT = 0; thud(0.8); },
+    scream: () => shriek(0.42, 1.1),
+    face: () => { shriek(1.25, 1.05); thud(0.8); },
+    knock: (e) => [0, 0.42, 0.84].forEach((at) => { thud(0.5, Math.cos(e.a) * 0.95, at); }),
+    procession: (e) => sing([196, 185, 174.6, 164.8], 2.6, 0.06, 0.985),
+    watcher: () => { tone({ f: 49, to: 46, dur: 5, gain: 0.28, a: 1.8 }); hiss({ f: 260, to: 210, q: 4, dur: 4.5, gain: 0.15, a: 1.6, send: 0.5 }); },
+    arrive: () => { tone({ type: "sawtooth", f: 92, to: 87, dur: 2.4, gain: 0.06, a: 0.8, send: 0.7 }); tone({ type: "sawtooth", f: 130, to: 123, dur: 2.4, gain: 0.05, a: 0.8, send: 0.7 }); },
+    elite: () => bell(116, 0.12, 3.4),
+    hour: () => bell(87, 0.2, 5),
+    boss: (e) => { bell(65, 0.32, 6); shriek(0.34, 2); sing(e.type === "render" ? [233, 220, 233, 207] : [174.6, 164.8, 155.6], 2.2, 0.08, 0.97); },
+    phase2: () => shriek(0.75, 1.8),
+    bossstate: (e, pan) => { if (e.state === "reach") hiss({ f: 300, to: 2100, q: 5, dur: 0.85, gain: 0.3, a: 0.7, pan, send: 0.4 }); else if (e.state === "sing") sing([311, 293], 0.8, 0.12, 0.96); else if (e.state === "wind") tone({ type: "sawtooth", f: 64, to: 150, dur: 0.95, gain: 0.16, a: 0.7, pan }); else if (e.state === "sermon") sing([155.6, 164.8], 0.9, 0.1); },
+    strike: () => every("strike", 0.1) && thud(0.6), splash: () => every("splash", 0.1) && hiss({ kind: "lowpass", f: 700, to: 140, dur: 0.4, gain: 0.28 }),
+    relight: () => { hiss({ kind: "lowpass", f: 200, to: 2600, dur: 1.1, gain: 0.34, a: 0.4, send: 0.5 }); bell(131, 0.2, 4); },
+    dead: () => { hiss({ kind: "highpass", f: 3000, to: 400, dur: 1.3, gain: 0.3, send: 0.6 }); tone({ f: 82, to: 30, dur: 3.4, gain: 0.42, a: 0.05, send: 0.4 }); sing([155.6, 146.8, 130.8], 2.2, 0.06, 0.96); },
+    won: () => { [0, 1, 2, 3].forEach((i) => bell(174.6, 0.18, 4.5, 0, i * 1.5)); sing([174.6, 207.7, 233, 261.6, 246.9], 1.8, 0.07); },
+    ui: () => tone({ type: "triangle", f: 210, to: 150, dur: 0.07, gain: 0.09 }),
+  };
+
+  function play(e, run) {
+    if (!ctx || !sounds[e.t]) return;
+    const pan = run && e.x !== undefined ? (e.x - run.player.x) / 260 : 0;
+    sounds[e.t](e, pan);
+  }
+
+  /** Called every frame. `run` may be null on menus. */
+  function update(run, dt, active) {
+    if (!ctx) return;
+    const t = ctx.currentTime, live = run && active;
+    const set = (g, v, k = 0.6) => g.gain.setTargetAtTime(v, t, k);
+    hushT = Math.max(0, hushT - (live ? dt : 0));
+    const quiet = live && hushT > 0;
+    tension = live ? run.director.tension : tension * (1 - Math.min(1, dt));
+    set(drone, quiet ? 0 : 0.15 + tension * 0.12, quiet ? 0.06 : 0.7);
+    set(wind, quiet ? 0 : 0.17 - tension * 0.05, quiet ? 0.06 : 0.9);
+    set(dread, quiet ? 0 : live ? Math.pow(tension, 1.7) * 0.085 : 0.004, quiet ? 0.05 : 1.1);
+    set(ring, quiet ? 0.0045 : 0, 0.25);
+    if (!live) return;
+
+    // Heartbeat: how badly it is going, or how badly it is about to.
+    const fear = Math.max(1 - run.player.hp / run.player.maxHp, quiet ? 0.75 : tension * 0.85);
+    if ((beat -= dt) <= 0) {
+      beat = 1.15 - fear * 0.62;
+      if (fear > 0.28) { const v = 0.12 + fear * 0.32; tone({ f: 74, to: 44, dur: 0.15, gain: v, a: 0.008 }); tone({ f: 66, to: 40, dur: 0.17, gain: v * 0.75, a: 0.008, at: 0.19 }); }
+    }
+    // Something breathing, from wherever the nearest unlit thing really is.
+    if ((breath -= dt) <= 0) {
+      breath = rnd(4.5, 9);
+      let near = null, bd = 420;
+      for (const e of run.enemies) { const d = Math.hypot(e.x - run.player.x, e.y - run.player.y); if (d > run.light && d < bd) { bd = d; near = e; } }
+      if (near && !quiet) { const pan = (near.x - run.player.x) / 260; hiss({ f: 620, to: 400, q: 3, dur: 0.95, gain: 0.15, a: 0.4, pan, send: 0.4 }); hiss({ f: 430, to: 720, q: 3, dur: 0.8, gain: 0.1, a: 0.35, pan, send: 0.4, at: 1.1 }); }
+    }
+    if ((hymn -= dt) <= 0) { hymn = rnd(26, 44); if (!quiet) sing([[196, 233, 220, 185], [174.6, 207.7, 196, 164.8], [220, 207.7, 174.6, 185]][Math.floor(Math.random() * 3)], 3, 0.028, 0.985); }
+  }
+
+  return { start, mix, play, update, whisper: (p) => ctx && whisper(p), suspend: () => ctx?.suspend?.(), resume: () => ctx?.resume?.(), ready: () => !!ctx };
+}
