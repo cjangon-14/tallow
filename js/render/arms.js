@@ -51,8 +51,14 @@ export const arms = {
   // Any of these will light you home.
   candles(g, t) {
     if (t === 0) return candle(g, 0, 16, 22, 8);
-    if (t === 1) { limb(g, C.waxDark, [[0, 17], [0, 2], [2, -9]], 11, 8.5); limb(g, C.wax, [[2, 16], [2, 2], [3.6, -8]], 5, 4); for (const y of [2, 8]) line(g, C.waxDark, 1.2, [-4, y], [5, y - 1]); oval(g, C.tooth, 3.4, -9, 3.4, 4); drip(g, -4, -4, 10, 2.6, C.wax); return flame(g, 2, -13, 17, 1); }
-    if (t === 2) { skull(g, 0, 12, 1.5); blob(g, "#17110f", [[-7, 1], [-6, -20], [0, -23], [6, -20], [7, 1], [0, 4]]); line(g, "#4a3b33", 2, [3, -1], [3, -18]); for (const [x, l] of [[-5, 15], [0, 9], [5, 17]]) drip(g, x, -18, l, 2.8, C.raw); return flame(g, 0, -22, 22, 2); }
+    // A finger, taken off at the root. It is still crooked, as if it was calling somebody over.
+    if (t === 1) {
+      poly(g, C.rawDark, [[-10, 15], [-7, 21], [-4, 17], [-1, 23], [3, 17], [6, 20], [5, 12]]); oval(g, C.tooth, -2, 17, 2.6, 2);
+      limb(g, C.skinDark, [[-3, 15], [-7, 2]], 9, 8); limb(g, C.skinDark, [[-7, 2], [1, -6]], 8.4, 6.6); limb(g, C.skinDark, [[1, -6], [7, -9]], 6.6, 5); limb(g, C.skin, [[-1, 14], [-5, 2]], 3.6, 3); limb(g, C.skin, [[-5, 1], [2, -5]], 3, 2.4);
+      for (const [a, b, c, d] of [[-11, 3, -5, 5], [-11, 0, -6, 1.6], [-1, -8, 2, -4]]) line(g, "#2c1c15", 1, [a, b], [c, d]);
+      poly(g, C.tooth, [[4, -12], [9, -13], [12, -10], [8, -8.6]]); drip(g, 3, -5, 9, 2, C.wax); drip(g, -7, 4, 7, 2, C.wax); line(g, "#1a0f0a", 1.2, [6, -11], [6.4, -15]); return flame(g, 6.4, -14, 16, 1);
+    }
+    if (t === 2) { skull(g, 0, 12, 1.5); poly(g, "#17110f", [[-9, 3], [-6.4, -8], [-7, -17], [-3, -14], [0, -19], [3, -14.6], [7, -20], [6.2, -7], [9, 3]]); line(g, "#4a3b33", 1.8, [3, -1], [3.4, -13]); for (const [x, y, l] of [[-6, -14, 13], [-1, -14, 8], [6, -16, 16]]) drip(g, x, y, l, 2.4, C.raw); line(g, "#1a0f0a", 1.5, [0, -16], [0.4, -22]); return flame(g, 0.4, -21, 21, 2); }
     // The hand of glory.
     flesh(g, [[0, 30], [0, 12]], 13, 11); oval(g, C.skinDark, 0, 5, 12, 11); oval(g, C.skin, 2, 4, 8.6, 8.6); for (const [x, y, x1, y1] of [[-9, 5, -20, -6], [-6, -3, -11, -20], [0, -5, 0, -25], [6, -3, 11, -20], [9, 5, 20, -5]]) { limb(g, C.skinDark, [[x, y], [x1, y1]], 6, 4); limb(g, C.skin, [[x + 1, y], [x1 + 1, y1]], 3, 2); flame(g, x1, y1 - 1, 14, x1 * 0.12); }
     oval(g, C.hole, 1, 5, 5, 4); oval(g, "#fff0bd", 1, 5, 3.4, 2.8); oval(g, "#96200f", 1.6, 5, 1.6); line(g, GOLD_DARK, 4, [-7, 20], [7, 20]); line(g, GOLD, 1.6, [-6, 19], [7, 19]);
@@ -88,7 +94,7 @@ export const arms = {
   },
   censer(g, t) {
     const s = [1, 1.15, 1.3, 1.4][t], dark = t > 2 ? GOLD_DARK : t ? C.brassDark : C.ironDark, mid = t > 2 ? GOLD : t ? C.brass : C.iron, pale = t > 2 ? "#fff0bd" : t ? C.brassLight : STEEL; g.save(); g.scale(s, s);
-    for (const [x, h] of [[-6, 9], [0, 13], [6, 9]].slice(t ? 0 : 1, t ? 3 : 2)) flame(g, x, -14, h + t * 4, x * 0.3);
+    for (const [x, h] of [[-6, 9], [0, 13], [6, 9]].slice(t ? 0 : 1, t ? 3 : 2)) flame(g, x, -14, h + t * 1.7, x * 0.3);
     if (t > 2) { spikes(g, dark, 12, 14, 24, 2.4); spikes(g, mid, 12, 13, 21, 1.3); }
     if (t === 2) { skull(g, 0, 8, 2.5); blob(g, dark, [[-15, -3], [-13, -13], [0, -18], [13, -13], [15, -3], [0, -7]]); blob(g, mid, [[0, -8], [2, -16], [11, -12], [13, -4]]); oval(g, "#ffb24a", -5, -1.5, 2.2, 2.6); oval(g, "#ffb24a", 6, -1.5, 2.2, 2.6); g.restore(); return; }
     blob(g, dark, [[-15, -2], [-12, -13], [0, -18], [12, -13], [15, -2], [10, 10], [0, 14], [-10, 10]]); blob(g, mid, [[0, 11], [2, -15], [10, -11], [13, -2], [8, 8]]); line(g, dark, 2.6, [-15, -3], [15, -3]); line(g, pale, 1.1, [-13, -4.6], [13, -4.6]);

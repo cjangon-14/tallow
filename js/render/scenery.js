@@ -6,15 +6,8 @@ import { TAU, C, INK, canvas, blob, poly, oval, line, curve, limb, flesh, hand, 
 export const skull = (g, x, y, z, rot = 0, col = C.skinMid) => { g.save(); g.translate(x, y); g.rotate(rot); g.scale(z, z); blob(g, col, [[-6, 0], [-7, -8], [0, -13], [7, -8], [6, 0], [3, 2], [3, 5], [-3, 5], [-3, 2]]); blob(g, C.tooth, [[1, -2], [0, -10], [5, -8], [5, -1]]); oval(g, C.hole, -2.6, -3.5, 2, 2.2); oval(g, C.hole, 2.8, -3.5, 1.9, 2.2); poly(g, C.hole, [[0, -1], [-1, 1], [1.2, 1]]); for (let i = -2; i <= 2; i++) line(g, C.hole, 0.7, [i * 1.2, 2.5], [i * 1.2, 5]); g.restore(); };
 export const bone = (g, x, y, a, l, w = 2.2) => { g.save(); g.translate(x, y); g.rotate(a); line(g, C.linenMid, w, [-l / 2, 0], [l / 2, 0]); for (const e of [-1, 1]) for (const f of [-1, 1]) oval(g, C.linenMid, (e * l) / 2, f * w * 0.55, w * 0.75); line(g, C.linen, w * 0.35, [-l / 2, -w * 0.25], [l / 2, -w * 0.25]); g.restore(); };
 const dirt = (g, w, h = 5) => { oval(g, "#1d150f", 0, 2, w, h); for (let i = 0; i < 9; i++) oval(g, i % 2 ? "#33271b" : "#271c13", -w * 0.8 + i * w * 0.2, 1 + ((i * 3) % 4) - 1, w * 0.17, h * 0.5); };
-const slab = (g, pts, lit) => { poly(g, C.stoneDark, pts.map(([x, y]) => [x - 3, y + 1])); poly(g, C.stone, pts); poly(g, C.stoneLight, lit); };
-const moss = (g, r, n, x, y, w, h) => { for (let i = 0; i < n; i++) oval(g, i % 3 ? "#39402a" : "#59603a", x + r.next() * w, y + r.next() * h, r.range(1, 3.4), r.range(0.8, 2)); };
 
 export const props = {
-  stoneA(g) { const r = createRng(2); dirt(g, 21); blob(g, C.stoneDark, [[-18, 3], [-18, -30], [-13, -46], [-2, -51], [11, -46], [15, -30], [15, 3]]); blob(g, C.stone, [[-14, 3], [-14, -30], [-9, -44], [1, -49], [13, -44], [17, -30], [17, 3]]); blob(g, C.stoneLight, [[8, 0], [9, -30], [7, -42], [13, -36], [15, -20], [14, 0]]);
-    for (const d of [-1, 1]) for (let i = 0; i < 3; i++) curve(g, C.stoneDark, 1.3, [1 + d * 5, -31 + i], [1 + d * (9 + i), -37 + i * 3], [1 + d * (12 - i), -31 + i * 4]); skull(g, 1, -31, 0.85, 0, C.stoneLight); for (let i = 0; i < 3; i++) line(g, "#2f2c26", 1.1, [-8, -18 + i * 5], [i === 2 ? 3 : 10, -18 + i * 5]); line(g, INK, 1.4, [16, -39], [9, -30], [12, -23], [6, -13]); moss(g, r, 12, -15, -8, 20, 10); },
-  stoneB(g) { const r = createRng(5); dirt(g, 22); g.rotate(-0.2); slab(g, [[-14, 5], [-15, -31], [-9, -38], [3, -33], [8, -41], [14, -35], [14, 5]], [[7, 3], [6, -32], [9, -38], [12, -34], [12, 3]]); for (let i = 0; i < 5; i++) line(g, "#2f2c26", 1.1, [-10, -27 + i * 5], [8 - ((i * 5) % 9), -27 + i * 5]); for (let i = 0; i < 4; i++) line(g, C.rawDark, 1.3, [-7 + i * 3.4, -20], [-9 + i * 3.4, -4]); moss(g, r, 14, -14, -5, 26, 9); },
-  // Somebody tried to leave.
-  grave(g) { oval(g, "#17100c", 0, -2, 42, 15); oval(g, "#030202", 1, -3, 34, 10.5); for (let i = 0; i < 16; i++) { const q = (i / 16) * TAU; oval(g, i % 2 ? "#3b2d1f" : "#291e14", Math.cos(q) * 40, -2 + Math.sin(q) * 13, 7, 4); } poly(g, C.woodDark, [[-22, -2], [-14, -9], [20, -5], [16, 2]]); line(g, C.woodLight, 1, [-18, -4], [17, -2]); flesh(g, [[14, -3], [18, -17], [11, -27]], 4, 2.6); hand(g, C.skin, 11, -27, -1.9, 9, 5, 1.3, 1.6); for (let i = 0; i < 4; i++) line(g, C.rawDark, 1, [-12 + i * 4, -6], [-9 + i * 4, -1]); skull(g, -34, -9, 0.7, -0.4); },
   cross(g) { dirt(g, 15); line(g, C.woodDark, 7, [0, 3], [1, -64]); line(g, C.wood, 3.5, [1.5, 0], [2.5, -63]); line(g, C.woodDark, 6, [-20, -46], [22, -43]); line(g, C.wood, 2.8, [-19, -47], [21, -44]);
     // Ribs, wired on.
     for (let i = 0; i < 5; i++) for (const d of [-1, 1]) curve(g, C.linenMid, 1.7, [1, -40 + i * 4], [1 + d * (10 - i), -42 + i * 4], [1 + d * (7 - i * 0.6), -34 + i * 4]); line(g, C.linen, 2.2, [1, -42], [1, -20]); skull(g, 2, -49, 0.95, 0.25); limb(g, C.linenMid, [[-3, -41], [-19, -45]], 2.2, 1.6); limb(g, C.linenMid, [[5, -41], [21, -43]], 2.2, 1.6); for (const x of [-15, 16, 1]) { oval(g, C.ironDark, x, -45, 2.4); line(g, C.iron, 0.9, [x - 3, -47], [x + 3, -42]); } hand(g, C.linenMid, 21, -43, 1.5, 6, 4, 0.8, 1); hand(g, C.linenMid, -19, -45, 1.7, 6, 4, 0.8, 1); },
@@ -26,7 +19,6 @@ export const props = {
     blob(g, "#120b08", [[-9, -28], [-7, -47], [3, -50], [9, -42], [8, -27], [0, -20]]); blob(g, C.skinDark, [[-5, -30], [-4, -44], [3, -46], [6, -38], [5, -28], [0, -24]]); oval(g, C.hole, -1.5, -39, 1.7, 2.4); oval(g, C.hole, 3.5, -39, 1.5, 2.3); oval(g, C.hole, 1, -31, 2.2, 4); for (const y of [-46, -35, -25]) curve(g, "#2b1f18", 2.2, [-9, y], [0, y + 4], [9, y - 1]);
     // Bells and bones, hung to warn the living.
     for (const [x, y, l] of [[-54, -64, 20], [-30, -86, 26], [44, -84, 24]]) line(g, C.linenDark, 0.9, [x, y], [x, y + l]); blob(g, C.brassDark, [[-60, -36], [-57, -45], [-51, -45], [-48, -36]]); oval(g, C.brass, -53, -40, 2, 3); bone(g, -30, -57, 1.3, 12); bone(g, -29, -58, 1.9, 10); skull(g, 44, -54, 0.6, 0.1); },
-  pew(g) { g.rotate(-0.06); g.fillStyle = C.woodDark; g.fillRect(-37, -36, 74, 10); g.fillRect(-37, -17, 74, 8); g.fillStyle = C.wood; g.fillRect(-36, -36, 72, 5); g.fillRect(-36, -17, 72, 4); for (const x of [-37, 29]) { g.fillStyle = C.woodDark; g.fillRect(x, -41, 9, 44); g.fillStyle = C.wood; g.fillRect(x + 4, -41, 4, 44); oval(g, C.woodDark, x + 4.5, -41, 6, 4); } poly(g, "#0c0705", [[2, -37], [8, -37], [12, -26], [5, -26]]); poly(g, C.woodLight, [[-3, -37], [2, -37], [5, -30]]); for (let i = 0; i < 5; i++) line(g, C.rawDark, 1.2, [-26 + i * 3.5, -34], [-28 + i * 3.5, -27]); blob(g, C.clothDark, [[-22, -14], [-16, -20], [-6, -18], [-4, -8], [-12, -4], [-24, -5]]); skull(g, 19, -20, 0.75, -0.3); candle(g, -30, -42, 9, 3.5, false); candle(g, -25, -36, 6, 3, false); },
   taper(g) { blob(g, C.waxDark, [[-24, 5], [-16, -5], [14, -5], [25, 5], [0, 9]]); skull(g, -1, -7, 1.35); for (const [x, y, h, w] of [[-14, 0, 14, 5], [13, 0, 20, 6], [-1, -23, 13, 5], [20, 3, 9, 4.5], [-20, 4, 8, 4], [6, 4, 10, 4.5]]) candle(g, x, y, h, w, false); for (const x of [-6, 5, 8]) curve(g, C.waxMid, 2.2, [x * 0.4, -22], [x, -14], [x * 1.1, -5]); },
   fence(g) { line(g, C.ironDark, 3, [-40, -32], [40, -34]); line(g, C.ironDark, 3, [-40, -9], [40, -8]); for (let i = 0; i < 7; i++) { const x = -36 + i * 12, t = i === 4 ? 14 : 0, y = -46 + (i % 2) * 2 + t * 1.5; line(g, C.ironDark, 3, [x + t * 0.3, 3], [x + t, y]); line(g, C.iron, 1, [x + 0.8, 2], [x + t + 0.8, y]); poly(g, C.ironDark, [[x + t - 3.5, y + 1], [x + t, y - 9], [x + t + 3.5, y + 1]]); } skull(g, -24, -49, 0.8, 0.15); line(g, C.blood, 1.6, [-24, -45], [-23, -28]); for (let i = 0; i < 4; i++) curve(g, "#2b3020", 1.4, [-40 + i * 24, 3], [-34 + i * 22, -14], [-42 + i * 25, -30]); },
   // She used to look the other way.
@@ -34,11 +26,6 @@ export const props = {
     poly(g, C.stoneDark, [[-13, -12], [-10, -44], [-7, -60], [6, -60], [10, -44], [13, -12]]); blob(g, C.stone, [[-4, -13], [-3, -44], [0, -58], [8, -56], [9, -40], [11, -13]]); for (const x of [-5, 0, 6]) curve(g, C.stoneDark, 1.2, [x * 0.6, -44], [x, -28], [x * 1.2, -13]);
     blob(g, C.stone, [[-8, -61], [-8, -74], [0, -79], [8, -74], [8, -61], [0, -56]]); blob(g, C.stoneLight, [[1, -60], [1, -75], [6, -72], [6, -61]]); limb(g, C.stoneLight, [[-8, -53], [-13, -61], [-4, -68]], 4.5, 3); limb(g, C.stoneLight, [[9, -53], [14, -60], [6, -68]], 4.5, 3); hand(g, C.stoneLight, -4, -68, -0.3, 7, 4, 0.6, 1.9); hand(g, C.stoneLight, 6, -68, Math.PI + 0.3, 6, 3, 0.9, 1.9); for (const x of [-2.5, 3.5]) curve(g, C.rawDark, 1.7, [x, -65], [x - 0.5, -56], [x + 1, -45]); oval(g, C.hole, 0.5, -61, 2.4, 1.6); },
   coffin(g) { g.rotate(0.08); poly(g, "#120b07", [[-15, 4], [-20, -34], [-11, -60], [12, -60], [20, -34], [16, 4]]); poly(g, "#0a0504", [[-11, 1], [-15, -34], [-8, -55], [9, -55], [15, -34], [12, 1]]); blob(g, C.linenDark, [[-8, 0], [-9, -30], [-5, -44], [7, -44], [10, -30], [9, 0]]); for (let i = 0; i < 6; i++) line(g, C.linen, 1.3, [-8, -5 - i * 6], [9, -9 - i * 6]); skull(g, 1, -43, 0.95, -0.15); poly(g, C.woodDark, [[13, 6], [25, -30], [32, -54], [37, -50], [36, -26], [26, 8]]); line(g, C.woodLight, 1.2, [17, 4], [34, -50]); for (let i = 0; i < 4; i++) line(g, C.linen, 1, [21 + i * 2.5, -16 - i * 6], [27 + i * 2, -12 - i * 6]); },
-  // A mourner made of sacking. It is never quite how you left it.
-  effigy0(g) { dirt(g, 12); limb(g, C.woodDark, [[0, 3], [0, -60]], 5); line(g, C.woodDark, 4.5, [-27, -41], [27, -39]); poly(g, "#3a3024", [[-17, -4], [-14, -40], [-6, -51], [7, -51], [15, -39], [18, -5], [12, -11], [7, -4], [1, -12], [-5, -4], [-11, -11]]); poly(g, "#5a4c38", [[2, -14], [3, -46], [9, -46], [13, -36], [14, -12], [8, -15]]); for (const d of [-1, 1]) { poly(g, "#3a3024", [[d * 10, -46], [d * 28, -44], [d * 30, -33], [d * 24, -36], [d * 19, -31], [d * 12, -36]]); for (let i = -1; i <= 1; i++) line(g, "#8d7748", 0.9, [d * 27, -40], [d * 34, -40 + i * 3]); }
-    blob(g, "#6d5d43", [[-9, -50], [-9, -66], [0, -72], [9, -66], [9, -51], [0, -46]]); blob(g, "#8f7c5a", [[2, -52], [2, -67], [7, -64], [7, -53]]); line(g, C.linenDark, 2.2, [-7, -50], [8, -50]); for (const x of [-3.5, 4]) { line(g, INK, 1.3, [x - 1.7, -62], [x + 1.7, -59]); line(g, INK, 1.3, [x + 1.7, -62], [x - 1.7, -59]); } line(g, INK, 1, [-4, -54.5], [5, -54.5]); for (let i = 0; i < 4; i++) line(g, INK, 0.8, [-3 + i * 2.3, -56], [-3 + i * 2.3, -53]); },
-  effigy1(g) { props.effigy0(g); for (const x of [-3.5, 4]) { oval(g, C.hole, x, -60.5, 2.6, 3); oval(g, C.skin, x + 0.4, -60.3, 1.2); oval(g, C.hole, x + 0.6, -60.3, 0.6); } flesh(g, [[26, -39], [37, -50], [45, -41]], 3.6, 2); hand(g, C.skin, 45, -41, 0.3, 10, 5, 1.1, 1.4); },
-  effigy2(g) { props.effigy1(g); flesh(g, [[-26, -40], [-36, -54], [-28, -67]], 3.6, 2); hand(g, C.skin, -28, -67, -1.2, 10, 5, 1.1, 1.4); blob(g, C.hole, [[-6, -55], [1, -57], [8, -55], [6, -46], [1, -43], [-4, -46]]); teeth(g, -5, -55, 7, -55, 6, 4, 0.9); teeth(g, 6, -46.5, -3, -46.5, 4, 3, 0.9); blob(g, C.blood, [[-4, -45], [6, -45], [4, -28], [1, -20], [-2, -30]]); },
 };
 
 /** Years of weather on anything left standing out: grime run down it, pale scratches, lichen, and mud at the foot. */
@@ -67,9 +54,7 @@ export const gore = {
 
 /* Lying flat, under everything: [w, h, draw] ------------------------------ */
 export const flats = {
-  slabs(g) { for (const [x, y, w, h, q] of [[-30, -8, 30, 20, 0.05], [4, -12, 34, 22, -0.06], [-24, 16, 36, 20, -0.04], [16, 14, 26, 20, 0.1]]) { g.save(); g.translate(x, y); g.rotate(q); poly(g, "#1a140f", [[-1, 2], [w, 1], [w + 1, h], [1, h + 1]]); poly(g, "#4b4539", [[0, 0], [w - 2, 1], [w - 1, h - 3], [w * 0.5, h - 2], [2, h - 3]]); line(g, "#665e4e", 1, [2, 1.5], [w - 4, 2]); line(g, "#1a140f", 1, [w * 0.3, 1], [w * 0.45, h * 0.5], [w * 0.36, h - 3]); g.restore(); } },
   bones(g) { for (const [x, y, a, l] of [[-14, 0, 0.3, 20], [6, 8, -0.7, 17], [12, -8, 1.1, 14], [-4, -10, 2.5, 11]]) bone(g, x, y, a, l, 2.6); for (let i = 0; i < 5; i++) curve(g, C.linenMid, 1.7, [-22 + i * 5, 14], [-28 + i * 6, 5], [-18 + i * 5, -2]); skull(g, 22, 8, 0.85, 0.9); },
-  roots(g) { for (const b of [[[-46, 8], [-14, -4], [12, 7], [46, -2]], [[-14, -4], [2, -18], [24, -20]], [[12, 7], [22, 18], [40, 20]]]) { curve(g, "#140d09", 6, ...b); curve(g, "#33251a", 3, ...b.map(([x, y]) => [x, y - 1])); } },
   book(g) { g.rotate(-0.3); poly(g, "#2d1310", [[-16, -9], [16, -10], [17, 10], [-15, 11]]); poly(g, C.linenMid, [[-14, -8], [0, -6], [0, 9], [-13, 9]]); poly(g, C.linen, [[0, -6], [14, -9], [15, 8], [0, 9]]); for (let i = 0; i < 5; i++) { line(g, C.linenDark, 0.8, [-12, -4 + i * 2.6], [-2, -3 + i * 2.6]); line(g, C.linenDark, 0.8, [2, -3 + i * 2.6], [13, -5 + i * 2.6]); } blob(g, C.blood, [[2, 0], [8, -5], [13, 1], [8, 7], [4, 5]]); },
   wreath(g) { for (let i = 0; i < 22; i++) { const q = (i / 22) * TAU; oval(g, i % 2 ? "#272a1a" : "#3a3a22", Math.cos(q) * 15, Math.sin(q) * 10, 4, 2, q); } for (let i = 0; i < 5; i++) { const q = i * 1.3; oval(g, C.blood, Math.cos(q) * 15, Math.sin(q) * 10, 3); oval(g, C.raw, Math.cos(q) * 15 + 0.6, Math.sin(q) * 10 - 0.6, 1.3); } line(g, C.linenMid, 2, [4, 10], [9, 20]); line(g, C.linenMid, 2, [3, 10], [0, 21]); },
 };
@@ -136,7 +121,7 @@ export const items = {
     oval(g, "#c2301a", 0, -21, 4.6); oval(g, C.hole, 0, -21, 1.6, 3.4);
     for (const x of [-13, 12]) line(g, C.iron, 2.2, [x, -36], [x, -29]);
   },
-  reliquary(g) { g.fillStyle = C.woodDark; g.fillRect(-22, -20, 44, 22); g.fillStyle = C.wood; g.fillRect(2, -19, 19, 20); blob(g, C.woodDark, [[-24, -18], [-19, -37], [0, -41], [19, -37], [24, -18]]); blob(g, C.wood, [[0, -20], [2, -36], [15, -34], [19, -20]]); g.fillStyle = C.brassDark; g.fillRect(-23, -22, 46, 4); g.fillStyle = C.brass; for (const x of [-18, 14]) g.fillRect(x, -36, 4, 38); g.fillRect(-22, -21, 44, 1.8); oval(g, C.hole, 0, -14, 10, 11); skull(g, 0, -11, 1.15); for (const x of [-20, 0, 20]) candle(g, x, -36 - (x ? 0 : 1), 5, 3); },
+  reliquary(g) { g.fillStyle = C.woodDark; g.fillRect(-22, -20, 44, 22); g.fillStyle = C.wood; g.fillRect(2, -19, 19, 20); blob(g, C.woodDark, [[-24, -18], [-19, -37], [0, -41], [19, -37], [24, -18]]); blob(g, C.wood, [[0, -20], [2, -36], [15, -34], [19, -20]]); g.fillStyle = C.brassDark; g.fillRect(-23, -22, 46, 4); g.fillStyle = C.brass; for (const x of [-18, 14]) g.fillRect(x, -36, 4, 38); g.fillRect(-22, -21, 44, 1.8); oval(g, C.hole, 0, -14, 10, 11); skull(g, 0, -11, 1.15); for (const x of [-20, 0, 20]) candle(g, x, -35, 3.4, 2.4); },
   ember(g) { oval(g, "#7d210b", -2, 0, 8, 5.5); blob(g, "#d8551a", [[-7, 0], [-3, -5], [4, -5], [8, 0], [4, 5], [-4, 5]]); blob(g, "#ffd27a", [[-1, 0], [2, -3.5], [6, 0], [2, 3.5]]); oval(g, "#5a1407", 0.5, -1.5, 1.1, 1.5); oval(g, "#5a1407", 0.5, 2, 1.1, 1.3); },
   nail(g) { line(g, C.ironDark, 4, [-14, 0], [8, 0]); poly(g, C.ironDark, [[6, -2.2], [17, 0], [6, 2.2]]); line(g, "#b8ab96", 1.2, [-13, -1], [12, -0.5]); line(g, C.iron, 4, [-15, -4], [-15, 4]); oval(g, C.blood, 8, 0, 4, 1.7); },
   moth0(g) { for (const d of [-1, 1]) { blob(g, "#8f7f62", [[2, 0], [-6, d * 14], [6, d * 14], [7, d * 3]]); blob(g, "#c4b48e", [[2, d], [-2, d * 10], [4, d * 11], [5, d * 3]]); oval(g, C.hole, 0.5, d * 8, 1.5); blob(g, "#75674f", [[0, 0], [-10, d * 8], [-4, d * 9]]); } line(g, "#2d231b", 3.5, [-7, 0], [4, 0]); oval(g, C.tooth, 5.5, 0, 2.6, 2.3); oval(g, C.hole, 6.3, -1, 0.7); oval(g, C.hole, 6.3, 1, 0.7); },
@@ -153,27 +138,6 @@ export const items = {
 };
 
 /* Places worth walking to -------------------------------------------------- */
-export const sites = {
-  grave(g) {
-    blob(g, "#1c120b", [[-38, 8], [-30, -8], [0, -13], [32, -8], [38, 8], [0, 18]]); blob(g, "#4a3622", [[-32, 5], [-22, -9], [2, -13], [26, -7], [32, 5], [0, 13]]); for (let i = 0; i < 16; i++) oval(g, i % 2 ? "#6b5030" : "#2a1c11", Math.sin(i * 2.4) * 27, Math.cos(i * 1.7) * 8, 3.4, 2);
-    blob(g, "#26231f", [[-17, -10], [-18, -44], [-8, -57], [9, -57], [18, -44], [17, -10]]); blob(g, "#6a6358", [[-13, -12], [-13, -43], [-6, -52], [8, -52], [13, -43], [12, -12]]); skull(g, 0, -36, 1); line(g, "#3a352e", 1.6, [-8, -24], [8, -24]); line(g, "#3a352e", 1.6, [-6, -19], [6, -19]);
-    limb(g, C.skinMid, [[14, 6], [19, -7]], 5, 3.6); for (let i = 0; i < 4; i++) line(g, C.skinMid, 2.6, [18 + i * 1.6, -7], [14 + i * 4.4, -17 + Math.abs(i - 1.5) * 2]);
-    line(g, INK, 5, [30, -40], [35, 4]); line(g, C.wood, 3, [30, -40], [35, 4]); blob(g, C.ironDark, [[29, 0], [41, -2], [42, 13], [36, 18], [31, 13]]);
-  },
-  bell(g) {
-    for (const x of [-27, 27]) { line(g, INK, 8, [x, 10], [x * 0.72, -62]); line(g, C.wood, 5, [x, 9], [x * 0.72, -61]); }
-    line(g, INK, 9, [-28, -61], [28, -61]); line(g, C.woodDark, 6, [-28, -61], [28, -61]);
-    blob(g, C.brassDark, [[-25, -8], [-15, -22], [-13, -46], [0, -57], [13, -46], [15, -22], [25, -8]]); blob(g, C.brass, [[-4, -10], [-1, -24], [0, -51], [9, -44], [11, -22], [18, -10]]); line(g, C.brassLight, 1.8, [8, -20], [6, -42]);
-    blob(g, C.hole, [[-12, -12], [-8, -29], [8, -29], [12, -12], [0, -7]]); teeth(g, -8, -27, 8, -27, 6, 5, 1); teeth(g, 9, -12, -9, -12, 6, 5, 1); oval(g, C.raw, 0, -5, 4.5, 6);
-    curve(g, C.linenMid, 2, [16, -58], [22, -30], [19, 2]); oval(g, C.linenMid, 19, 4, 3, 4);
-  },
-  shrine(g) {
-    blob(g, "#1a1712", [[-32, 10], [-29, -4], [29, -4], [32, 10], [0, 15]]); poly(g, "#5d564b", [[-27, 7], [-24, -6], [24, -6], [27, 7]]);
-    blob(g, C.waxDark, [[-20, -2], [-17, -34], [-11, -56], [0, -64], [11, -56], [17, -34], [20, -2]]); blob(g, C.wax, [[-8, -4], [-7, -36], [0, -59], [9, -52], [13, -32], [14, -4]]);
-    pressedFace(g, 0, -44, 1.5, 0, 1); limb(g, C.waxMid, [[-14, -26], [-4, -18]], 6, 4.4); limb(g, C.wax, [[14, -26], [4, -18]], 6, 4.4); blob(g, C.hole, [[-9, -18], [9, -18], [6, -10], [-6, -10]]); oval(g, C.blood, 0, -17, 8, 2.4);
-    for (const [x, y, h] of [[-26, -2, 13], [-19, 5, 9], [19, 5, 10], [26, -2, 14]]) candle(g, x, y, h, 5);
-  },
-};
 
 /* Things that turn up for a minute and go again --------------------------- */
 export const acts = {
@@ -186,7 +150,9 @@ export const acts = {
     line(g, C.woodDark, 6, [38, -20], [70, -10]); line(g, C.wood, 2.4, [38, -21], [69, -11.4]); line(g, C.woodDark, 5, [66, -18], [71, -2]);
     // Under the sheet, and not quite under it.
     for (const [x, y, a] of [[-34, -56, -2.2], [-6, -66, -1.5], [22, -58, -1]]) { limb(g, C.skinMid, [[x, y + 14], [x, y]], 6, 4.4); hand(g, C.skin, x, y, a, 12, 4, 0.8, 1.8); }
-    blob(g, C.waxDark, [[-46, -30], [-42, -54], [-24, -62], [-8, -56], [6, -66], [26, -58], [42, -50], [46, -30]]); blob(g, C.wax, [[-30, -34], [-26, -52], [-10, -52], [4, -60], [24, -53], [38, -46], [40, -33]]);
+    // What they are packed in has set round them.
+    poly(g, "#5e4a28", [[-46, -30], [-45, -49], [-37, -53], [-31, -62], [-22, -57], [-13, -61], [-6, -55], [3, -67], [11, -60], [18, -63], [27, -55], [36, -56], [44, -47], [46, -30]]); poly(g, "#8d7443", [[-34, -32], [-31, -50], [-22, -53], [-12, -56], [-5, -50], [4, -61], [12, -55], [20, -57], [28, -50], [37, -50], [42, -34]]); poly(g, "#b89c60", [[2, -36], [4, -56], [10, -53], [14, -44], [20, -52], [26, -47], [34, -46], [38, -36]]); for (const [x, y, l] of [[-40, -48, 12], [-25, -55, 9], [-2, -52, 14], [8, -57, 10], [31, -50, 12]]) { limb(g, "#b89c60", [[x, y], [x, y + l]], 3, 2); oval(g, "#b89c60", x, y + l, 1.8, 2.6); }
+    for (const [x, y, q] of [[-3, -47, 0.6], [36, -42, 2.4]]) hand(g, "#b89c60", x, y, q, 10, 5, 1, 1.6);
     pressedFace(g, -16, -44, 1.15, -0.2, 1); pressedFace(g, 20, -44, 1.25, 0.18, 1);
     poly(g, C.linenDark, [[-48, -36], [-44, -58], [-28, -64], [-30, -46], [-36, -34]]); curve(g, C.linenMid, 1.6, [-45, -56], [-36, -58], [-31, -46]);
     poly(g, C.woodDark, [[-50, -36], [48, -36], [43, -14], [-45, -14]]); poly(g, C.wood, [[-46, -34], [45, -34], [43, -27], [-45, -27]]); poly(g, "#4a301c", [[-45, -25], [43, -25], [41, -17], [-43, -17]]);

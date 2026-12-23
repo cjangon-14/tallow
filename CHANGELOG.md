@@ -3,6 +3,18 @@
 To release a version: add a section here, then change the number in `js/version.js` and `package.json`. Players read this in the game, so run `npm run offline` afterwards.
 Fixes raise the last number (1.0.1), new content the middle one (1.1.0), and a big overhaul the first (2.0.0).
 
+## 3.9.5 (24 December 2026)
+
+- Every candle and flame in the game has been drawn again, on enemies, weapons, chests and scenery. Candles have burned down unevenly, and the flames are torn
+- The Jugglers throw nailed clubs and juggle burning torches
+- The white posts in the fen have been split at the top, and something is nailed to them
+- Something new stands in every place: a family vault, a drowned steeple, a mincer, a piano, a fortune teller, a nest, and a gibbet on the road
+- The mourners made of sacking have been sewn again, and they change more when you are not looking
+- Gravestones, the open grave, the pew, the standing stone, the hiring stand, the great candles, the milestone and the boots have been drawn again, and so have the broken slabs, roots, planks and wheel ruts on the ground
+- The grave you dig, the bell you ring and the shrine you bleed for have been drawn again, and so has the load on the cart
+- There are sunken graves in the churchyard, and footprints all over the fair
+- The hat of the Tall One and the feet of the Listener are no longer cut off
+
 ## 3.9.4 (24 December 2026)
 
 - The Kneelers have been drawn again. The candle has burned down as far as the jaw, and the rest of the head hangs behind them, still awake

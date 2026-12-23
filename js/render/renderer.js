@@ -591,7 +591,7 @@ export function createRenderer(canvas, sprites, settings, look = {}) {
       }
       const s = land.props[kind];
       // Nothing gets to hide behind the scenery: it is unfair, and they do not need the help.
-      g.globalAlpha = ["tree", "willow", "hut", "rack", "furnace", "press", "corner", "board", "pegs"].includes(kind) ? 0.62 : 1; sprite(s.img, s, v.x, v.py, kind.startsWith("effigy") && px < v.x ? -1 : 1); g.globalAlpha = 1;
+      g.globalAlpha = ["tree", "willow", "hut", "rack", "furnace", "press", "corner", "board", "pegs", "vault", "steeple", "piano", "fortune", "gibbet"].includes(kind) ? 0.62 : 1; sprite(s.img, s, v.x, v.py, kind.startsWith("effigy") && px < v.x ? -1 : 1); g.globalAlpha = 1;
       return;
     }
     const e = v.e, k = e.elite ? 1.5 : 1;

@@ -4,15 +4,14 @@ import { props as yard, flats as yardFlats, gore, skull, bone } from "./scenery.
 import { props as school, flats as schoolFlats, blockFloor } from "./school.js";
 import { props as fair, flats as fairFlats } from "./fair.js";
 import { props as road, flats as roadFlats } from "./errands.js";
+import { mourners, yardThings, fenThings, worksThings, schoolThings, fairThings, chimneyThings, roadThings, lying, graveFloor, fairFloor } from "./standing.js";
 import { props as shaft, flats as shaftFlats, flagFloor } from "./climbers.js";
 
-const same = { effigy0: yard.effigy0, effigy1: yard.effigy1, effigy2: yard.effigy2 };
 const REED = "#4d5236", REED_DARK = "#23281a", MUD = "#1b1d14", COPPER = "#7d4a2a", COPPER_DARK = "#3f2415", COPPER_LIGHT = "#ad7040", BRICK = "#57342a", BRICK_DARK = "#2f1c17";
 const wet = (g, w) => { oval(g, "#0a0f0d", 0, 2, w, w * 0.24); oval(g, "#26332b", -w * 0.1, 1, w * 0.8, w * 0.14); oval(g, "#0a0f0d", 0, 1.5, w * 0.66, w * 0.1); };
 const wrapped = (g, x, y, l, w) => { blob(g, C.linenDark, [[x - w, y], [x - w * 1.1, y + l * 0.6], [x - w * 0.4, y + l], [x + w * 0.5, y + l], [x + w, y + l * 0.55], [x + w * 0.8, y]]); blob(g, C.linenMid, [[x, y + 2], [x - w * 0.1, y + l * 0.7], [x + w * 0.4, y + l * 0.9], [x + w * 0.8, y + l * 0.5], [x + w * 0.6, y + 2]]); for (let i = 1; i < 6; i++) line(g, C.linenDark, 1.2, [x - w, y + (l * i) / 6 + 2], [x + w * 0.9, y + (l * i) / 6 - 2]); };
 
 const fen = {
-  ...same,
   // It came back without whoever rowed it out.
   boat(g) { wet(g, 62); g.rotate(-0.13); poly(g, C.woodDark, [[-60, -26], [-44, 2], [40, 4], [62, -34], [44, -22], [-42, -16]]); poly(g, C.wood, [[-54, -20], [-42, -3], [38, -2], [56, -28], [42, -17], [-42, -11]]); poly(g, "#0b0705", [[-54, -25], [-40, -17], [42, -22], [57, -33], [34, -31], [-36, -28]]); for (let i = 0; i < 5; i++) line(g, C.woodLight, 1.6, [-34 + i * 18, -28 - i * 0.6], [-32 + i * 18, -17 - i]); line(g, C.woodDark, 1, [-48, -10], [48, -10]);
     skull(g, -14, -30, 0.95, -0.4); flesh(g, [[4, -28], [16, -35], [24, -14]], 4, 2.6, "#4d5242", "#87907a"); hand(g, "#87907a", 24, -14, 1.6, 10, 5, 0.8, 1.4); line(g, C.woodLight, 3, [28, -34], [66, -62]); poly(g, C.wood, [[60, -62], [72, -76], [76, -70], [68, -58]]); },
@@ -30,13 +29,11 @@ const fen = {
     for (let i = 0; i < 34; i++) { const x = -66 + i * 3.8, top = -104 - Math.sin((i / 33) * Math.PI) * 18, l = 40 + ((i * 23) % 40); curve(g, i % 4 ? (i % 2 ? "#23281a" : "#3e4430") : C.hair, 1.6, [x, top], [x + Math.sin(i) * 4, top + l * 0.6], [x + Math.sin(i * 2) * 6, top + l]); } blob(g, C.hole, [[-3, -30], [0, -46], [9, -48], [15, -36], [12, -22], [4, -20]]); teeth(g, 0, -45, 13, -42, 5, 6, 1); teeth(g, 12, -23, 2, -21, 5, 5, 1); },
   // They were tied together so that none of them would be lost.
   arms(g) { wet(g, 36); for (const [x, m, t, y, a] of [[-22, -30, -24, -42, -1.9], [-8, -12, -4, -58, -1.4], [8, 13, 8, -46, -1.7], [21, 28, 25, -36, -1.1]]) { flesh(g, [[x, 3], [m, y * 0.5], [t, y]], 6, 3.4, "#474d3d", "#7f8873"); hand(g, "#7f8873", t, y, a, 13, 5, 1.2, 1.8); } curve(g, C.linenDark, 3, [-29, -20], [-11, -29], [12, -23], [28, -19]); curve(g, C.linenMid, 1.2, [-29, -21], [-11, -30], [12, -24], [28, -20]); for (const x of [-14, 0, 15]) oval(g, "#26332b", x, 4, 7, 1.6); },
-  menhir(g) { wet(g, 28); blob(g, "#2f332b", [[-21, 4], [-23, -40], [-15, -82], [0, -96], [14, -84], [22, -44], [20, 4]]); blob(g, "#4e5447", [[-8, 2], [-10, -42], [-4, -80], [5, -92], [15, -78], [18, -40], [16, 2]]); blob(g, "#6a7060", [[7, -2], [8, -44], [8, -78], [15, -64], [17, -30], [14, -2]]); for (const [x, y, s, r] of [[2, -72, 1, 0.1], [-6, -46, 1.1, -0.2], [9, -28, 0.95, 0.2], [-9, -18, 0.8, -0.1]]) pressedFace(g, x, y, s, r, 1); for (let i = 0; i < 12; i++) oval(g, i % 3 ? "#39402a" : "#59603a", -16 + ((i * 11) % 32), -6 + ((i * 5) % 9), 3, 1.8); },
   // The eels did not go in for the bait.
   basket(g) { wet(g, 32); blob(g, "#2b2114", [[-32, -2], [-34, -22], [-12, -32], [24, -26], [33, -14], [26, 2]]); blob(g, "#120d08", [[-30, -6], [-31, -20], [-22, -24], [-18, -12], [-22, -3]]); for (let i = 0; i < 7; i++) curve(g, "#6b5634", 2, [-20 + i * 7, -29 + i * 0.8], [-13 + i * 7, -14], [-20 + i * 7, 1]); for (const y of [-24, -15, -6]) curve(g, "#53422a", 2, [-26, y], [2, y - 4], [31, y + 3]); skull(g, -23, -9, 0.75, -0.2); for (const [a, b, c] of [[[-26, -6], [-44, 2], [-52, -6]], [[-21, -5], [-34, 9], [-48, 8]]]) { curve(g, "#0d120f", 5, a, b, c); curve(g, "#3c4a40", 2.2, a, b, c); } },
 };
 
 const works = {
-  ...same,
   // It has not been stirred for years and it is still moving.
   vat(g) { oval(g, "#0d0705", 0, 2, 48, 9); for (const x of [-34, 32]) { g.fillStyle = C.ironDark; g.fillRect(x - 4, -14, 8, 18); } for (const x of [-18, -4, 10]) flame(g, x, 1, 15, x * 0.06); blob(g, COPPER_DARK, [[-46, -58], [-44, -22], [-30, -7], [30, -7], [44, -22], [46, -58]]); blob(g, COPPER, [[-6, -56], [-4, -14], [28, -12], [40, -24], [42, -56]]); blob(g, COPPER_LIGHT, [[24, -54], [26, -20], [34, -24], [38, -52]]); for (const y of [-46, -20]) for (let i = 0; i < 8; i++) oval(g, COPPER_DARK, -36 + i * 10.5, y + (y === -20 ? Math.abs(i - 3.5) * -1 : 0), 1.5);
     oval(g, COPPER_DARK, 0, -58, 47, 13); oval(g, "#8d7440", 0, -58, 41, 9.5); oval(g, C.wax, 6, -59, 30, 6); pressedFace(g, 12, -60, 1.15, 1.4, 1); pressedFace(g, -14, -58, 0.95, -1.3, 1); flesh(g, [[-27, -58], [-32, -76], [-42, -60]], 4.5, 3); hand(g, C.skin, -42, -60, 1.7, 11, 5, 0.9, 1.6); for (const x of [-20, 4, 31]) curve(g, C.waxMid, 4, [x, -50], [x + 1, -40], [x - 1, -30 + (x % 7)]); },
@@ -57,11 +54,10 @@ const works = {
 };
 
 const fenFlats = {
-  planks(g) { g.rotate(0.12); for (let i = 0; i < 6; i++) { const x = -48 + i * 16, y = (i * 7) % 5; if (i === 3) continue; poly(g, "#0f110c", [[x - 1, -16 + y], [x + 14, -18 + y], [x + 15, 19 + y], [x, 20 + y]]); poly(g, "#4a4432", [[x, -16 + y], [x + 12, -17 + y], [x + 13, 16 + y], [x + 1, 17 + y]]); line(g, "#6b6349", 1, [x + 3, -14 + y], [x + 4, 14 + y]); } },
   // Look at them from the other side.
   lilies(g) { for (const [x, y, r] of [[-28, -4, 15], [2, 10, 13], [24, -10, 16], [-6, -16, 9]]) { oval(g, "#0c120d", x, y + 2, r + 1, r * 0.56); oval(g, "#38422a", x, y, r, r * 0.52); poly(g, "#0c120d", [[x, y], [x + r, y - 3], [x + r, y + 3]]); for (let i = 0; i < 4; i++) line(g, "#59633d", 0.9, [x, y], [x + Math.cos(1 + i * 1.3) * r * 0.85, y + Math.sin(1 + i * 1.3) * r * 0.42]); } for (const [x, y] of [[-28, -7], [24, -13]]) { oval(g, C.tooth, x, y, 5, 4); oval(g, "#4d5a35", x + 0.6, y, 2.5); oval(g, C.hole, x + 0.6, y, 1.2); } },
   net(g) { g.rotate(0.2); for (let i = 0; i < 9; i++) { curve(g, "#6a6047", 1.2, [-40 + i * 9, -22], [-44 + i * 10, 0], [-36 + i * 9, 24]); curve(g, "#6a6047", 1.2, [-44, -20 + i * 5], [0, -14 + i * 5], [44, -22 + i * 5.5]); } bone(g, -12, 4, 0.7, 16); skull(g, 16, 6, 0.8, 0.5); for (const [x, y] of [[-34, 20], [34, -16]]) oval(g, C.woodLight, x, y, 5, 3.5); },
-  roots: yardFlats.roots, bones: yardFlats.bones,
+  bones: yardFlats.bones,
 };
 const worksFlats = {
   // Somebody put the boards back from underneath.
@@ -92,19 +88,19 @@ const boardFloor = (g, r, size) => {
   }
 };
 export const lands = {
-  yard: { kinds: ["stoneA", "stoneB", "grave", "cross", "tree", "pew", "taper", "effigy", "stoneB", "fence", "angel", "coffin", "stoneA", null, null, null, null, null, null, null, null], flat: ["pool", "drag", "crawl", "slabs", "bones", "roots", "book", "wreath", "slabs", "roots", null, null, null, null, null], dark: "rgba(5,4,5,0.978)", air: null },
-  fen: { props: fen, flats: fenFlats, kinds: ["reeds", "post", "boat", "willow", "arms", "menhir", "basket", "effigy", "hut", "post", null, null, null, null, null, null, null], flat: ["drag", "planks", "lilies", "net", "roots", "lilies", "bones", "planks", null, null, null, null], dark: "rgba(3,6,6,0.978)", air: "mist", shade: "12,16,12",
+  yard: { props: { ...yard, ...yardThings }, flats: { ...yardFlats, slabs: lying.slabs, roots: lying.roots }, look: { floor: graveFloor }, kinds: ["stoneA", "stoneB", "grave", "cross", "tree", "pew", "taper", "effigy", "vault", "fence", "angel", "coffin", "stoneA", null, null, null, null, null, null, null, null], flat: ["pool", "drag", "crawl", "slabs", "bones", "roots", "book", "wreath", "slabs", "roots", null, null, null, null, null], dark: "rgba(5,4,5,0.978)", air: null },
+  fen: { props: { ...fen, ...fenThings }, flats: { ...fenFlats, planks: lying.planks, roots: lying.roots }, kinds: ["reeds", "post", "boat", "willow", "arms", "menhir", "basket", "effigy", "hut", "steeple", null, null, null, null, null, null, null], flat: ["drag", "planks", "lilies", "net", "roots", "lilies", "bones", "planks", null, null, null, null], dark: "rgba(3,6,6,0.978)", air: "mist", shade: "12,16,12",
     look: { seed: 11, rgb: [66, 80, 62], blood: 0.25, blades: 2300, grass: ["rgba(9,14,9,0.65)", "rgba(96,110,70,0.32)", "rgba(40,56,34,0.6)", "rgba(120,130,86,0.2)"], stones: 30, leaves: 14, floor: mudFloor } },
-  works: { props: works, flats: worksFlats, kinds: ["vat", "rack", "barrels", "press", "moulds", "furnace", "chair", "cart", "barrels", "effigy", null, null, null, null, null, null, null], flat: ["pool", "drag", "crawl", "pool", "hole", "chain", "tools", "spill", "book", "bones", "spill", null, null, null, null], dark: "rgba(8,4,3,0.978)", air: "ash", shade: "22,11,8",
+  works: { props: { ...works, ...worksThings }, flats: worksFlats, kinds: ["vat", "rack", "barrels", "press", "moulds", "furnace", "chair", "cart", "grinder", "effigy", null, null, null, null, null, null, null], flat: ["pool", "drag", "crawl", "pool", "hole", "chain", "tools", "spill", "book", "bones", "spill", null, null, null, null], dark: "rgba(8,4,3,0.978)", air: "ash", shade: "22,11,8",
     look: { seed: 17, rgb: [104, 70, 50], blood: 1.5, blades: 0, stones: 24, leaves: 0, cracks: 10, floor: boardFloor } },
-  school: { props: { ...same, ...school }, flats: schoolFlats, kinds: ["board", "desks", "pegs", "abacus", "stove", "globe", "corner", "bellpost", "desks", "effigy", null, null, null, null, null, null, null], flat: ["crawl", "drag", "pool", "slates", "hopscotch", "books", "shoes", "glass", "bones", "slates", "book", null, null, null, null], dark: "rgba(5,5,6,0.978)", shade: "17,14,12",
+  school: { props: { ...school, ...schoolThings }, flats: schoolFlats, kinds: ["board", "desks", "pegs", "abacus", "stove", "globe", "corner", "bellpost", "piano", "effigy", null, null, null, null, null, null, null], flat: ["crawl", "drag", "pool", "slates", "hopscotch", "books", "shoes", "glass", "bones", "slates", "book", null, null, null, null], dark: "rgba(5,5,6,0.978)", shade: "17,14,12",
     look: { seed: 41, rgb: [98, 82, 58], blood: 0.7, blades: 0, stones: 26, leaves: 0, cracks: 8, floor: blockFloor } },
-  fair: { props: { ...same, ...fair }, flats: fairFlats, kinds: ["shy", "tent", "gallopers", "organ", "scales", "swing", "prizes", "hiring", "tent", "effigy", null, null, null, null, null, null, null], flat: ["pool", "drag", "tickets", "straw", "hoops", "flags", "apples", "ruts", "straw", "bones", null, null, null, null], dark: "rgba(5,5,7,0.978)", shade: "15,13,11",
-    look: { seed: 53, rgb: [84, 82, 56], blood: 0.8, blades: 1900, grass: ["rgba(11,13,7,0.62)", "rgba(112,108,66,0.32)", "rgba(48,56,30,0.58)", "rgba(150,132,78,0.24)"], stones: 40, leaves: 34, cracks: 14 } },
-  road: { props: road, flats: roadFlats, kinds: ["lamppost", "ladder", "lanterns", "milestone", "boots", "stile", "lamppost", "lamppost", null, null, null, null, null, null], flat: ["drag", "ruts", "stubs", "ruts", "bones", null, null, null],
+  fair: { props: { ...fair, ...fairThings }, flats: { ...fairFlats, ruts: lying.ruts }, kinds: ["shy", "tent", "gallopers", "organ", "scales", "swing", "prizes", "hiring", "fortune", "effigy", null, null, null, null, null, null, null], flat: ["pool", "drag", "tickets", "straw", "hoops", "flags", "apples", "ruts", "straw", "bones", null, null, null, null], dark: "rgba(5,5,7,0.978)", shade: "15,13,11",
+    look: { seed: 53, rgb: [84, 82, 56], blood: 0.8, blades: 1900, grass: ["rgba(11,13,7,0.62)", "rgba(112,108,66,0.32)", "rgba(48,56,30,0.58)", "rgba(150,132,78,0.24)"], stones: 40, leaves: 34, cracks: 14, floor: fairFloor } },
+  road: { props: { ...road, ...roadThings }, flats: { ...roadFlats, ruts: lying.ruts }, kinds: ["lamppost", "ladder", "lanterns", "milestone", "boots", "stile", "gibbet", "lamppost", null, null, null, null, null, null], flat: ["drag", "ruts", "stubs", "ruts", "bones", null, null, null],
     look: { seed: 61, rgb: [70, 68, 74], blood: 0.2, blades: 900, grass: ["rgba(10,11,14,0.6)", "rgba(96,98,96,0.28)", "rgba(40,46,46,0.55)", "rgba(120,120,112,0.2)"], stones: 70, leaves: 20, cracks: 20 } },
-  chimney: { props: shaft, flats: shaftFlats, kinds: ["ladder", "stuck", "tapers", "spool", "brushes", "cage", "tapers", "effigy", null, null, null, null, null, null, null, null], flat: ["pool", "crawl", "grating", "soot", "brush", "tally", "bones", "soot", null, null, null, null], dark: "rgba(7,4,3,0.978)", air: "ash", shade: "16,9,7",
+  chimney: { props: { ...shaft, ...chimneyThings }, flats: shaftFlats, kinds: ["ladder", "stuck", "tapers", "spool", "brushes", "cage", "nest", "effigy", null, null, null, null, null, null, null, null], flat: ["pool", "crawl", "grating", "soot", "brush", "tally", "bones", "soot", null, null, null, null], dark: "rgba(7,4,3,0.978)", air: "ash", shade: "16,9,7",
     look: { seed: 29, rgb: [92, 72, 62], blood: 0.5, blades: 0, stones: 22, leaves: 0, cracks: 16, floor: flagFloor } },
 };
-// Somebody has bled in all of them.
-for (const l of Object.values(lands)) l.flats = { ...(l.flats ?? yardFlats), ...gore };
+// Somebody has bled in all of them, and the mourner is in all of them too.
+for (const l of Object.values(lands)) { l.flats = { ...l.flats, ...gore }; l.props = { ...l.props, ...mourners }; }

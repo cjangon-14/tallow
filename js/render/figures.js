@@ -32,11 +32,7 @@ const stub = (g, x, y, s, fire) => {
   blob(g, C.waxMid, [[-5, 1], [-3.4, -5], [-3, -7.4], [0, -9], [2.6, -7.4], [4.6, -10.6], [4.8, -5], [7, 0], [1, 2.6]]);
   for (const [a, b, l] of [[-6.6, 0, 9], [-3, 1, 5], [3.6, 1, 6], [8, 0, 10]]) waxRun(g, a, b, l, 2.2);
   curve(g, "#0d0706", 1.7, [1, -8], [0.4, -11.5], [2.2, -14]);
-  // Torn at the top, and leaning. Each tongue is a wide foot, a waist and a point.
-  const h = fire, k = s * 1.6;
-  const tongue = (col, x0, r, tx, ty) => { g.fillStyle = col; g.beginPath(); g.moveTo(x0, -11); g.bezierCurveTo(x0 - r * 1.5, -12, x0 - r, -17 - h * 0.25, tx, ty); g.bezierCurveTo(tx + r * 0.3, ty + h * 0.5, x0 + r * 1.6, -15, x0, -11); g.fill(); };
-  tongue("#a83a0c", 0, 4, -4 + k * 0.4, -16 - h * 0.75); tongue("#c2480f", 3, 4, 7 + k * 0.6, -16 - h * 0.95); tongue("#d2581a", 1.4, 5, 1 + k, -17 - h * 1.35);
-  tongue("#f08a24", 1.6, 3.4, 1.4 + k * 0.7, -16 - h * 0.85); tongue("#ffe9a8", 1.8, 1.9, 1.7 + k * 0.4, -15 - h * 0.4);
+  flame(g, 1.6, -11.4, 6 + fire * 1.35, s * 1.6);
   g.restore();
 };
 const hangs = (g, t, x, y, l, sw = 0, col = C.hair, w = 1) => { const S = Math.sin(t), K = Math.cos(t); curve(g, col, w, [x, y], [x + S * l * 0.5 - 1, y + K * l * 0.5], [x + S * l + K * sw, y + K * l - S * sw]); };

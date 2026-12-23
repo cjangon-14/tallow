@@ -1,6 +1,6 @@
 /** Everything that is only inside the chimney: who lives in it, what they have left there, the bricks and the wax. */
 import { TAU, C, canvas, blob, poly, oval, line, curve, limb, flesh, hand, pressedFace, teeth, flame, gaunt } from "./draw.js";
-import { skull, bone, props as yard, flats as yardFlats } from "./scenery.js";
+import { skull, bone, flats as yardFlats } from "./scenery.js";
 import { createRng } from "../engine/rng.js";
 
 const mix = (a, b, k) => a + (b - a) * k;
@@ -38,7 +38,7 @@ export function wick(g, { p, w, a }) {
   for (const d of [-1, 1]) { const e = [topX * 0.5 + d * mix(17, 13, back) + a * 17, -50 + s * d * 4 - back * 24 + a * 9]; flesh(g, [[topX * 0.45 + d * 5, -62], [topX * 0.45 + d * 15, -57 - back * 9], e], 3.4, 2.2, "#1b1310", d > 0 ? "#94806a" : "#5b4a38"); hand(g, d > 0 ? "#94806a" : "#5b4a38", ...e, 1.2 - back * 2.2 - a * 0.8, 11, 4, 0.9, 1.4); }
   for (const [x, l] of [[-5, 22], [4, 30], [7, 15]]) { limb(g, C.wax, [[topX + x * 0.6, topY + 5], [topX * 0.8 + x, topY + 5 + l]], 3.6, 2.2); oval(g, C.wax, topX * 0.8 + x, topY + 6 + l, 1.9, 2.8); }
   blob(g, C.waxMid, [[topX - 8, topY + 8], [topX - 8, topY - 2], [topX, topY - 5], [topX + 8, topY - 2], [topX + 8, topY + 8], [topX, topY + 11]]); for (const x of [-3, 3]) oval(g, C.hole, topX + x, topY + 3, 1.7, 2.3); oval(g, C.hole, topX + 0.4, topY + 8, 1.7, 1.3 + w * 1.6);
-  flame(g, topX, topY - 3, 25 + s * 2 + w * 13 + a * 8, s * 4 - a * 10); flame(g, topX - 7, topY, 10 + c * 2, -3); flame(g, topX + 7, topY, 11 - c * 2, 3);
+  flame(g, topX, topY - 3, 25 + s * 2 + w * 13 + a * 8, s * 4 - a * 10);
 }
 
 /** Forty coats. Hung up by the hair between each one. */
@@ -104,7 +104,6 @@ export function morning(g, { p, w, a, o = 0, m = 0 }) {
 /* What stands about -------------------------------------------------------- */
 const heap = (g, w) => { oval(g, "#0b0706", 0, 2, w, w * 0.2); };
 export const props = {
-  effigy0: yard.effigy0, effigy1: yard.effigy1, effigy2: yard.effigy2,
   // It goes up. The hands are helping.
   ladder(g) { heap(g, 26); for (const x of [-15, 15]) { limb(g, C.woodDark, [[x, 3], [x * 0.8, -112]], 7, 5.5); line(g, C.wood, 2.2, [x + 1.4, 1], [x * 0.8 + 1.4, -111]); } for (let i = 0; i < 8; i++) { const y = -9 - i * 13.4, x = 15 - i * 0.4; if (i === 4) { line(g, C.woodDark, 4.4, [-x, y], [-3, y + 7]); continue; } line(g, C.woodDark, 5, [-x, y], [x, y + 1]); line(g, C.woodLight, 1.4, [-x, y - 1], [x, y]); }
     for (const [x, y, q] of [[-7, -36, 1.4], [8, -89, 1.6], [6, -22, 1.5]]) hand(g, C.skinMid, x, y - 3, q, 10, 5, 0.7, 1.7, 0.3); for (const x of [-15, 14]) for (let i = 0; i < 3; i++) curve(g, C.linenDark, 2.2, [x - 5, -58 + i * 4], [x, -55 + i * 4], [x + 5, -59 + i * 4]); },
@@ -113,7 +112,6 @@ export const props = {
     blob(g, C.hole, [[-26, -22], [-28, -52], [-14, -68], [16, -68], [28, -52], [26, -22], [0, -15]]); blob(g, SOOT_MID, [[-15, -20], [-16, -42], [0, -52], [16, -42], [15, -20]]); g.save(); g.translate(1, -50); g.rotate(0.35); oval(g, C.skinDark, 0, 0, 9.5, 11.5); oval(g, C.skinMid, 1.6, -0.6, 7, 9.5); for (const x of [-2, 5]) { oval(g, C.hole, x, -2, 2.4, 2.8); } oval(g, C.hole, 1.6, 5, 2.6, 3.4); g.restore();
     flesh(g, [[-10, -40], [-24, -34], [-30, -14]], 5, 3.4, SOOT, C.skinMid); hand(g, C.skinMid, -30, -14, 1.7, 12, 5, 0.9, 1.7); flesh(g, [[11, -42], [23, -56], [21, -76]], 5, 3.4, SOOT, C.skinMid); hand(g, C.skinMid, 21, -76, -1.5, 12, 5, 1.1, 1.7); },
   // Her best ones. They are not for sale.
-  tapers(g) { heap(g, 46); [[-33, 58, 13], [-12, 84, 15], [13, 70, 14], [35, 48, 12]].forEach(([x, h, w], i) => { blob(g, C.waxDark, [[x - w, 2], [x - w * 0.8, -h * 0.5], [x - w * 0.5, -h], [x + w * 0.5, -h], [x + w * 0.8, -h * 0.5], [x + w, 2]]); blob(g, C.waxMid, [[x - w * 0.3, 0], [x - w * 0.2, -h * 0.5], [x, -h * 0.97], [x + w * 0.45, -h * 0.9], [x + w * 0.7, -h * 0.4], [x + w * 0.8, 0]]); pressedFace(g, x + 1, -h * 0.66, 1.1 + (i % 2) * 0.2, (i - 1.5) * 0.08, i % 2); if (i % 2) hand(g, C.wax, x, -h * 0.36, 1.6, 9, 5, 0.8, 1.5); line(g, "#17100c", 2, [x, -h], [x + 1, -h - 6]); if (i !== 2) flame(g, x + 1, -h - 6, 11 + i, i - 1); }); },
   // Wound off by the yard. It is all one length of hair.
   spool(g) { heap(g, 42); for (const x of [-34, 32]) { limb(g, C.woodDark, [[x - 7, 3], [x, -42]], 6, 6); limb(g, C.woodDark, [[x + 7, 3], [x, -42]], 6, 6); } oval(g, C.woodDark, -26, -42, 9, 30); oval(g, C.wood, -25, -42, 6, 25); g.fillStyle = "#17100d"; g.fillRect(-24, -64, 48, 44); for (let i = 0; i < 12; i++) curve(g, i % 3 ? (i % 2 ? "#2b1d16" : "#3d2a1d") : "#6b4d30", 2.6, [-22 + i * 4, -64], [-19 + i * 4, -42], [-22 + i * 4, -20]); oval(g, C.woodDark, 26, -42, 10, 31); oval(g, C.wood, 27, -42, 7, 26); for (let i = 0; i < 5; i++) line(g, C.woodDark, 1.4, [27, -42], [27 + Math.cos(i * 1.26) * 7, -42 + Math.sin(i * 1.26) * 25]); curve(g, "#2b1d16", 3, [8, -20], [16, -4], [38, 4], [54, -2]); curve(g, "#6b4d30", 1.2, [8, -20], [16, -5], [38, 3], [54, -3]); limb(g, C.ironDark, [[34, -42], [46, -42], [46, -56]], 4, 4); hand(g, C.skinMid, 46, -56, 0.4, 9, 5, 0.6, 1.7, 0.9); },
   // Six pairs of boots, and six brushes. Nobody has come back down for them.
@@ -126,7 +124,7 @@ export const flats = {
   soot(g) { blob(g, "rgba(6,4,4,.85)", [[-44, 3], [-26, -13], [0, -11], [22, -18], [44, -4], [30, 13], [4, 11], [-20, 18]]); for (const [x, y, q] of [[-14, -2, -0.5], [15, 1, -0.3]]) { oval(g, "#54483f", x, y, 5, 3.4, q); for (let i = 0; i < 5; i++) line(g, "#54483f", 1.6, [x, y], [x + Math.cos(q - 0.8 + i * 0.34) * 11, y + Math.sin(q - 0.8 + i * 0.34) * 8]); } },
   brush(g) { g.rotate(-0.3); line(g, C.woodDark, 4.6, [-42, 7], [14, 0]); line(g, C.wood, 1.7, [-42, 6], [14, -1]); for (let i = 0; i < 24; i++) { const q = (i / 24) * TAU; curve(g, i % 3 ? "#0d0908" : "#4a3526", 1.7, [22, -1], [22 + Math.cos(q) * 9, -1 + Math.sin(q) * 6], [22 + Math.cos(q + 0.1) * 17, -1 + Math.sin(q + 0.1) * 11]); } },
   tally(g) { for (let i = 0; i < 4; i++) { const x = -36 + i * 19; for (let k = 0; k < 4; k++) line(g, "rgba(214,196,158,.6)", 1.5, [x + k * 3.4, -9 + (k % 2)], [x + k * 3.4 - 1, 8]); line(g, "rgba(214,196,158,.6)", 1.5, [x - 3, 6], [x + 13, -7]); } bone(g, 24, 15, 0.3, 14); },
-  bones: yardFlats.bones, roots: yardFlats.roots,
+  bones: yardFlats.bones,
 };
 
 /** Flagstones that have had four hundred years of soot on them. */

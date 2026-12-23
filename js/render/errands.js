@@ -1,6 +1,6 @@
 /** What the jobs and the two stalls look like, and the road that everything goes back to. */
 import { TAU, C, INK, blob, poly, oval, line, curve, limb, flesh, hand, teeth, flame, candle } from "./draw.js";
-import { props as yard, flats as yardFlats, skull } from "./scenery.js";
+import { flats as yardFlats, skull } from "./scenery.js";
 import { before } from "./school.js";
 
 const RED = "#8f2a20", RED_DARK = "#4a1410", CREAM = "#d2c296", CREAM_DARK = "#8b7c5a", GILT = "#c9983f", TEAL = "#2d5753";
@@ -17,10 +17,12 @@ export const errands = {
   },
   // Patted down flat, and somebody has taken their hat off.
   filled(g) { blob(g, "#23160d", [[-34, 6], [-28, -7], [0, -14], [28, -8], [34, 6], [0, 14]]); blob(g, "#5d432a", [[-29, 3], [-22, -7], [2, -12], [24, -6], [29, 4], [0, 10]]); for (let i = 0; i < 10; i++) oval(g, i % 2 ? "#79593a" : "#38261a", Math.sin(i * 2.4) * 22, Math.cos(i * 1.7) * 6, 2.8, 1.8); line(g, C.woodDark, 5, [-2, -8], [0, -40]); line(g, C.wood, 2.6, [-1.4, -9], [0.6, -39]); line(g, C.woodDark, 5, [-10, -29], [11, -31]); line(g, C.wood, 2.6, [-9, -29.4], [10, -31]); },
-  // White once. There are buttons down the front of it.
+  // White once. It is split at the top, and somebody has nailed an arm to it. There are buttons down the front.
   post(g) {
-    shade(g, 18); limb(g, "#4e4a40", [[0, 3], [2, -62]], 16, 12); limb(g, "#cfc9b4", [[-1, 1], [1, -61]], 11, 8); limb(g, "#f0ebd8", [[2, 0], [3.6, -60]], 4, 3); blob(g, "#8d8775", [[-7, -58], [-5, -68], [3, -72], [10, -66], [10, -58]]); blob(g, "#d8d2be", [[-2, -60], [-1, -67], [4, -70], [8, -65], [8, -60]]);
-    for (let i = 0; i < 4; i++) { oval(g, "#26221b", 2.4, -48 + i * 11, 2); oval(g, "#7d7462", 2.8, -48.4 + i * 11, 0.9); } line(g, "#6d1712", 2.4, [-6, -54], [9, -56]); curve(g, "#8d8775", 1.2, [-4, -30], [0, -20], [-3, -8]);
+    shade(g, 18); poly(g, "#4e4a40", [[-9, 4], [-7.5, -56], [-6, -66], [-3, -59], [0, -71], [3, -61], [6, -67], [8.5, -55], [9, 4]]); poly(g, "#cfc9b4", [[-5, 2], [-4.4, -54], [-2.4, -57], [0, -66], [2, -58], [5, -62], [6.6, -54], [7, 2]]); poly(g, "#f0ebd8", [[3, 1], [3, -54], [5.6, -57], [5.8, 1]]);
+    poly(g, "#3d372e", [[-23, -45], [-20, -39], [24, -47], [19, -50], [25, -54], [-19, -47]]); poly(g, "#a39b84", [[-20, -43.6], [-18, -41], [20, -48], [21, -51.6], [-18, -45.6]]); for (const u of [-3, 4]) oval(g, C.iron, u, -46.6 - u * 0.16, 1.3);
+    hand(g, C.skinMid, -21, -43, 2.2, 11, 5, 0.9, 1.6);
+    for (let i = 0; i < 3; i++) { oval(g, "#26221b", 1.4, -31 + i * 11, 1.9); oval(g, "#7d7462", 1.8, -31.4 + i * 11, 0.8); } line(g, "#6d1712", 1.8, [-8, -38], [9, -36]); for (const [u, v, l] of [[-3, -34, 16], [5, -24, 20], [-5, -14, 12]]) line(g, "rgba(40,34,26,.7)", 0.9, [u, v], [u + 0.8, v + l]);
   },
   // The pipe under it goes a long way down.
   valve(g) {
@@ -49,12 +51,12 @@ export const errands = {
     for (const x of [-34, 34]) { limb(g, C.ironDark, [[x, -4], [x * 0.9, -68]], 6, 5); line(g, C.iron, 1.8, [x + 1, -5], [x * 0.9 + 1, -67]); } curve(g, C.ironDark, 6, [-31, -66], [0, -86], [31, -66]); curve(g, C.iron, 1.8, [-31, -67], [0, -87], [31, -67]);
     // Weights, and something else that was used for one.
     for (const [x, k] of [[-22, 1], [-10, 0.7]]) { blob(g, C.ironDark, [[x - 6 * k, -6], [x - 5 * k, -16 * k - 4], [x + 5 * k, -16 * k - 4], [x + 6 * k, -6]]); oval(g, C.iron, x, -17 * k - 5, 2.6 * k); } skull(g, 22, -14, 0.8, 0.3);
-    candle(g, 0, -86, 8, 3); poly(g, CREAM_DARK, [[-15, -76], [15, -76], [13, -64], [-13, -64]]); g.fillStyle = "#3a1a10"; g.font = "bold 7px Georgia, serif"; g.textAlign = "center"; g.fillText("WEIGHT", 0, -67.5);
+    candle(g, 0, -79, 8, 3); poly(g, CREAM_DARK, [[-15, -76], [15, -76], [13, -64], [-13, -64]]); g.fillStyle = "#3a1a10"; g.font = "bold 7px Georgia, serif"; g.textAlign = "center"; g.fillText("WEIGHT", 0, -67.5);
   },
   // It is pleased to have been picked.
   head(g) { oval(g, "#120b08", 0, 3, 15, 5); line(g, C.woodDark, 6, [0, 4], [0, -12]); line(g, C.wood, 2.4, [1, 3], [1, -12]); skull(g, 0, -24, 1.7); poly(g, RED, [[-14, -33], [0, -58], [14, -34]]); poly(g, CREAM, [[-9, -41], [-5, -48], [6, -48], [10, -41]]); oval(g, GILT, 0, -58, 3); teeth(g, -7, -15, 8, -15, 6, 3, 1); },
   // Carved out of one piece, and lighter than it looks.
-  club(g) { g.rotate(0.6); limb(g, C.woodDark, [[0, 14], [0, 2]], 4, 6); blob(g, INK, [[-7, 4], [-6, -14], [0, -19], [6, -14], [7, 4]]); blob(g, CREAM, [[-5, 3], [-4.6, -13], [0, -16], [4.6, -13], [5, 3]]); poly(g, RED, [[-5, -3], [5, -3], [4.8, -9], [-4.8, -9]]); },
+  club(g) { g.rotate(0.6); line(g, C.woodDark, 4, [0, 15], [0, 0]); line(g, C.wood, 1.6, [0.8, 14], [0.8, 0]); for (const [u, v, d] of [[-6, -4, -1], [-7, -11, -1], [6, -4, 1], [7, -11, 1]]) line(g, C.iron, 1.6, [u, v], [u + d * 4, v - 1.6]); poly(g, INK, [[-3, 4], [-8, -14], [-5, -19], [5, -18], [8, -13], [3, 4]]); poly(g, CREAM, [[-1.6, 2.6], [-6, -13], [-4, -16.6], [4, -15.8], [6, -12.4], [1.8, 2.6]]); poly(g, RED, [[-3, -2.6], [3.4, -2.6], [5, -8.6], [-4.6, -8.6]]); line(g, C.woodDark, 1, [-1, -16], [0.6, -11]); },
 };
 
 /** The one who was left behind. The coat was bought to last. */
@@ -87,20 +89,16 @@ export function lastOne(g, q) { g.scale(1.42, 1.42); g.rotate((q.a ?? 0) * 0.13 
 
 /* The road ----------------------------------------------------------------- */
 export const props = {
-  effigy0: yard.effigy0, effigy1: yard.effigy1, effigy2: yard.effigy2,
   // Forty of them, and she did every one.
   lamppost(g) { shade(g, 16); limb(g, C.ironDark, [[0, 4], [0, -98]], 9, 6); line(g, C.iron, 1.8, [1.6, 2], [1.6, -97]); blob(g, C.ironDark, [[-10, 4], [-7, -10], [7, -10], [10, 4]]); line(g, C.ironDark, 4, [-13, -84], [13, -84]); poly(g, C.ironDark, [[-9, -98], [9, -98], [13, -122], [-13, -122]]); poly(g, "#1a1a1d", [[-6.6, -100], [6.6, -100], [10, -120], [-10, -120]]); line(g, "#565a60", 1.2, [4, -102], [7, -118]); poly(g, C.ironDark, [[-15, -122], [0, -136], [15, -122]]); line(g, "#0a0808", 1.4, [0, -101], [0, -108]); },
   // Out, and the ladder is still up against it.
   ladder(g) { props.lamppost(g); for (const x of [14, 26]) { line(g, C.woodDark, 5, [x + 10, 4], [x - 9, -92]); line(g, C.wood, 2, [x + 11, 3], [x - 8, -91]); } for (let i = 0; i < 8; i++) line(g, C.wood, 2.6, [22 - i * 2.3, -6 - i * 11], [35 - i * 2.4, -6 - i * 11]); curve(g, "#5d6f7a", 5, [8, -58], [2, -44], [7, -30]); },
   // A lamp for everybody who had this job. None of them has a name on it.
   lanterns(g) { shade(g, 46); for (let i = 0; i < 9; i++) { const x = -40 + (i % 5) * 19 + (i > 4 ? 9 : 0), y = i > 4 ? 3 : -8, k = i > 4 ? 1.1 : 0.95; g.save(); g.translate(x, y); g.scale(k, k); g.rotate(((i * 7) % 5 - 2) * 0.08); curve(g, C.ironDark, 2, [-5, -18], [0, -29], [5, -18]); poly(g, C.ironDark, [[-7, 0], [7, 0], [6, -19], [0, -23], [-6, -19]]); poly(g, i === 6 ? "#7a4a1c" : "#17171a", [[-4.6, -3], [4.6, -3], [4, -16], [-4, -16]]); line(g, C.iron, 1, [-5.6, -18], [5.6, -18]); g.restore(); } },
-  milestone(g) { shade(g, 24); blob(g, "#2f332b", [[-19, 4], [-20, -34], [-12, -48], [12, -48], [20, -34], [19, 4]]); blob(g, "#6a6a5c", [[-12, 2], [-13, -34], [-6, -43], [10, -43], [16, -33], [15, 2]]); g.fillStyle = "#24241d"; g.font = "bold 9px Georgia, serif"; g.textAlign = "center"; g.fillText("WORKS", 1, -28); g.fillText("0", 1, -15); },
   // Set down neatly, at the side, in pairs.
-  boots(g) { shade(g, 42); for (let i = 0; i < 5; i++) for (const d of [0, 7]) { const x = -36 + i * 17 + d, y = (i % 2) * 4 - 2; blob(g, "#0f0a08", [[x - 4, y + 1], [x - 4, y - 14], [x + 3, y - 14], [x + 3.6, y - 5], [x + 9, y - 3], [x + 9, y + 2]]); blob(g, "#4a372a", [[x - 1, y], [x - 1, y - 12], [x + 2, y - 12], [x + 2.4, y - 4], [x + 6, y - 2.4]]); } },
   stile(g) { shade(g, 46); for (const x of [-40, 0, 40]) { limb(g, C.woodDark, [[x, 4], [x + 1, -52]], 9, 7); limb(g, C.wood, [[x + 1.6, 2], [x + 2.4, -51]], 3, 2.4); } for (const y of [-14, -30, -45]) { line(g, C.woodDark, 6, [-46, y], [46, y - 2]); line(g, C.wood, 2, [-45, y - 1], [45, y - 3]); } curve(g, "#6d4a30", 5, [16, -46], [12, -28], [18, -12]); },
 };
 export const flats = {
-  ruts(g) { for (const y of [-12, 12]) { curve(g, "rgba(8,7,9,.6)", 6, [-54, y], [-10, y - 4], [54, y + 1]); curve(g, "rgba(150,142,140,.18)", 1.6, [-54, y - 4], [-10, y - 8], [54, y - 3]); } },
   stubs(g) { for (let i = 0; i < 9; i++) { const x = Math.sin(i * 2.4) * 40, y = Math.cos(i * 1.9) * 16; oval(g, "#0f0a07", x, y + 2, 6, 3); blob(g, C.waxDark, [[x - 4, y + 2], [x - 3, y - 6], [x + 3, y - 6], [x + 4, y + 2]]); oval(g, C.wax, x, y - 5, 2.6, 1.3); line(g, "#0a0605", 1, [x, y - 5], [x + 0.6, y - 8]); } },
   bones: yardFlats.bones,
 };

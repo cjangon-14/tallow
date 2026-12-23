@@ -16,7 +16,8 @@ import * as L from "./late.js";
 import { arms, bits } from "./arms.js";
 import { lands, pool, vent } from "./places.js";
 import { keeper, keeperIds } from "./keepers.js";
-import { props, items, sites, acts, groundTile, murk, weather, tufts, gore } from "./scenery.js";
+import { sites } from "./standing.js";
+import { props, items, acts, groundTile, murk, weather, tufts, gore } from "./scenery.js";
 
 const WALK = 8, WIND = [0.35, 0.75, 1], HIT = [0.6, 1, 0.55], MELT = [0.18, 0.4, 0.62, 0.8, 0.92];
 const rest = { p: 0, w: 0, a: 0 };
@@ -150,12 +151,12 @@ export function buildSprites(scale) {
     }),
     land,
     before: a(130, 152, 12, Z.before, { rough: 0.8, wind: false }),
-    terrors: { listener: a(196, 150, 12, D.listener, { rough: 1.2, wind: false }), tall: a(120, 250, 10, D.tall, { rough: 1.3, wind: false }), thief: a(96, 92, 10, D.thief, { rough: 0.6, wind: false }), grip: one(120, 74, 26, D.grip) },
+    terrors: { listener: a(196, 160, 21, D.listener, { rough: 1.2, wind: false }), tall: a(120, 266, 10, D.tall, { rough: 1.3, wind: false }), thief: a(96, 92, 10, D.thief, { rough: 0.6, wind: false }), grip: one(120, 74, 26, D.grip) },
     fright: D.fright,
-    pals: { dog: a(80, 62, 8, Z.dog, { rough: 0.5, wind: false, extra: { dig: [Z.dog, beats(4, { dig: 1 })], bite: [Z.dog, [{ a: 1 }]] } }), child: a(66, 78, 8, Z.child, { rough: 0.5, wind: false }) },
-    items: map(items, 50, 68, 20),
-    sites: map(sites, 90, 100, 24),
-    errands: { ...map(Q.errands, 132, 146, 24), small: a(62, 74, 8, Q.small, { rough: 0.5, wind: false }), horse: a(112, 104, 12, Q.horse, { rough: 0.6, wind: false }) },
+    pals: { dog: a(96, 62, 8, Z.dog, { rough: 0.5, wind: false, extra: { dig: [Z.dog, beats(4, { dig: 1 })], bite: [Z.dog, [{ a: 1 }]] } }), child: a(66, 78, 8, Z.child, { rough: 0.5, wind: false }) },
+    items: map(items, 76, 68, 20),
+    sites: map(sites, 100, 124, 24),
+    errands: { ...map(Q.errands, 132, 146, 24), small: a(62, 74, 8, Q.small, { rough: 0.5, wind: false }), horse: a(130, 104, 12, Q.horse, { rough: 0.6, wind: false }) },
     // Four turns of a wheel are enough to look like rolling.
     acts: { ...map({ lamp: acts.lamp, lamplit: acts.lamplit }, 80, 122, 16), cart: [0, 1, 2, 3].map((i) => one(170, 112, 14, (g) => acts.cart(g, { p: (i / 4) * (Math.PI / 4) }))) },
     light: soft(256, [[0, "rgba(0,0,0,1)"], [0.42, "rgba(0,0,0,0.98)"], [0.66, "rgba(0,0,0,0.72)"], [0.84, "rgba(0,0,0,0.25)"], [1, "rgba(0,0,0,0)"]]),

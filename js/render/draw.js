@@ -98,14 +98,19 @@ export function teeth(g, x0, y0, x1, y1, n, len, w = 1.1) {
 let burning = [];
 export function flame(g, x, y, h, lean = 0) {
   const m = g.getTransform(); burning.push([m.a * x + m.c * (y - h * 0.45) + m.e, m.b * x + m.d * (y - h * 0.45) + m.f, h * Math.hypot(m.a, m.b)]);
-  blob(g, "#c4501c", [[x - h * 0.3, y], [x - h * 0.24 + lean * 0.4, y - h * 0.5], [x + lean, y - h * 1.1], [x + h * 0.26 + lean * 0.4, y - h * 0.48], [x + h * 0.3, y], [x, y + h * 0.14]]);
-  blob(g, C.flame, [[x - h * 0.22, y], [x + lean * 0.8, y - h * 0.86], [x + h * 0.22, y], [x, y + h * 0.1]]);
-  blob(g, C.hot, [[x - h * 0.12, y], [x + lean * 0.5, y - h * 0.5], [x + h * 0.12, y], [x, y + h * 0.06]]);
+  // Torn into tongues, each a wide foot, a waist and a point. Never one smooth shape: on a candle that looks like something else.
+  const tongue = (col, dx, r, tx, up) => { const a = x + dx * h, w = r * h, u = x + tx * h, v = y - up * h; g.fillStyle = col; g.beginPath(); g.moveTo(a, y + h * 0.05); g.bezierCurveTo(a - w * 1.5, y, a - w, y - up * h * 0.5, u, v); g.bezierCurveTo(u + w * 0.3, v + up * h * 0.4, a + w * 1.6, y - h * 0.2, a, y + h * 0.05); g.fill(); }, l = lean / h;
+  tongue("#a83a0c", -0.05, 0.2, -0.26 + l * 0.4, 0.62); tongue("#c2480f", 0.1, 0.2, 0.32 + l * 0.6, 0.8); tongue("#d2581a", 0.02, 0.25, l, 1.12);
+  tongue(C.flame, 0.02, 0.17, l * 0.7, 0.8); tongue(C.hot, 0.03, 0.1, l * 0.4, 0.45);
 }
+/** Burned down unevenly, wider at the foot, with the flame standing clear of it on a black wick. */
 export function candle(g, x, y, h, w = 3, lit = true, lean = 0) {
-  line(g, C.waxMid, w, [x, y], [x, y - h]); line(g, C.wax, w * 0.45, [x + w * 0.16, y - 1], [x + w * 0.16, y - h]);
-  line(g, C.waxMid, w * 0.4, [x - w * 0.5, y - h * 0.9], [x - w * 0.6, y - h * 0.4]); oval(g, C.wax, x, y - h, w * 0.52, w * 0.28);
-  if (lit) flame(g, x, y - h - 1, w * 2.6, lean); else line(g, "#1a0f0a", 0.9, [x, y - h], [x + 0.6, y - h - 2.4]);
+  const r = w * 0.5, top = y - h, side = Math.round(x) % 2 ? 1 : -1, wk = Math.max(1.6, w * 0.42);
+  poly(g, C.waxMid, [[x - r * 1.25, y], [x - r * 0.95, y - h * 0.5], [x - r, top + (side > 0 ? 0 : r * 0.7)], [x - r * 0.2, top + r * 0.5], [x + r, top + (side > 0 ? r * 0.7 : 0)], [x + r * 0.9, y - h * 0.45], [x + r * 1.25, y]]);
+  line(g, C.wax, w * 0.4, [x + w * 0.16, y - 1], [x + w * 0.16, top + r]);
+  line(g, C.waxMid, w * 0.4, [x - r * side * -1.05, top + r * 0.6], [x + r * side * 1.25, y - h * 0.4]); line(g, C.waxMid, w * 0.32, [x - r * side, top + r], [x - r * side * 1.15, y - h * 0.62]);
+  line(g, "#1a0f0a", Math.max(0.8, w * 0.16), [x, top + r * 0.6], [x + (lit ? 0 : 0.6), top - wk]);
+  if (lit) flame(g, x, top - wk, w * 2.5, lean);
 }
 
 const rand = createRng(77);
