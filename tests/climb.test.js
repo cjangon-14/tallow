@@ -7,7 +7,7 @@ import { HALF, DOOR, THICK, FLOORS, OPENS, wallAt, floorOf } from "../js/engine/
 import { places, placeIds, oldPlaces } from "../js/engine/places.js";
 import { enemies, keepers, lastOf } from "../js/engine/data.js";
 import { leafIds } from "../js/engine/leaves.js";
-import { endingIds, reach, way, wayUp } from "../js/goals.js";
+import { endingIds, summitIds, reach, way, wayUp } from "../js/goals.js";
 import { mergeSave } from "../js/store.js";
 import * as text from "../js/text.js";
 
@@ -80,7 +80,7 @@ test("the two dark places never lie on top of each other, wherever you stand", (
 
 test("both endings are written for everyone, kept, and paid for once", () => {
   for (const id of endingIds) { const e = text.endings[id]; assert.ok(e.title && e.tag && e.under && e.last && e.lines.length); assert.deepEqual(Object.keys(e.keeper).sort(), Object.keys(keepers).sort()); }
-  assert.deepEqual(text.summit.asks.map((a) => a[0]).sort(), [...endingIds].sort());
+  assert.deepEqual(text.summit.asks.map((a) => a[0]).sort(), [...summitIds].sort());
   assert.deepEqual(mergeSave({ endings: ["out", "lit", "out", "constructor", 4] }).endings, ["out", "lit"]); assert.deepEqual(mergeSave({ endings: "lit" }).endings, []);
   const s = mergeSave({}), r = start(); r.status = "won"; r.t = 500;
   assert.ok(reach(s, r).includes("ladder")); assert.ok(!s.dawns.includes("chimney")); assert.ok(!s.goals.includes("both"));

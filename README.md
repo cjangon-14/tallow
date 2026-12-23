@@ -19,23 +19,24 @@ A night lasts eight minutes, with the place's own boss in the middle and the sam
 - **16 weapons**, each with a five-part bar. Every part adds something new and changes how the weapon looks. Fill it while carrying the right charm and the weapon evolves, and then there is a second, golden bar to fill
 - **8 weapon pairs** that do something extra when carried together, and grow into something stronger once both have evolved, and a **mastery** for every weapon that grows with each enemy it kills
 - **25 relics** in four rarities, from common to legendary, found in chests out in the dark, and a map to find them by. Crowned enemies carry three, and you keep two
-- **25 kinds of enemy, crowned elites and 7 bosses**, each with a second phase. Sixteen of the enemies belong to a single place, and the order they come in changes each night
+- **25 kinds of enemy, crowned elites and 8 bosses**, each with a second phase. Sixteen of the enemies belong to a single place, and the order they come in changes each night
 - **5 places**, picked at random: the Churchyard, the Sunken Fen and its deep water, the Rendering House, where the floor burns, the Board School, where chalk rings keep things out, and the Martinmas Fair, where the roundabouts start by themselves
 - **Something you cannot hurt**, which walks after you until it gives up
-- **Two companions**, a dog and a child with a lantern, who help you and can be lost
+- **Two companions**, a dog and a child with a lantern, who help you, get better at it the more nights they come home from, and can be lost
 - **A way to finish it**: see the dawn in the first three and find their torn pages, and you can climb the works chimney, with hot wax rising behind you, to one of two endings
 - **A guided first night**, with hints that appear only when they are needed
 - **Graves, bells and shrines** to risk something at, and **cursed relics** you can refuse
-- **28 goals**, some of which unlock new relics, charms and a keeper
+- **38 goals**, some of which unlock new relics, charms and keepers
 - **Ten nights**, opened one at a time, each adding a rule to the ones before it
-- **A journey** for anyone who will not go in at dawn: the same eight minutes again, somewhere else, for as long as you can last
-- **26 torn pages** that tell what happened, found in the dark or carried by the great ones
+- **A journey** for anyone who will not go in at dawn: the same eight minutes again, somewhere else, for as long as you can last. See the dawn in all five places in one night and there is a third ending
+- **A job in every place** and **two stalls at the fair**, for anybody with a minute to spare
+- **32 torn pages** that tell what happened, found in the dark or carried by the great ones
 - **A daily night**, the same for everyone, with one scored try and a result to share
 - **Boss Night**, six bosses one after another, with a leaderboard for each week
 - **A parish register** to fill with everything you meet and find
 - **9 short-lived blessings**: double damage, speed, XP, range or attack speed, half the skill cooldown, a shield, life steal and a freeze
 - **Night events**: fog, a hungry minute, falling tallow, and a funeral you can rob
-- **6 keepers**, each with a skill of their own that turns into one of two things, 8 omens that bend the rules of a run, 5 vows that make it harder for more stubs, 3 nights of rising difficulty, and permanent upgrades bought between runs
+- **7 keepers**, each with a skill of their own that turns into one of two things, 8 omens that bend the rules of a run, 5 vows that make it harder for more stubs, and permanent upgrades bought between runs
 - Every enemy winds up before it attacks, and stopping it in time calls the blow off
 - Best runs, progress and settings are saved in the browser. **Settings → Move progress** gives you a code or a file to carry them to another device
 
@@ -68,7 +69,7 @@ The only files it borrows are two typefaces, both under the SIL Open Font Licens
 
 ```
 js/engine/   The rules. No DOM, no audio, no clock. Seeded, so a run can be replayed.
-js/render/   Figures, the six places, leather, skin, the heart and the lantern, all drawn in code
+js/render/   Figures, the seven places, leather, skin, the heart and the lantern, all drawn in code
 js/audio.js  Drones, heartbeat, whispers, knocks, bells and a choir
 js/ui.js     Menus and heads-up display (ordinary HTML, usable by keyboard)
 js/pad.js    Controllers: walking, the skill, and moving through the menus

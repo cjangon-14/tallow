@@ -58,6 +58,9 @@ export const lookOf = (level, evolved) => (evolved ? 3 : level >= MAX_LEVEL ? 2 
 export const canEvolve = (run, w) =>
   !w.evolved && w.level >= MAX_LEVEL && run.charms.some((c) => c.id === weapons[w.id].charm);
 
+/** The charm a weapon is still waiting for, once its own bar is full. */
+export const waitsFor = (run, w) => (!w.evolved && w.level >= MAX_LEVEL && !canEvolve(run, w) ? weapons[w.id].charm : null);
+
 /** Every upgrade that is legal right now, with a weight for random draws. */
 export function upgradePool(run) {
   const pool = [];
@@ -73,10 +76,12 @@ export function upgradePool(run) {
   for (const id of Object.keys(charms)) {
     if (charms[id].lock && !run.unlocked.includes(id)) continue;
     const c = run.charms.find((x) => x.id === id);
-    if (c ? c.level >= MAX_LEVEL : run.charms.length >= MAX_CHARMS + run.stats.slots) continue;
+    // The one a full weapon is waiting for fits even when the pockets are full, or that weapon could never evolve.
+    const missing = !c && !run.tame && run.weapons.some((w) => waitsFor(run, w) === id);
+    if (c ? c.level >= MAX_LEVEL : !missing && run.charms.length >= MAX_CHARMS + run.stats.slots) continue;
     // Lean slightly towards charms that would anoint a weapon you carry.
     const wanted = run.weapons.some((w) => weapons[w.id].charm === id);
-    pool.push({ kind: "charm", id, level: (c?.level ?? 0) + 1, weight: c ? 6 : wanted ? 11 : 3.5 });
+    pool.push({ kind: "charm", id, level: (c?.level ?? 0) + 1, missing, weight: c ? 6 : wanted ? 11 : 3.5 });
   }
   return pool;
 }
@@ -84,12 +89,16 @@ export function upgradePool(run) {
 export function drawOffers(run, n = 3) {
   const pool = upgradePool(run);
   const out = [];
-  while (out.length < n && pool.length) {
-    let r = run.rng.next() * pool.reduce((a, o) => a + o.weight, 0);
-    let i = 0;
-    while (i < pool.length - 1 && (r -= pool[i].weight) > 0) i++;
-    out.push(pool.splice(i, 1)[0]);
-  }
+  const draw = (from) => {
+    let r = run.rng.next() * from.reduce((a, o) => a + o.weight, 0), i = 0;
+    while (i < from.length - 1 && (r -= from[i].weight) > 0) i++;
+    out.push(...pool.splice(pool.indexOf(from[i]), 1));
+  };
+  // A weapon with a full bar always has one of the cards: its evolution, or else the charm it is waiting for.
+  const due = run.tame ? [] : pool.filter((o) => o.kind === "evolve"), owed = due.length ? due : pool.filter((o) => o.missing);
+  if (owed.length) draw(owed);
+  while (out.length < n && pool.length) draw(pool);
+  if (owed.length) run.rng.shuffle(out);
   const fill = ["broth", "oil", "stubs"].filter((id) => id !== "broth" || !sworn(run, "bread")).map((id) => ({ kind: "gift", id }));
   while (out.length < n && fill.length) out.push(fill.shift());
   return out;

@@ -2,6 +2,7 @@
 import { boons } from "../engine/boons.js";
 import { grate, turning } from "../engine/places.js";
 import { HALF, DOOR, wallAt } from "../engine/climb.js";
+import { jobSpots } from "../engine/jobs.js";
 import { createRng } from "../engine/rng.js";
 
 const S = 140, C = S / 2, R = 58, RANGE = 640, TAU = Math.PI * 2;
@@ -40,9 +41,9 @@ export function createMinimap(canvas, sprites, settings) {
   let wait = 0;
 
   function item(kind, p, h, time) {
-    const s = sprites.items[kind] ?? sprites.sites[kind], n = h / s.h;
+    const s = sprites.items[kind] ?? sprites.sites[kind] ?? sprites.errands[kind], n = h / s.h;
     g.globalAlpha = 0.55 + Math.sin(time * 4) * 0.2; g.fillStyle = "#ffd98a"; g.beginPath(); g.arc(p.x, p.y, h * 0.44, 0, TAU); g.fill();
-    g.globalAlpha = 1; g.drawImage(s.img, p.x - (s.w / 2) * n, p.y - h * 0.62, s.w * n, h);
+    g.globalAlpha = 1; g.drawImage(s.img ?? s.sets.walk[0], p.x - (s.w / 2) * n, p.y - h * 0.62, s.w * n, h);
   }
 
   /** Drawn about 20 times a second, which is plenty for something this small. */
@@ -88,6 +89,8 @@ export function createMinimap(canvas, sprites, settings) {
     }
     if (run.hap?.lamps) for (const l of run.hap.lamps) { const q = plot(l.x - p.x, l.y - p.y); if (!l.lit) { g.fillStyle = "#ffd98a"; g.globalAlpha = 0.6 + Math.sin(time * 5) * 0.25; g.beginPath(); g.arc(q.x, q.y, 9, 0, TAU); g.fill(); g.globalAlpha = 1; } const s = sprites.acts[l.lit ? "lamplit" : "lamp"], h = 24, n = h / s.h; g.drawImage(s.img, q.x - (s.w / 2) * n, q.y - h * 0.62, s.w * n, h); }
     if (run.hap?.id === "cart") { const q = plot(run.hap.x - p.x, run.hap.y - p.y), s = sprites.acts.cart[0], h = 17, n = h / s.h; g.drawImage(s.img, q.x - (s.w / 2) * n, q.y - h * 0.6, s.w * n, h); }
+    for (const s of jobSpots(run)) { const q = plot(s.x - p.x, s.y - p.y); item(s.kind, q, q.out ? 20 : 26, time); }
+    for (const s of run.stalls) if (s.state !== "shut") { const q = plot(s.x - p.x, s.y - p.y); item(s.kind, q, q.out ? 20 : 27, time); }
     for (const s of run.sites) if (!s.used) { const q = plot(s.x - p.x, s.y - p.y); item(s.kind, q, q.out ? 19 : 27, time); }
     for (const e of run.enemies) {
       if (e.dead || !(e.boss || e.elite)) continue;

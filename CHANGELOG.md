@@ -3,6 +3,21 @@
 To release a version: add a section here, then change the number in `js/version.js` and `package.json`. Players read this in the game, so run `npm run offline` afterwards.
 Fixes raise the last number (1.0.1), new content the middle one (1.1.0), and a big overhaul the first (2.0.0).
 
+## 3.6.0 (24 December 2026)
+
+- A third ending. Stay out until you have seen the dawn in all five places in one night, and the road takes you to whoever had the lamp before you
+- A job in every place: fill the open graves, follow the white posts, shut the valve, walk a child home, catch the wooden horses. Each takes about a minute and pays a relic. You lose nothing if you leave it
+- Two stalls are open at the Martinmas Fair: Knock Them Down and Guess Your Weight. They cost nothing, and a good score wins a relic
+- A seventh keeper, Tam Pocket, the juggler's boy. He catches what is thrown at him and throws it back. Win at both stalls in one night and he comes along
+- Companions learn. Come home with Button or Wren two, five and ten times, and each time they get better at what they do
+- The torn pages have been rewritten. The people of the parish now talk the way their families did in 1692, the people from outside do not, and all of the pages agree with each other
+- On a controller, the Redraw button shows which button to press: Y on Xbox, Triangle on PlayStation, X on Switch. Switch and wireless Xbox controllers are now called by the right names
+- A weapon can always evolve. Once its bar is full, one of your three choices is always the charm it needs, even if you already carry five, and then the evolution itself. The game also tells you which charm is missing
+- After the first dawn, enemies get stronger a little more slowly, and you always see all five places before any of them comes round again
+- Five new goals, and a coat for finding the third ending
+- Daily nights and weekly challenges that had already begun stay as they were. Jobs start with the daily night on 26 December and with next week's challenge
+- A night you had left unfinished cannot be carried on after this update. It pays what it had earned
+
 ## 3.5.0 (24 December 2026)
 
 - Seven more nights, so there are ten. Each one opens the next, pays more stubs, and adds a rule that stays: crowned enemies in twos, bosses that arrive angry, less warning before an attack, and worse

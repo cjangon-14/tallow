@@ -16,10 +16,12 @@ import { stepEnemies, snuffed } from "./ai.js";
 import { planNight, createDirector, stepDirector, wakeGuards, ease } from "./director.js";
 import { stayOut, stepJourney } from "./journey.js";
 import { stepSites } from "./sites.js";
+import { stepJob } from "./jobs.js";
+import { stepStalls } from "./stalls.js";
 import { stepLeaves, readLeaf, freshLeaves } from "./leaves.js";
 import { stepHappenings, now } from "./happenings.js";
 import { stepHunter, stepDouble, dread, FIRST } from "./hunter.js";
-import { stepPal, freshPal } from "./pals.js";
+import { stepPal, freshPal, sparing } from "./pals.js";
 import { freshRush, rushPlace, rushXp, rushDone } from "./bossnight.js";
 import { useSkill, stepDash, stepWard, stepPaths, choosePath, sheltered } from "./skills.js";
 import { stepPlace, placeIds, WADE } from "./places.js";
@@ -28,12 +30,12 @@ import { freshClimb } from "./climb.js";
 export { answer, stayOut, choosePath };
 export const STEP = 1 / 60;
 
-export function createRun({ seed = 1, keeper = "maud", night = 0, meta = {}, omen = null, unlocked = [], tonight = [], brings = [], vows = [], gentle = false, mastery = {}, pal = null, rush = false, tame = false, leaves = [], place = placeIds[(seed >>> 0) % placeIds.length] } = {}) {
+export function createRun({ seed = 1, keeper = "maud", night = 0, meta = {}, omen = null, unlocked = [], tonight = [], brings = [], vows = [], gentle = false, mastery = {}, pal = null, palRank = 0, rush = false, tame = false, leaves = [], place = placeIds[(seed >>> 0) % placeIds.length] } = {}) {
   const rng = createRng(seed), nightOf = rush ? freshRush(rng) : null;
   if (rush) place = rushPlace(nightOf);
   const run = {
-    seed, rng, keeper, place, rush: nightOf, pal: pal && freshPal(pal), hunter: null, huntT: FIRST + (seed % 40), double: null, ring: null, chalk: {}, climb: place === "chimney" ? freshClimb() : null, near: [], nearT: 0, beat: 0, wading: false, snag: 0, pull: null, skillT: 0, skillMax: 1, path: null, second: 0, glow: null, alight: 0, pit: null, sun: null, smoulderT: 0, tonight, vows: [...vows], boons: {}, guard: 0, hap: null, haps: [], hapAt: 125, lastHap: null, unlocked, gentle, sites: [], bargain: null, endless: false, dawnAt: 0, leg: 0, legAt: 0, rest: 0, road: [], dawned: [], dawnKills: 0, tame, hurtAt: 0,
-    deeds: { boxes: 0, curses: 0, grave: 0, bell: 0, shrine: 0, unhurt: 0 }, dash: null, ward: null, tally: {}, floods: [], stoke: -99, nightIndex: night, night: nights[night], meta, omen,
+    seed, rng, keeper, place, rush: nightOf, pal: pal && freshPal(pal, palRank), hunter: null, huntT: FIRST + (seed % 40), double: null, ring: null, chalk: {}, climb: place === "chimney" ? freshClimb() : null, near: [], nearT: 0, beat: 0, wading: false, snag: 0, pull: null, skillT: 0, skillMax: 1, path: null, second: 0, glow: null, alight: 0, pit: null, sun: null, smoulderT: 0, tonight, vows: [...vows], boons: {}, guard: 0, hap: null, haps: [], hapAt: 125, lastHap: null, unlocked, gentle, sites: [], bargain: null, endless: false, dawnAt: 0, leg: 0, legAt: 0, rest: 0, road: [], dawned: [], dawnKills: 0, last: false, job: null, jobAt: gentle ? 175 : 100, stalls: [], stalled: false, juggle: null, tame, hurtAt: 0,
+    deeds: { boxes: 0, curses: 0, grave: 0, bell: 0, shrine: 0, unhurt: 0, jobs: 0, shy: 0, scales: 0 }, dash: null, ward: null, tally: {}, floods: [], stoke: -99, nightIndex: night, night: nights[night], meta, omen,
     status: "play", t: 0, clock: 0, kills: 0, level: 1, xp: 0, need: xpNeed(1), nextId: 0,
     player: { x: 0, y: 0, px: 0, py: 0, r: 11, fx: 1, fy: 0, mx: 0, my: 0, hurtT: 0, hp: undefined, maxHp: undefined, moving: false },
     weapons: [], pairs: [], bound: [], mastery, charms: [], relics: [], chain: 0, opened: null, enemies: [], bosses: [], shots: [], hostile: [], zones: [], strikes: [], drops: [],
@@ -86,7 +88,9 @@ export function step(run, dt, input = { x: 0, y: 0 }) {
   stepJourney(run, dt);
   stepLeaves(run, dt);
   stepDrops(run, dt);
-  if (run.status === "play" && !run.rush) stepSites(run, dt);
+  if (run.status === "play" && !run.rush && !run.last) stepSites(run, dt);
+  if (run.status === "play") stepJob(run, dt);
+  if (run.status === "play") stepStalls(run, dt);
   run.deeds.unhurt = Math.max(run.deeds.unhurt, run.t - run.hurtAt);
 
   if (run.player.hp <= 0) return fall(run);
@@ -95,6 +99,8 @@ export function step(run, dt, input = { x: 0, y: 0 }) {
     run.events.push({ t: "won" });
     return;
   }
+  // It was only ever going to stop for somebody who had stayed out as long as it had.
+  if (run.last && run.bossKills.includes("before")) { run.status = "won"; run.events.push({ t: "won" }); return; }
   if (run.status === "play") levelCheck(run);
 }
 
@@ -136,7 +142,7 @@ function stepBoons(run, dt) {
 
 function stepLamp(run, dt) {
   const s = run.stats;
-  run.oil = Math.max(s.keep * s.oilMax, run.oil - s.oilDrain * (run.pal?.id === "child" && run.pal.state === "with" ? 0.82 : 1) * dt);
+  run.oil = Math.max(s.keep * s.oilMax, run.oil - s.oilDrain * sparing(run) * dt);
   run.gutter = Math.max(0, run.gutter - dt);
   run.hush = Math.max(0, run.hush - dt);
   run.frenzy = Math.max(0, run.frenzy - dt);
@@ -148,6 +154,7 @@ function stepLamp(run, dt) {
 export function hurtPlayer(run, amount, by) {
   const p = run.player;
   if (p.hurtT > 0 || amount <= 0 || run.status !== "play" || sheltered(run, by) || (run.sun && run.path === "golden")) return;
+  if (run.juggle) { p.hurtT = 0.25; run.juggle.n += 2; run.events.push({ t: "catch", x: p.x, y: p.y, n: run.juggle.n }); return; }
   if (blessed(run, "shield")) {
     p.hurtT = 0.5; run.guard--;
     run.events.push({ t: "blocked", x: p.x, y: p.y, left: run.guard });

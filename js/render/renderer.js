@@ -12,7 +12,9 @@ import { struck } from "./sprites.js";
 import { HALF, DOOR, THICK, TALL, wallAt, floorOf } from "../engine/climb.js";
 import { burnt } from "../engine/ai.js";
 import { dread } from "../engine/hunter.js";
-import { LANTERN, WAITS } from "../engine/pals.js";
+import { lantern, WAITS } from "../engine/pals.js";
+import { jobSpots, FILL, VALVE, WITH } from "../engine/jobs.js";
+import { needle, STAND, BAND, GOES, HEADS } from "../engine/stalls.js";
 import { trails } from "../engine/data.js";
 import { featuresIn, grate, inPool, ringLeft, turning } from "../engine/places.js";
 
@@ -31,10 +33,11 @@ const EYES = {
   saint: [[3, -76, 6, 0.8], [8, -76, 6, 0.8]], drowned: [[18, -65, 6, 0.8], [23, -64, 6, 0.8]], stilt: [[33, -98, 7, 1]], stoker: [[8, -69, 8, 1], [14, -68, 8, 1], [4, -34, 18, 0.5]], melted: [[4, -72, 13, 0.8]],
   sweep: [[8, -44, 6, 1], [15, -44, 6, 1]], taper: [[3, -92, 24, 0.7]], dipped: [[2, -62, 6, 0.8], [8, -62, 6, 0.8]], morning: [[-12, -203, 13, 0.8], [26, -203, 13, 0.8]],
   barker: [[3, -80, 6, 0.8]], galloper: [[35, -72, 7, 1]], juggler: [[0, -82, 6, 0.8], [7, -82, 6, 0.8]], showman: [[4, -146, 10, 1], [18, -146, 10, 1], [8, -202, 34, 0.4]],
+  before: [[45, -62, 26, 0.5]],
   usher: [[9, -86, 6, 0.8], [14, -86, 6, 0.8]], cloak: [[-3, -60, 6, 1], [4, -60, 6, 1]], headmaster: [[7, -170, 10, 1], [19, -170, 10, 1]],
 };
 const TOP = { kneeler: 74, chorister: 38, snuffer: 86, handmaid: 42, still: 82, weeper: 70, tub: 102, bearer: 98, wife: 98, saint: 100, drowned: 78, stilt: 112, stoker: 82, melted: 76, sweep: 60, taper: 106, dipped: 92, usher: 100, dunce: 114, cloak: 82, barker: 98, galloper: 92, juggler: 100 };
-const GAIT = { chorister: 18, snuffer: 9, handmaid: 15, weeper: 7, tub: 6, deacon: 9, render: 4, bearer: 9, wife: 6, blister: 15, saint: 4, drowned: 9, stilt: 8, stoker: 8, melted: 7, ferryman: 6, overseer: 8, sweep: 13, taper: 9, dipped: 6, morning: 4, usher: 8, dunce: 6, cloak: 6, headmaster: 6, barker: 8, galloper: 13, juggler: 9, showman: 6 }; // frames a second
+const GAIT = { chorister: 18, snuffer: 9, handmaid: 15, weeper: 7, tub: 6, deacon: 9, render: 4, bearer: 9, wife: 6, blister: 15, saint: 4, drowned: 9, stilt: 8, stoker: 8, melted: 7, ferryman: 6, overseer: 8, sweep: 13, taper: 9, dipped: 6, morning: 4, usher: 8, dunce: 6, cloak: 6, headmaster: 6, before: 6, barker: 8, galloper: 13, juggler: 9, showman: 6 }; // frames a second
 const at = (list, k) => list[clamp(Math.floor(k * list.length), 0, list.length - 1)];
 
 /** Which drawing something is, right now. */
@@ -173,9 +176,16 @@ export function createRenderer(canvas, sprites, settings, look = {}) {
       else if (e.id === "charge") shake = Math.max(shake, 5);
       else if (e.id === "rollcall") { fx.push({ k: "toll", x: e.x, y: e.y, r: 280, big: true, t: 0, life: 0.7 }); puff(e.x, e.y - 20, 12, "#efe6c8", 150, 2.2, 0.8, 50); }
       else if (e.id === "pit") { shake = Math.max(shake, 8); puff(e.x, e.y, 26, "#4a3826", 220, 3.8, 0.8, 70); }
+      else if (e.id === "catch") puff(e.x, e.y - 20, 12, "#ffd98a", 130, 2.4, 0.6, 30);
       else if (e.id === "daybreak") puff(e.x, e.y - 20, 18, "#ffd58a", 120, 2.4, 1.4, 50);
       else fx.push({ k: "slam", x: e.x, y: e.y, r: 125, t: 0, life: 0.5 });
     }
+    else if (e.t === "thrown") { fx.push({ k: "thrown", x: e.x, y: e.y, list: e.list, lit: e.lit, t: 0, life: 0.3 }); shake = Math.max(shake, 5); }
+    else if (e.t === "catch") puff(e.x, e.y - 12, 3, "#ffe3a0", 90, 2, 0.3, 20);
+    else if (e.t === "headhit") { puff(e.x, e.y - 22, 10, "#e8dcba", 170, 3, 0.5, 40); shake = Math.max(shake, 3); }
+    else if (e.t === "headmiss" || e.t === "headup") puff(e.x, e.y, 5, "#6b5a40", 60, 2.4, 0.4, 20);
+    else if (e.t === "weighed") puff(e.x, e.y - 60, e.good ? 14 : 4, e.good ? "#ffd98a" : "#5a4a3a", 120, 2.6, 0.6, 40);
+    else if (e.t === "jobstep") { corpseLights.push({ x: e.x, y: e.y, t: 1, r: 190 }); puff(e.x, e.y - 14, 12, "#ffd98a", 110, 2.4, 0.7, 50); }
     else if (e.t === "unhunted" || e.t === "undouble") puff(e.x, e.y, 16, "#2a2733", 70, 4, 1, 60);
     else if (e.t === "caught") { hurt = 1; shake = Math.max(shake, 14); puff(e.x, e.y, 26, "#2a2733", 150, 4.4, 1, 60); }
     else if (e.t === "ringed") fx.push({ k: "toll", x: e.x, y: e.y, r: e.r, t: 0, life: 0.5 });
@@ -360,6 +370,7 @@ export function createRenderer(canvas, sprites, settings, look = {}) {
     if (run.pit) grave(run.pit);
     if (run.stats.smoulder && dawn <= 0) for (const e of run.enemies) if (e.lit && !e.hidden && Math.random() < 0.012) puff(e.x, e.y - e.r, 2, "#f0913a", 26, 2.4, 0.7, 60);
     for (const s of run.sites) site(s, py);
+    underfoot(run);
     if (run.dash) puff(run.player.x, run.player.y + 6, 3, "#8a7350", 110, 3.4, 0.5, 20);
     for (const s of stains) { const w = 70 * s.s * zoom; g.drawImage(sprites.stain, toX(s.x) - w / 2, toY(s.y) - w / 2, w, w); }
     zones(run);
@@ -376,13 +387,14 @@ export function createRenderer(canvas, sprites, settings, look = {}) {
       visible.push({ y, x, e });
     }
     // Nothing stands in deep water, on a grate, or in front of somewhere worth going.
-    eachProp((kind, x, y, key) => (run.climb && !clear(run, x, y, 62)) || run.sites.some((q) => Math.abs(q.x - x) < 95 && y > q.y - 60 && y < q.y + 130) || features.some((f) => (f.kind === "pool" ? inPool({ ...f, r: f.r + 14 }, x, y - 6) : Math.hypot(f.x - x, f.y - y) < f.r + 34)) || visible.push({ y: kind === "tree" || kind === "willow" ? y : y - 90, py: y, x, prop: kind, key }));
+    eachProp((kind, x, y, key) => (run.climb && !clear(run, x, y, 62)) || [...run.sites, ...run.stalls, ...(run.job?.child ? [] : run.job?.spots ?? [])].some((q) => Math.abs(q.x - x) < 95 && y > q.y - 60 && y < q.y + 130) || features.some((f) => (f.kind === "pool" ? inPool({ ...f, r: f.r + 14 }, x, y - 6) : Math.hypot(f.x - x, f.y - y) < f.r + 34)) || visible.push({ y: kind === "tree" || kind === "willow" ? y : y - 90, py: y, x, prop: kind, key }));
     for (const c of dead) { c.t += dt; visible.push({ y: c.y - 14, x: c.x, c }); }
     dead = dead.filter((c) => c.t < c.burn + 2.5);
     const hap = run.hap;
     if (hap?.lamps) for (const l of hap.lamps) visible.push({ y: l.y, x: l.x, act: sprites.acts[l.lit ? "lamplit" : "lamp"] });
     if (hap?.id === "cart") visible.push({ y: hap.y + 12, x: hap.x, act: sprites.acts.cart[Math.floor(time * 11) % 4], face: Math.cos(hap.a) < 0 ? -1 : 1 });
     if (run.pal && run.pal.state !== "lost") visible.push({ y: mix(run.pal.py, run.pal.y, a), x: mix(run.pal.px, run.pal.x, a), pal: run.pal });
+    errands(run, a);
     if (run.hunter && dawn <= 0) visible.push({ y: mix(run.hunter.py, run.hunter.y, a), x: mix(run.hunter.px, run.hunter.x, a), hunter: run.hunter });
     if (run.double && dawn <= 0) visible.push({ y: run.double.y, x: run.double.x, double: run.double });
     visible.push({ y: py, x: px, hero: true }); alight = 0;
@@ -414,7 +426,7 @@ export function createRenderer(canvas, sprites, settings, look = {}) {
     if (playing) Object.keys(run.boons).forEach((id, i) => { const left = run.boons[id], r = (50 + i * 9) * zoom; g.globalAlpha = left < 3 ? 0.35 + 0.3 * Math.sin(time * 9) ** 2 : 0.75; g.drawImage(sprites.glow[id], toX(px) - r, toY(py) - r * 0.6, r * 2, r * 1.2); }); g.globalAlpha = 1;
     // Rime under everything that has been stopped.
     if (run.boons.freeze > 0) { g.globalAlpha = Math.min(0.85, run.boons.freeze); for (const v of visible) { const e = v.e; if (!e || e.boss) continue; const r = (e.r ?? 14) * 2.1 * zoom; g.drawImage(sprites.glow.freeze, toX(v.x) - r, toY(v.y) - r * 0.62, r * 2, r * 1.24); } g.globalAlpha = 1; }
-    for (const v of visible) if (v.act) sprite(v.act.img, v.act, v.x, v.y, v.face ?? 1); else if (v.pal) friend(v.pal, v.x, v.y); else if (v.hunter) stalk(v, px, py); else if (v.double) { const s = sprites.dressed(run.keeper, look.coat), q = v.double; g.globalAlpha = Math.min(1, q.age * 1.2, q.left * 1.5) * 0.9; sprite(s.sets.idle[0], s, q.x, q.y + 9, q.face); g.globalAlpha = 1; } else body(run, v, px, py);
+    for (const v of visible) if (v.act) sprite(v.img ?? v.act.img, v.act, v.x, v.y, v.face ?? 1, v.k ?? 1); else if (v.pal) friend(v.pal, v.x, v.y); else if (v.hunter) stalk(v, px, py); else if (v.double) { const s = sprites.dressed(run.keeper, look.coat), q = v.double; g.globalAlpha = Math.min(1, q.age * 1.2, q.left * 1.5) * 0.9; sprite(s.sets.idle[0], s, q.x, q.y + 9, q.face); g.globalAlpha = 1; } else body(run, v, px, py);
     if (playing && run.boons.shield > 0) guard(run, px, py);
     // A keeper lost in the press still shows through it.
     if (playing) { g.globalAlpha = 0.38; const s = sprites.dressed(run.keeper, look.coat), strip = run.player.moving ? s.sets.walk : s.sets.idle; sprite(strip[Math.floor(time * (run.player.moving ? 13 : 3.5)) % strip.length], s, px, py + 9, body.face ?? 1); g.globalAlpha = 1; }
@@ -424,6 +436,7 @@ export function createRenderer(canvas, sprites, settings, look = {}) {
     if (run.status !== "dead" && run.status !== "won" && !settings.map) pointers(run);
     if (run.hap?.id === "wind" && dawn <= 0) wind(run.hap, dt);
     if (run.climb && playing) upward(run, px, py);
+    if (playing) overErrands(run, px, py);
     signs(run, px, py, dt);
     overlays(run, dt);
   }
@@ -659,6 +672,49 @@ export function createRenderer(canvas, sprites, settings, look = {}) {
     g.beginPath(); g.moveTo(17 * zoom, 0); g.lineTo(-9 * zoom, -13 * zoom); g.lineTo(-3 * zoom, 0); g.lineTo(-9 * zoom, 13 * zoom); g.closePath(); g.stroke(); g.fill(); g.restore();
   }
 
+  /* Jobs and stalls --------------------------------------------------------- */
+  const ringOf = (x, y, r, k, col) => { g.save(); g.lineCap = "round"; g.globalAlpha = 0.7; g.strokeStyle = "rgba(20,8,3,.85)"; g.lineWidth = 6 * zoom; g.beginPath(); g.ellipse(toX(x), toY(y), r * zoom, r * 0.87 * zoom, 0, 0, TAU); g.stroke(); g.globalAlpha = 0.6 + Math.sin(time * 4) * 0.15; g.strokeStyle = "#a8874c"; g.lineWidth = 2 * zoom; g.stroke(); if (k > 0) { g.globalAlpha = 1; g.strokeStyle = col; g.lineWidth = 4 * zoom; g.beginPath(); g.ellipse(toX(x), toY(y), r * zoom, r * 0.87 * zoom, 0, -Math.PI / 2, -Math.PI / 2 + Math.min(1, k) * TAU); g.stroke(); } g.restore(); };
+  /** What lies flat, and the ring to stand in. */
+  function underfoot(run) {
+    const j = run.job, E = sprites.errands;
+    if (j?.id === "yard") for (const s of j.spots) { if (!s.done) ringOf(s.x, s.y, FILL, s.k, "#ffc46a"); const q = E[s.done ? "filled" : "open"]; sprite(q.img, q, s.x, s.y + 4); }
+    if (j?.id === "works") ringOf(j.spots[0].x, j.spots[0].y, VALVE, j.spots[0].k, "#ff8a4a");
+    // How close is close enough.
+    if (j?.child && j.state === "on") ringOf(j.child.x, j.child.y, WITH, 0, "");
+    if (dawn <= 0) for (const s of run.stalls) if (s.state === "open") ringOf(s.x, s.y, STAND, s.k, "#ffc46a"); else if (s.state === "on" && s.kind === "scales") ringOf(s.x, s.y, STAND, 0, "");
+  }
+  /** What stands up, in its place among everybody else. */
+  function errands(run, a) {
+    const j = run.job, E = sprites.errands, act = (id, x, y, more) => visible.push({ x, y, act: E[id], ...more });
+    if (j?.id === "works") act("valve", j.spots[0].x, j.spots[0].y);
+    if (j?.id === "fen") { const next = j.spots.find((s) => !s.done); for (const s of j.spots) if (s.done || s === next) act("post", s.x, s.y); }
+    if (j?.child) { const c = j.child, w = E.small.sets.walk; if (j.state === "on") act("door", j.spots[0].x, j.spots[0].y); visible.push({ x: mix(c.px, c.x, a), y: mix(c.py, c.y, a), act: E.small, img: w[c.moving ? Math.floor(time * 10) % w.length : 0], face: c.face }); }
+    if (j?.id === "fair") for (const s of j.spots) if (!s.done) { const w = E.horse.sets.walk; visible.push({ x: mix(s.px, s.x, a), y: mix(s.py, s.y, a), act: E.horse, img: w[Math.floor(time * 11 + Math.abs(s.hx)) % w.length], face: s.face }); }
+    for (const s of run.stalls) { act(s.kind, s.x, s.y - (s.kind === "scales" ? 6 : 34)); if (s.head) { const h = s.head, up = Math.min(1, (h.max - h.t) / 0.15, h.t / 0.2); act("head", h.x, h.y, { k: 0.3 + 0.7 * up }); } }
+  }
+  /** Drawn over the dark, because it has to be read at a glance. */
+  function overErrands(run, px, py) {
+    const j = run.job;
+    if (j?.state === "on" || (j && !settings.map)) for (const s of jobSpots(run)) edge(s.x, s.y, "#ffcf7a");
+    if (!settings.map) for (const s of run.stalls) if (s.state === "open") edge(s.x, s.y, "#e0a04a");
+    for (const s of run.stalls) if (s.state === "on") {
+      const X = toX(s.x), Y = Math.max(66 + 25 * zoom, toY(s.y - (s.kind === "shy" ? 150 : 126))), w = 74 * zoom, h = 13 * zoom;
+      g.save(); g.textAlign = "center"; g.textBaseline = "middle"; g.lineJoin = "round";
+      if (s.kind === "scales") {
+        g.fillStyle = "#120805"; g.fillRect(X - w - 4 * zoom, Y - h / 2 - 4 * zoom, w * 2 + 8 * zoom, h + 8 * zoom); g.fillStyle = "#5d3a26"; g.fillRect(X - w, Y - h / 2, w * 2, h);
+        g.fillStyle = "#f3c14f"; g.fillRect(X - w + (s.gold - BAND / 2) * w * 2, Y - h / 2, BAND * w * 2, h);
+        const n = X - w + needle(s) * w * 2; g.fillStyle = "#fff6e0"; g.strokeStyle = "#120805"; g.lineWidth = 2 * zoom; g.beginPath(); g.moveTo(n, Y + h * 0.7); g.lineTo(n - 6 * zoom, Y - h * 1.1); g.lineTo(n + 6 * zoom, Y - h * 1.1); g.closePath(); g.stroke(); g.fill();
+      }
+      const say = s.kind === "shy" ? `${s.won} down, ${HEADS - s.n} to come` : s.on ? `${s.won} right. Go ${Math.min(GOES, s.n + 1)} of ${GOES}` : `${s.won} right. Step back on`;
+      g.font = `${Math.max(14, 17 * zoom)}px Fell, Georgia, serif`; g.strokeStyle = "rgba(10,5,3,.9)"; g.lineWidth = 4; g.fillStyle = "#ffe6b0"; const ty = Y - 25 * zoom; g.strokeText(say, X, ty); g.fillText(say, X, ty); g.restore();
+    }
+    if (run.juggle) {
+      // Everything he has caught so far, going round.
+      const q = run.juggle, n = Math.min(14, q.n), s = sprites.errands.club; g.save(); g.globalAlpha = 0.35 + 0.35 * clamp(q.t, 0, 1); g.strokeStyle = "#ffd98a"; g.lineWidth = 2 * zoom; g.beginPath(); g.ellipse(toX(px), toY(py), 115 * zoom, 100 * zoom, 0, 0, TAU); g.stroke(); g.globalAlpha = 1;
+      for (let i = 0; i < n; i++) { const u = time * 4 + (i / n) * TAU, up = Math.abs(Math.sin(u * 1.5)) * 26; g.save(); g.translate(toX(px + Math.cos(u) * 46), toY(py - 18 + Math.sin(u) * 20 - up)); g.rotate(time * 13 + i); g.drawImage(s.img, (-s.w / 2) * zoom * 0.8, (-(s.h - s.foot - 2)) * zoom * 0.8, s.w * zoom * 0.8, s.h * zoom * 0.8); g.restore(); } g.restore();
+    }
+  }
+
   /** It is drawn faintly from a long way off, and it never quite has an edge. */
   function stalk(v, px, py) {
     const s = sprites.before, h = v.hunter, near = Math.hypot(v.x - px, v.y - py); if (Math.random() < 0.35) puff(v.x + (Math.random() - 0.5) * 24, v.y, 1, "#1c1a24", 24, 4, 0.9, 40);
@@ -757,6 +813,9 @@ export function createRenderer(canvas, sprites, settings, look = {}) {
         for (let i = 0; i < (q.big ? 3 : 2) + (q.bell > 1 ? 1 : 0); i++) { const r = q.r * Math.pow(k, 0.5) * (1 - i * 0.14); g.lineWidth = (4 - i) * zoom * (1 - k * 0.6); g.beginPath(); g.ellipse(toX(q.x), toY(q.y), r * zoom, r * zoom * 0.94, 0, 0, TAU); g.stroke(); }
         if (q.bell !== undefined) { const s = sprites.arm("bell", q.bell); g.save(); g.globalAlpha = 1 - k * k; g.translate(toX(px), toY(py - 66)); g.rotate(Math.sin(k * 16) * 0.5 * (1 - k)); const n = (0.5 + (q.big ? 0.18 : 0)) * zoom; g.drawImage(s.img, -50 * n, -50 * n, 100 * n, 100 * n); g.restore(); }
         g.globalAlpha = 1;
+      } else if (q.k === "thrown") {
+        const s = sprites.errands.club, n = zoom * 0.8; g.globalAlpha = 1;
+        for (const [x, y] of q.list) { const u = Math.min(1, k * 1.3); g.save(); g.translate(toX(mix(q.x, x, u)), toY(mix(q.y - 18, y - 12, u) - Math.sin(u * Math.PI) * 34)); g.rotate(q.t * 30 + x); if (q.lit) g.drawImage(sprites.spark, -20 * zoom, -20 * zoom, 40 * zoom, 40 * zoom); g.drawImage(s.img, (-s.w / 2) * n, (-(s.h - s.foot - 2)) * n, s.w * n, s.h * n); g.restore(); }
       } else if (q.k === "bolt") {
         // Down out of the dark, and then along the ground from one to the next.
         const shape = (list, wob) => { g.beginPath(); list.forEach(([x, y], i) => { if (!i) return g.moveTo(toX(x), toY(y)); const [u, v] = list[i - 1], n = Math.max(3, Math.ceil(Math.hypot(x - u, y - v) / 22)); for (let j = 1; j <= n; j++) { const o = j < n ? Math.sin((j + i * 5) * 12.9 + q.seed * 7) * wob : 0; g.lineTo(toX(mix(u, x, j / n) + o), toY(mix(v, y, j / n) + (j < n ? Math.cos((j + i) * 7.7 + q.seed) * wob * 0.5 : 0))); } }); g.stroke(); };
@@ -852,10 +911,14 @@ export function createRenderer(canvas, sprites, settings, look = {}) {
     for (const b of run.hostile) if (n++ < 90) hole(b.x, b.y, 34, 0.75);
     for (const q of fx) if (q.k === "breath") hole(q.x + Math.cos(q.a) * q.len * 0.55, q.y + Math.sin(q.a) * q.len * 0.55 - 14, 62, 1 - q.t / q.life);
     for (const q of fx) if (q.k === "burst") hole(q.x, q.y, q.r * 1.9, 1 - q.t / q.life);
+    for (const s of jobSpots(run)) hole(s.x, s.y - 16, 84 + Math.sin(time * 3 + s.x) * 5, 0.8);
+    if (run.job?.child) hole(run.job.child.x, run.job.child.y - 18, 60, 0.6);
+    for (const s of run.stalls) { hole(s.x, s.y - 40, s.state === "on" ? 300 : s.state === "open" ? 135 : 70, s.state === "on" ? 0.9 : 0.8); if (s.head) hole(s.head.x, s.head.y - 22, 70, 0.9); }
     for (const s of run.sites) if (!s.used) hole(s.x, s.y - 16, 78 + Math.sin(time * 3 + s.x) * 5, 0.8);
     for (const it of run.drops) if (it.kind !== "tallow") hole(it.x, it.y - 6, 40 + Math.sin(time * 4 + it.x) * 5, 0.85);
     for (const e of run.enemies) if (e.elite) hole(e.x, e.y - e.r * 2.4, 74, 0.65);
     for (const b of run.bosses) {
+      if (b.type === "before" && !b.hidden) hole(b.x + b.face * 44, b.y - 66, 120, 0.6);
       if (b.type === "render") hole(b.x, b.y - 60, 190, 0.6);
       if (b.type === "morning") hole(b.x, b.y - 130, 290, 0.95);
       if (b.type === "overseer") hole(b.x + b.face * 14, b.y - 50, b.state === "hit" || b.state === "stoke" ? 200 : 130, 0.75);
@@ -870,7 +933,7 @@ export function createRenderer(canvas, sprites, settings, look = {}) {
       for (let k = 1; k <= run.climb.open; k++) hole(0, wallAt(k), 165, 0.8);
       for (const e of run.enemies) if (e.type === "taper") hole(e.x, e.y - 70 * (1 - 0.42 * burnt(e)), 66, 0.7);
     }
-    if (run.pal?.id === "child" && run.pal.state !== "lost") hole(mix(run.pal.px, run.pal.x, a), mix(run.pal.py, run.pal.y, a) - 20, (run.pal.state === "down" ? 60 : LANTERN * 1.2) * f, 0.95); else if (run.pal && run.pal.state !== "lost") hole(run.pal.x, run.pal.y - 10, 46, 0.6);
+    if (run.pal?.id === "child" && run.pal.state !== "lost") hole(mix(run.pal.px, run.pal.x, a), mix(run.pal.py, run.pal.y, a) - 20, (run.pal.state === "down" ? 60 : lantern(run.pal) * 1.2) * f, 0.95); else if (run.pal && run.pal.state !== "lost") hole(run.pal.x, run.pal.y - 10, 46, 0.6);
     if (run.ring) hole(run.ring.x, run.ring.y, run.ring.r * 1.35, 0.6);
     if (run.double) hole(run.double.x, run.double.y - 20, 70, 0.5 * Math.min(1, run.double.age));
     if (run.glow) hole(run.glow.x, run.glow.y, run.glow.r * 1.35, Math.min(1, run.glow.t));

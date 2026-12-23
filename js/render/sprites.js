@@ -10,6 +10,7 @@ import * as F from "./figures.js";
 import * as U from "./climbers.js";
 import * as Z from "./school.js";
 import * as J from "./fair.js";
+import * as Q from "./errands.js";
 import { arms, bits } from "./arms.js";
 import { lands, pool, vent } from "./places.js";
 import { keeper, keeperIds } from "./keepers.js";
@@ -116,6 +117,7 @@ export function buildSprites(scale) {
       barker: a(140, 122, 8, J.barker), galloper: a(136, 116, 12, J.galloper, { wind: false }), juggler: a(120, 128, 8, J.juggler),
       showman: a(330, 262, 16, J.showman, { rough: 2, extra: { call: [J.showman, [0.4, 0.8, 1].map((m, i) => ({ m, p: i }))], throw: [J.showman, [{ w: 1 }, { w: 0.4, a: 0.4 }, { a: 1 }, { a: 0.5 }]], waltz: [J.showman, beats(8, { s: 1, m: 1 })] } }),
     }),
+    road: () => ({ before: a(196, 226, 16, Q.lastOne, { rough: 1.6 }) }),
     chimney: () => ({
       sweep: a(92, 92, 10, U.sweep, { rough: 0.9 }), taper: a(104, 128, 8, U.wick, { rough: 0.8 }), dipped: a(136, 124, 10, U.dipped),
       morning: a(330, 350, 18, U.morning, { rough: 2, walk: 6, extra: { reach: [U.morning, beats(4, { m: 1 })], sing: [U.morning, [0.4, 0.8, 1].map((m, i) => ({ m, p: i }))], noon: [U.morning, [0, 0.3, 0.6, 0.85, 1].map((o, i) => ({ o, p: i * 0.6 }))] } }),
@@ -144,6 +146,7 @@ export function buildSprites(scale) {
     pals: { dog: a(80, 62, 8, Z.dog, { rough: 0.5, wind: false, extra: { dig: [Z.dog, beats(4, { dig: 1 })], bite: [Z.dog, [{ a: 1 }]] } }), child: a(66, 78, 8, Z.child, { rough: 0.5, wind: false }) },
     items: map(items, 50, 68, 20),
     sites: map(sites, 90, 100, 24),
+    errands: { ...map(Q.errands, 132, 146, 24), small: a(62, 74, 8, Q.small, { rough: 0.5, wind: false }), horse: a(112, 104, 12, Q.horse, { rough: 0.6, wind: false }) },
     // Four turns of a wheel are enough to look like rolling.
     acts: { ...map({ lamp: acts.lamp, lamplit: acts.lamplit }, 80, 122, 16), cart: [0, 1, 2, 3].map((i) => one(170, 112, 14, (g) => acts.cart(g, { p: (i / 4) * (Math.PI / 4) }))) },
     light: soft(256, [[0, "rgba(0,0,0,1)"], [0.42, "rgba(0,0,0,0.98)"], [0.66, "rgba(0,0,0,0.72)"], [0.84, "rgba(0,0,0,0.25)"], [1, "rgba(0,0,0,0)"]]),

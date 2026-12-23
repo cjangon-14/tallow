@@ -1,10 +1,12 @@
 /** Menus and heads-up display. Plain DOM; the game itself never waits on it. */
-import { weaponStats, lookOf } from "./engine/upgrades.js";
+import { weaponStats, lookOf, waitsFor } from "./engine/upgrades.js";
 import { weapons, evolutions, charms, keepers, omens, nights, chandlery, shelves, wares, panes, coats, trails, tell, NO_REACH, spentOn, upgradeCost, NIGHT_LENGTH, MAX_LEVEL, second, secondText, PATH_LEVEL, lastOf } from "./engine/data.js";
 import { boons } from "./engine/boons.js";
 import { pairs, pairOf, partnerOf } from "./engine/pairs.js";
 import { RANKS as SKILL, rankOf, bonusOf } from "./engine/mastery.js";
-import { pals, palIds } from "./engine/pals.js";
+import { pals, palIds, palRank, learns, HOMES } from "./engine/pals.js";
+import { jobs } from "./engine/jobs.js";
+import { everywhere } from "./engine/journey.js";
 import { homeOf, RUSH_BOSSES } from "./engine/bossnight.js";
 import { relics, rarities, RANKS, passingBy } from "./engine/relics.js";
 import { places, placeIds } from "./engine/places.js";
@@ -13,7 +15,7 @@ import { dayNumber, weekStart, dateOf, dailyNight, playedDaily, hoursLeft, weekK
 import { BOARD } from "./board.js";
 import { crestOf, withTag, LONGEST } from "./names.js";
 import { pages, TOTAL, REWARD, foundIn, foundAll } from "./register.js";
-import { goals, goalIds, goalFor, giftName, nearly, way, wayUp } from "./goals.js";
+import { goals, goalIds, goalFor, giftName, nearly, way, wayUp, summitIds } from "./goals.js";
 import { happenings } from "./engine/happenings.js";
 import { siteKinds } from "./engine/sites.js";
 import { stubsEarned } from "./engine/world.js";
@@ -78,7 +80,7 @@ export function describe(offer, run) {
   if (offer.kind === "relic") { const r = relics[offer.id], have = run?.relics.find((x) => x.id === offer.id)?.n ?? 0; return { icon: offer.id, name: r.name + (offer.n > 1 ? `, two of them` : ""), step: `${rarities[r.rarity].name} relic${run?.keep ? (have ? `. You have ${have}` : "") : have > offer.n ? `. You now have ${have}` : ""}`, body: tell(r.text, offer.n), more: helps(offer.id, run), rarity: r.rarity }; }
   if (offer.kind === "charm") {
     const c = charms[offer.id], w = Object.values(weapons).find((x) => x.charm === offer.id);
-    return { icon: offer.id, name: c.name, bar: bar(offer.level - 1, { next: true }), step: offer.level > 1 ? "Stronger" : "New charm", body: tell(c.text, offer.level, offer.level - 1), more: helps(offer.id, run), pair: w ? both(`Evolves ${w.name}${run?.weapons.some((x) => weapons[x.id] === w) ? " (you have it)" : ""} into ${evolutions[w.evo].name} once its bar is full`, `Evolves ${w.name}${run?.weapons.some((x) => weapons[x.id] === w) ? ", which you have" : ""}`) : "" };
+    return { icon: offer.id, name: c.name, bar: bar(offer.level - 1, { next: true }), step: offer.level > 1 ? "Stronger" : "New charm", body: tell(c.text, offer.level, offer.level - 1), more: helps(offer.id, run), pair: run?.weapons.some((x) => waitsFor(run, x) === offer.id) ? `Your ${w.name} is full and waiting for this. Take it and ${evolutions[w.evo].name} can be offered` : w ? both(`Evolves ${w.name}${run?.weapons.some((x) => weapons[x.id] === w) ? " (you have it)" : ""} into ${evolutions[w.evo].name} once its bar is full`, `Evolves ${w.name}${run?.weapons.some((x) => weapons[x.id] === w) ? ", which you have" : ""}`) : "" };
   }
   return { broth: { icon: "broth", name: "Bone Broth", step: "Gift", body: "Restores 40 health" }, oil: { icon: "oil", name: "Lamp Oil", step: "Gift", body: "Fills the lamp" }, stubs: { icon: "stubs", name: "Candle Stubs", step: "Gift", body: "5 stubs for the Chandlery" } }[offer.id];
 }
@@ -159,10 +161,10 @@ export function createUi({ store, sprites, act }) {
         const d = weapons[w.id], e = evolutions[w.evolved], next = stepOf(w, w.level + 1), taken = d.up.slice(1, Math.min(w.level, MAX_LEVEL)).map((x) => x[0]).concat(second.slice(0, Math.max(0, w.level - MAX_LEVEL)).map((x) => x.name));
         return {
           icon: w.id, art: art(w.id, w.level, w.evolved), bar: barOf(w), cls: e ? "done" : "", name: (e ?? d).name, kind: e ? "Evolved weapon" : "Weapon", line: (e ?? d).blurb,
-          more: [taken.length ? `Has ${listed(taken)}` : "", next?.[0] && (e || w.level < MAX_LEVEL) ? `<strong>Next, ${next[0]}.</strong> ${next[1]}` : "", `${Math.round(w.dealt).toLocaleString("en")} damage done tonight${w.rank ? `. ${SKILL[w.rank - 1].name}: hits ${Math.round(bonusOf(w.rank) * 100)}% harder` : ""}`, ((id) => run.bound.includes(id) ? `<strong>${pairs[id].full.name}.</strong> ${pairs[id].full.text}` : run.pairs.includes(id) ? `<strong>${pairs[id].name}.</strong> ${pairs[id].text}. Evolve both and it grows into ${pairs[id].full.name}` : `Goes with ${weapons[partnerOf(w.id)].name}`)(pairOf(w.id)), e ? "" : `Fill the bar and carry ${charms[d.charm].name}${run.charms.some((c) => c.id === d.charm) ? " (you have it)" : ""} to evolve it into ${evolutions[d.evo].name}`],
+          more: [taken.length ? `Has ${listed(taken)}` : "", next?.[0] && (e || w.level < MAX_LEVEL) ? `<strong>Next, ${next[0]}.</strong> ${next[1]}` : "", `${Math.round(w.dealt).toLocaleString("en")} damage done tonight${w.rank ? `. ${SKILL[w.rank - 1].name}: hits ${Math.round(bonusOf(w.rank) * 100)}% harder` : ""}`, ((id) => run.bound.includes(id) ? `<strong>${pairs[id].full.name}.</strong> ${pairs[id].full.text}` : run.pairs.includes(id) ? `<strong>${pairs[id].name}.</strong> ${pairs[id].text}. Evolve both and it grows into ${pairs[id].full.name}` : `Goes with ${weapons[partnerOf(w.id)].name}`)(pairOf(w.id)), e ? "" : waitsFor(run, w) ? `<strong>The bar is full. It still needs ${charms[d.charm].name}</strong> to evolve into ${evolutions[d.evo].name}. Look for it when you level up` : w.level >= MAX_LEVEL ? `<strong>Ready to evolve</strong> into ${evolutions[d.evo].name}. Look for it when you level up, or open a reliquary` : `Fill the bar and carry ${charms[d.charm].name}${run.charms.some((c) => c.id === d.charm) ? " (you have it)" : ""} to evolve it into ${evolutions[d.evo].name}`],
         };
       }),
-      ...(run.pal && run.pal.state !== "lost" ? [{ icon: "", art: `<canvas class="icon art" data-fig="pals:${run.pal.id}"></canvas>`, name: pals[run.pal.id].name, kind: "Your companion", line: `${pals[run.pal.id].text}.`, more: ["If your companion goes down, stand close by for a moment to help"] }] : []),
+      ...(run.pal && run.pal.state !== "lost" ? [{ icon: "", art: `<canvas class="icon art" data-fig="pals:${run.pal.id}"></canvas>`, name: pals[run.pal.id].name, kind: "Your companion", line: `${pals[run.pal.id].text}.`, more: [...learns[run.pal.id].slice(0, run.pal.rank ?? 0), "If your companion goes down, stand close by for a moment to help"] }] : []),
       { icon: k.skill.id, cls: "skill", name: k.skill.name, kind: `Your skill, ready every ${Math.round(k.skill.cd * Math.max(0.4, 1 - run.stats.quick))} seconds`, line: `${k.skill.text}.`, more: turned ? [`<strong>${turned.name}.</strong> ${turned.text}`] : [] },
       ...run.charms.map((c) => { const w = Object.values(weapons).find((x) => x.charm === c.id); return { icon: c.id, bar: bar(c.level), name: charms[c.id].name, kind: "Charm", line: `${comesTo(charms[c.id].text, c.level)}.`, more: [helps(c.id, run), w ? `Evolves ${w.name} into ${evolutions[w.evo].name} once its bar is full` : ""] }; }),
       ...run.vows.map((id) => ({ icon: vows[id].icon, name: vows[id].name, kind: "A vow you swore", line: `${vows[id].text}.`, more: [] })),
@@ -183,12 +185,16 @@ export function createUi({ store, sprites, act }) {
 
   const percent = (n) => `${zero(Math.round(n * 100))}%`, sworeLine = (list) => list.map((id) => vows[id]?.name).filter(Boolean).join(", ");
   let counter = "shelves";
+  /** How many of the two ways it can end up there have been seen. */
+  const tops = () => summitIds.filter((id) => store.endings.includes(id)).length;
+  /** How well the two of you know each other, and what comes of that. */
+  const friendly = (id, nights = store.friends[id] ?? 0) => { const r = palRank(nights), next = HOMES[r]; return `<span class="pips" role="img" aria-label="${r} of ${HOMES.length}">${"<i class=got></i>".repeat(r)}${"<i></i>".repeat(HOMES.length - r)}</span>${learns[id].slice(0, r).map((l) => `<span>${l}.</span>`).join("")}${next ? `<small>${zero(next - nights)} more ${next - nights === 1 ? "night" : "nights"} home together: ${learns[id][r].replace(/^(He|She|Whatever|Every|You|Your)/, (w) => w.toLowerCase())}.</small>` : ""}`; };
   /** The way up, or how much of it is still missing. Nothing is said about it before the first dawn. */
   function where2(s) {
     const w = way(store), [d, of, n, all] = [w.dawns, w.of, w.pages, w.all].map(num);
     if (!store.wins && !w.dawns) return "";
     if (!wayUp(store)) return `<p class="soft ladder">There is a ladder inside the works chimney, and it is locked. Somebody would have to see the dawn in the Churchyard, the Sunken Fen and the Rendering House (${d} of ${of}) and find every torn page (${n} of ${all}).</p>`;
-    return `<h2>Where to?</h2><div class="picks two"><button data-mat="skin" data-nails="2" class="pick" type="button" aria-pressed="${!s.up}" data-do="up:0"><b>Out into the parish</b><small>The Churchyard, the Sunken Fen, the Rendering House, the Board School or the Martinmas Fair. You will know when you get there.</small></button><button data-mat="skin" data-nails="2" class="pick gold" type="button" aria-pressed="${!!s.up}" data-do="up:1"><b>Up the chimney</b><small>${store.endings.length ? `You have been to the top. ${store.endings.length < 2 ? "There was another way it could have gone." : ""}` : "Four floors, with the wax coming up behind you. This is where it ends."}</small></button></div>`;
+    return `<h2>Where to?</h2><div class="picks two"><button data-mat="skin" data-nails="2" class="pick" type="button" aria-pressed="${!s.up}" data-do="up:0"><b>Out into the parish</b><small>The Churchyard, the Sunken Fen, the Rendering House, the Board School or the Martinmas Fair. You will know when you get there.</small></button><button data-mat="skin" data-nails="2" class="pick gold" type="button" aria-pressed="${!!s.up}" data-do="up:1"><b>Up the chimney</b><small>${tops() ? `You have been to the top. ${tops() < 2 ? "There was another way it could have gone." : ""}` : "Four floors, with the wax coming up behind you. This is where it ends."}</small></button></div>`;
   }
   /** Ten of them, opened one at a time. Under the numbers is everything the chosen one does. */
   function whichNight(s) {
@@ -201,7 +207,7 @@ export function createUi({ store, sprites, act }) {
     const has = palIds.filter((id) => pals[id].has(store));
     if (!has.length) return `<h2>Who goes with you?</h2><p class="soft">Nobody, yet. See one dawn first, and there will be somebody who wants to come.</p>`;
     const on = has.includes(store.pal) ? store.pal : "";
-    return `<h2>Who goes with you?</h2><div class="picks pals"><button data-mat="skin" data-nails="2" class="pick" type="button" aria-pressed="${!on}" data-do="pal"><b>Nobody</b><small>Only you and the lamp.</small></button>${palIds.map((id) => { const p = pals[id], own = has.includes(id); return `<button data-mat="skin" data-nails="2" class="pick" type="button" aria-pressed="${on === id}" ${own ? "" : "disabled"} data-do="pal:${id}"><canvas data-fig="pals:${id}"></canvas><b>${own ? p.name : "Somebody else"}</b><small>${own ? `${p.role}. ${p.text}.` : `${p.how}.`}</small></button>`; }).join("")}</div>`;
+    return `<h2>Who goes with you?</h2><div class="picks pals"><button data-mat="skin" data-nails="2" class="pick" type="button" aria-pressed="${!on}" data-do="pal"><b>Nobody</b><small>Only you and the lamp.</small></button>${palIds.map((id) => { const p = pals[id], own = has.includes(id); return `<button data-mat="skin" data-nails="2" class="pick" type="button" aria-pressed="${on === id}" ${own ? "" : "disabled"} data-do="pal:${id}"><canvas data-fig="pals:${id}"></canvas><b>${own ? p.name : "Somebody else"}</b><small>${own ? `${p.role}. ${p.text}.` : `${p.how}.`}</small>${own ? friendly(id) : ""}</button>`; }).join("")}</div>`;
   }
   const screens = {
     /** The same six for everybody, all week. */
@@ -262,7 +268,7 @@ export function createUi({ store, sprites, act }) {
       show(`<div data-mat="leather" class="sheet wide level"><h1>Choose an upgrade</h1>${store.settings.hints && store.runs === 1 && run.level === 2 ? `<p class="soft first">Take one. Taking the same thing again makes it stronger.</p>` : ""}<div class="picks ${run.offers.filter((o) => describe(o, run).duo).length > 1 ? "many" : ""}">${run.offers.map((o, i) => {
         const d = describe(o, run);
         return `<button data-mat="skin" data-nails="2" class="pick ${d.gold ? "gold" : ""} ${d.duo ? "paired" : ""}" type="button" ${i ? "" : "data-first"} data-do="choose:${i}">${d.art ?? icon(d.icon)}<b>${d.name}</b>${d.bar ?? ""}<small>${d.step}</small><span>${d.body}</span>${d.duo ?? ""}${d.more ? `<span class="more">${d.more}</span>` : ""}${d.pair ? `<span class="pair">${d.pair}</span>` : ""}</button>`;
-      }).join("")}</div><div class="row"><button data-mat="leather" class="btn" type="button" data-do="reroll" ${run.rerolls ? "" : "disabled"}>Redraw (${num(run.rerolls)} left)</button><span class="soft">Level ${run.level}. <span class="keys">Press 1, 2 or 3 to take one.</span></span></div></div>`);
+      }).join("")}</div><div class="row"><button data-mat="leather" class="btn" type="button" data-do="reroll" ${run.rerolls ? "" : "disabled"}><i class="padkey" aria-hidden="true"></i>Redraw (${num(run.rerolls)} left)</button><span class="soft">Level ${run.level}. <span class="keys">Press 1, 2 or 3 to take one.</span></span></div></div>`);
     },
     chest: (run) => shut(run),
     reliquary(run) {
@@ -270,7 +276,7 @@ export function createUi({ store, sprites, act }) {
       const evolved = run.reward.filter((o) => o.kind === "evolve"), more = run.reward.length > 1;
       if (more && !evolved.length) return this.relics(run);
       const d = describe(run.reward[0], run);
-      show(`<div data-mat="leather" class="sheet level"><h1>${{ poorbox: "The poor box opens", grave: "What was buried there" }[run.opened] ?? "The reliquary opens"}</h1><div class="picks" style="grid-template-columns:1fr"><div data-mat="skin" data-nails="4" class="pick find ${d.gold ? "gold" : ""}" ${d.rarity ? `data-rarity="${d.rarity}"` : ""}>${d.art ?? icon(d.icon)}<b>${d.name}</b>${d.bar ?? ""}<small>${d.step}</small><span>${d.body}</span>${d.duo ?? ""}${d.more ? `<span class="more">${d.more}</span>` : ""}</div></div><div class="row"><button data-mat="skin" class="btn main" type="button" data-first data-do="${more ? "relics" : "close"}">${more ? (run.keep ? "Choose a relic" : "See the relics") : "Take it"}</button></div></div>`);
+      show(`<div data-mat="leather" class="sheet level"><h1>${{ poorbox: "The poor box opens", grave: "What was buried there", job: "For your trouble", stall: "Your prize" }[run.opened] ?? "The reliquary opens"}</h1><div class="picks" style="grid-template-columns:1fr"><div data-mat="skin" data-nails="4" class="pick find ${d.gold ? "gold" : ""}" ${d.rarity ? `data-rarity="${d.rarity}"` : ""}>${d.art ?? icon(d.icon)}<b>${d.name}</b>${d.bar ?? ""}<small>${d.step}</small><span>${d.body}</span>${d.duo ?? ""}${d.more ? `<span class="more">${d.more}</span>` : ""}</div></div><div class="row"><button data-mat="skin" class="btn main" type="button" data-first data-do="${more ? "relics" : "close"}">${more ? (run.keep ? "Choose a relic" : "See the relics") : "Take it"}</button></div></div>`);
     },
     /** The three relics in a crowned enemy's chest, to choose from, or in a boss's, which are all yours. */
     relics(run) {
@@ -292,7 +298,7 @@ export function createUi({ store, sprites, act }) {
     },
     dawn(run) {
       const best = store.endless.t;
-      show(`<div data-mat="leather" class="sheet"><h1>Dawn</h1><p>${text.dawns[0]}</p><p>${text.dawns[1]}</p><p>The night is won, and everything you earned is already yours. You could go in now.</p><p>Or you could <strong>stay out</strong>. The lamp goes out, and you wake up in another part of the parish with everything you are carrying and eight more minutes to get through. Every place has its own boss, and Mother Render is at the end of each. They get stronger the whole time. ${best ? `The longest you have lasted is ${clock(best)}${store.endless.dawns > 1 ? `, and the most dawns in one night is ${zero(store.endless.dawns)}` : ""}.` : ""}</p>
+      show(`<div data-mat="leather" class="sheet"><h1>Dawn</h1><p>${text.dawns[0]}</p><p>${text.dawns[1]}</p><p>The night is won, and everything you earned is already yours. You could go in now.</p><p>Or you could <strong>stay out</strong>. The lamp goes out, and you wake up in another part of the parish with everything you are carrying and eight more minutes to get through. Every place has its own boss, and Mother Render is at the end of each. They get stronger the whole time. See the dawn in all five places without going in, and there is somebody waiting at the end of it. ${best ? `The longest you have lasted is ${clock(best)}${store.endless.dawns > 1 ? `, and the most dawns in one night is ${zero(store.endless.dawns)}` : ""}.` : ""}</p>
         <div class="row stay"><button data-mat="skin" class="btn main" type="button" data-first data-do="home">Go in</button><button data-mat="leather" class="btn" type="button" data-do="stay">Stay out</button></div></div>`);
     },
     goals() {
@@ -315,7 +321,7 @@ export function createUi({ store, sprites, act }) {
     },
     end(run, extra) {
       const rush = !!run.rush, won = run.status === "won", past = run.endless ? run.t - run.dawnAt : 0;
-      show(`<div data-mat="leather" class="sheet"><h1>${run.ending ? text.endings[run.ending].title : rush && won ? "All six" : won ? "Dawn" : "The light went out"}</h1>${run.ending ? `<p>${text.endings[run.ending].under}</p>${store.endings.length < 2 ? "<p>It could have gone the other way. The ladder is still there.</p>" : ""}` : won ? (rush ? text.rush.won : text.dawns).map((l) => `<p>${l}</p>`).join("") : `<p>${text.deathLine(run.by)}</p>`}${past ? `<p>You saw ${run.dawned.length > 1 ? `<strong>${zero(run.dawned.length)} dawns</strong> in ${run.dawned.map((id) => places[id].name.replace("The", "the")).join(", ").replace(/, ([^,]*)$/, " and $1")}` : "the dawn"}, and stayed out for <strong>${clock(past)}</strong> after the first. ${extra.further ? "That is the longest yet." : `Your longest is ${clock(store.endless.t)}.`}</p>` : ""}<p class="soft">${rush ? `Boss Night, ${keepers[run.keeper].name}` : `${places[run.place].name}, ${nights[run.nightIndex].name.toLowerCase()}`}.</p>
+      show(`<div data-mat="leather" class="sheet"><h1>${run.ending ? text.endings[run.ending].title : rush && won ? "All six" : won ? "Dawn" : "The light went out"}</h1>${run.ending ? `<p>${text.endings[run.ending].under}</p>${run.climb && tops() < 2 ? "<p>It could have gone the other way. The ladder is still there.</p>" : ""}` : won ? (rush ? text.rush.won : text.dawns).map((l) => `<p>${l}</p>`).join("") : `<p>${text.deathLine(run.by)}</p>`}${past ? `<p>You saw ${run.dawned.length > 1 ? `<strong>${zero(run.dawned.length)} dawns</strong> in ${run.dawned.map((id) => places[id].name.replace("The", "the")).join(", ").replace(/, ([^,]*)$/, " and $1")}` : "the dawn"}, and stayed out for <strong>${clock(past)}</strong> after the first. ${extra.further ? "That is the longest yet." : `Your longest is ${clock(store.endless.t)}.`}</p>` : ""}<p class="soft">${rush ? `Boss Night, ${keepers[run.keeper].name}` : `${places[run.place].name}, ${nights[run.nightIndex].name.toLowerCase()}`}.</p>
         <dl class="facts"><div><dt>${won ? "Finished in" : "Lasted"}</dt><dd>${num(clock(run.t))}</dd></div><div><dt>Killed</dt><dd>${num(run.kills)}</dd></div><div><dt>Level</dt><dd>${num(run.level)}</dd></div><div><dt>Stubs earned</dt><dd>${num(stubsEarned(run))}</dd></div></dl>
         ${run.vows.length ? `<p class="kept">${run.vows.map((v) => icon(vows[v].icon)).join("")}<span>${won || run.endless ? `You kept your word: ${sworeLine(run.vows)}. ${extra.harder ? `The hardest ${keepers[run.keeper].name} has come home from.` : ""}` : `You had sworn: ${sworeLine(run.vows)}.`} The night paid ${percent(vowPay(run.vows))} more.</span></p>` : ""}
         ${extra.daily ? `<h2>${isRush(extra.daily.result.day) ? "Boss Night" : isWeek(extra.daily.result.day) ? `Weekly challenge ${zero(weekNumber(extra.daily.result.day))}` : `Daily night ${zero(extra.daily.result.day)}`}</h2>${run.week ? `${score(extra.daily.result)}<p>${extra.daily.better ? "That is your best this week." : `Your best this week is still <strong>${playedWeekly(store, run.week).score.toLocaleString("en")}</strong>.`} You can try again as often as you like until Sunday night.${extra.daily.first ? ` ${rush ? "Beating all six for the first time this week" : "The first dawn of the week"} paid <strong>${PRIZE} more stubs</strong>.` : ""}</p>` : extra.daily.counted ? score(extra.daily.result) : `<p>Practice. You would have scored ${extra.daily.result.score.toLocaleString("en")}, but only the first try counts.</p>`}<div class="row">${shareButton(extra.daily.result.day)}${boardButton(extra.daily.result.day)}</div>${shareNote}` : ""}
@@ -324,7 +330,7 @@ export function createUi({ store, sprites, act }) {
         ${BOARD && !extra.daily && !playedDaily(store, dayNumber()) ? `<p>This night does not go on the leaderboard. Only the <strong>daily night</strong> does, and you have not played today's.</p><div class="row"><button data-mat="leather" class="btn" type="button" data-do="daily">Daily night ${zero(dayNumber())}</button></div>` : ""}
         ${BOARD && !store.cloud.words && store.runs >= 3 ? `<p class="soft">Your progress is kept in this browser only. <button class="btn bare" type="button" data-do="safe">Keep it safe</button></p>` : ""}
         ${extra.risen?.length ? `<p>${extra.risen.map((id) => { const r = rankOf(store.mastery[id]); return `<strong>${weapons[id].name}: ${SKILL[r - 1].name}.</strong> It hits ${Math.round(bonusOf(r) * 100)}% harder from now on.`; }).join(" ")}</p>` : ""}
-        ${extra.rank === 0 ? `<p>Your best night so far.</p>` : ""}${extra.opened ? `<p>${extra.opened} is now open to you.</p>` : ""}
+        ${extra.grew ? `<p><strong>${pals[extra.grew].name} knows you better now.</strong> ${learns[extra.grew][palRank(store.friends[extra.grew]) - 1]}.</p>` : ""}${extra.rank === 0 ? `<p>Your best night so far.</p>` : ""}${extra.opened ? `<p>${extra.opened} is now open to you.</p>` : ""}
         ${extra.goals.length ? `<h2>${extra.goals.length > 1 ? "Goals" : "Goal"} reached</h2>${extra.goals.map((id) => `<p><strong>${goals[id].name}.</strong> ${goals[id].text}. ${goals[id].gives.stubs ? "Paid" : "Unlocked"} ${giftName(goals[id].gives)}.</p>`).join("")}` : ""}
         <div class="row"><button data-mat="skin" class="btn main" type="button" data-first data-do="${rush ? "bossnight" : run.week ? "weekly" : "setup"}">Go again</button><button data-mat="leather" class="btn" type="button" data-do="shop">Chandlery (${num(store.stubs)} stubs)</button><button class="btn bare" type="button" data-do="title">Title</button></div><h2>What you carried</h2>${build(run)}</div>`, { mode: won ? "veil" : "solid" });
     },
@@ -406,7 +412,7 @@ export function createUi({ store, sprites, act }) {
       // The bosses are drawn the first time their place is needed.
       for (const id of Object.keys(places)) sprites.land(id);
       const names = { dead: (id) => text.bestiary.find((b) => b[0] === id)[1], great: (id) => text.bossCards[id][0], places: (id) => places[id].name, relics: (id) => relics[id].name, anointed: (id) => evolutions[id].name, pairs: (id) => pairs[id].name };
-      const art = { dead: (id) => `<canvas data-fig="enemies:${id}"></canvas>`, great: (id) => `<canvas data-fig="enemies:${id}"></canvas>`, places: (id) => `<canvas data-fig="props:${{ yard: "yard.angel", fen: "fen.boat", works: "works.vat", school: "school.board", fair: "fair.gallopers", chimney: "chimney.ladder" }[id]}"></canvas>`, relics: icon, anointed: (id) => icon(evolutions[id].from), pairs: (id) => `<span class="twain">${pairs[id].of.map((w) => armArt(w, 1, null)).join("")}</span>` };
+      const art = { dead: (id) => `<canvas data-fig="enemies:${id}"></canvas>`, great: (id) => `<canvas data-fig="enemies:${id}"></canvas>`, places: (id) => `<canvas data-fig="props:${{ yard: "yard.angel", fen: "fen.boat", works: "works.vat", school: "school.board", fair: "fair.gallopers", road: "road.lamppost", chimney: "chimney.ladder" }[id]}"></canvas>`, relics: icon, anointed: (id) => icon(evolutions[id].from), pairs: (id) => `<span class="twain">${pairs[id].of.map((w) => armArt(w, 1, null)).join("")}</span>` };
       show(`<div data-mat="leather" class="sheet wide"><h1>The parish register</h1><p>Everything you have met, found or stood in. ${foundAll(store.seen)} of ${TOTAL} written down. Each new entry pays ${REWARD} stubs at the end of the night.</p>
         ${pages.map((p) => `<h2>${p.title} <small>${foundIn(store.seen, p)} of ${Object.keys(p.lines).length}</small></h2>${p.id === "leaves" ? `<div class="leaves">${Object.keys(p.lines).filter((id) => store.seen[id]).map(leaf).join("")}${[...new Set(Object.keys(p.lines).filter((id) => !store.seen[id]).map(where))].map((l) => `<p class="soft lost">${l}</p>`).join("")}</div>` : `<div class="cast register">${Object.entries(p.lines).map(([id, line]) => {
           const n = store.seen[id];
@@ -476,20 +482,22 @@ export function createUi({ store, sprites, act }) {
     help() {
       show(`<div data-mat="leather" class="sheet wide"><h1>How to survive</h1>
         <p>Move with <strong>WASD or the arrow keys</strong>, or press anywhere and drag. Your weapons work by themselves.</p>
-        <p>Each keeper has one <strong>skill</strong>. Press <strong>Space or E</strong>, or the button in the corner. On a <strong>controller</strong>, walk with the left stick, use the skill with A or Cross, and pause with Menu or Options. The menus work with a controller too. The ring around the skill button shows when the skill is ready again. At level ${PATH_LEVEL} you choose one of two things for it to turn into.</p>
+        <p>Each keeper has one <strong>skill</strong>. Press <strong>Space or E</strong>, or the button in the corner. On a <strong>controller</strong>, walk with the left stick, use the skill with A or Cross, and pause with Menu or Options. When you level up, the top button (Y, Triangle, or X on a Switch) redraws. The menus work with a controller too. The ring around the skill button shows when the skill is ready again. At level ${PATH_LEVEL} you choose one of two things for it to turn into.</p>
         <p>A few times a night something happens to the whole place: <strong>${Object.values(happenings).map((h) => h.name.toLowerCase()).join(", ")}</strong>. Each one is announced, and each one is worth something.</p>
         <p>The dead leave <strong>tallow</strong>. It is your XP and your lamp oil. When the lamp runs low your circle of light shrinks, and everything outside the light moves faster.</p>
-        <p>Every weapon has a <strong>bar</strong> with five parts. Each part you fill adds something new to it, and it looks worse each time. Fill the whole bar while carrying the charm it names, and it can <strong>evolve</strong>. Then the bar turns gold and you can fill it again. Anything crowned with candles carries a reliquary.</p>
+        <p>Every weapon has a <strong>bar</strong> with five parts. Each part you fill adds something new to it, and it looks worse each time. Fill the whole bar while carrying the charm it names, and it can <strong>evolve</strong>. Once the bar is full, one of your three choices is always that charm, or the evolution itself. Then the bar turns gold and you can fill it again. Anything crowned with candles carries a reliquary.</p>
         <p><strong>Poor boxes</strong> are scattered in the dark, and the map shows where. Rattling means another has turned up. Each one holds a <strong>relic</strong>: common, rare, epic or legendary. Relics stack and last until the night ends. Some boxes are watched.</p>
         <p>Some boxes are nailed shut and <strong>cursed</strong>. They show you what they give and what they take, and you can leave them alone.</p>
         <h2>On the ground</h2><p>Walk into these to pick them up. The glowing ones make you stronger for a few seconds.</p>${onGround()}
         <p>Reach the dawn and you can go in, or <strong>stay out</strong>: another eight minutes, somewhere else, with everything you are carrying. Do it as many times as you can.</p>
         <h2>Places worth walking to</h2><p>Stand still inside the ring until it closes. The map shows where they are.</p><div class="cast">${Object.entries(siteKinds).map(([id, s]) => `<div><canvas data-fig="sites:${id}"></canvas><p><b>${s.name}</b>${s.text}</p></div>`).join("")}</div>
+        <p>In every place there is a <strong>job</strong> that somebody has left undone. The map shows where it is. It takes about a minute, it pays a relic, and you lose nothing if you leave it or run out of time.</p>
+        <p>Two stalls are open at the <strong>Martinmas Fair</strong>. Stand by one to play. It costs nothing, nobody attacks you while you are playing, and a good score wins a relic.</p>
         <h2>Listening</h2>
         <p>Listen. Three knocks mean something is coming from that side. Whispers mean the lamp is about to gutter. If everything goes quiet, move.</p>
         <p>Late in the night, <strong>the One Before</strong> may come for the lamp. It had it before you did. You cannot hurt it, and if it touches you it takes a third of your health and most of your oil. Keep walking away, and after half a minute it gives up.</p>
         <p>Some weapons <strong>go together</strong>. Carry both halves of a pair and they do something new. Evolve them both and the pair grows into something stronger. The Collection keeps a list.</p>
-        <p>After your first dawn you can take a <strong>companion</strong>. If your companion goes down, stand close by to help. Wait too long and you will have to finish the night alone.</p>
+        <p>After your first dawn you can take a <strong>companion</strong>. If your companion goes down, stand close by to help. Wait too long and you will have to finish the night alone. Every night you both come home from makes your companion better at it.</p>
         <p>Each night is spent in one of five places. Deep water in the <strong>Sunken Fen</strong> slows everyone except the Drowned. Grates in the <strong>Rendering House</strong> glow before they burn, and they burn anyone. In the <strong>Board School</strong>, step into a chalk ring and nothing small can follow you for four seconds. At the <strong>Martinmas Fair</strong>, a roundabout creaks before it starts, and then it carries you round and throws your enemies off.</p>
         <p>There are <strong>ten nights</strong>. Each one you finish opens the next, which is harder, pays more, and adds a rule of its own.</p>
         <div class="row"><button data-mat="leather" class="btn" type="button" data-do="reteach">Show the hints again</button></div>
@@ -509,9 +517,9 @@ export function createUi({ store, sprites, act }) {
   /** The lid flies open, and everything it might have been goes past before it stops on what it is. A press skips to the end. */
   function shut(run) {
     const id = run.reward.at(-1).id, top = RANKS.indexOf(relics[id].rarity), still = matchMedia("(prefers-reduced-motion: reduce)").matches, calm = still || !store.settings.flashes, spins = store.settings.spin && !still;
-    const name = { poorbox: "The poor box", grave: "The grave" }[run.opened] ?? "The reliquary";
-    const lid = `<span class="lid"><i></i><canvas data-fig="${run.opened === "grave" ? "sites" : "items"}:${run.opened}"></canvas></span>`;
-    const LAND = 38, tiles = passingBy(run, run.opened === "poorbox" ? "poorbox" : run.opened === "reliquary" && run.great ? "boss" : "crowned", LAND + 6); tiles[LAND] = id;
+    const name = { poorbox: "The poor box", grave: "The grave", job: "Their thanks", stall: "Your prize" }[run.opened] ?? "The reliquary";
+    const lid = `<span class="lid"><i></i><canvas data-fig="${{ grave: "sites:grave", job: "items:poorbox", stall: "errands:shy" }[run.opened] ?? `items:${run.opened}`}"></canvas></span>`;
+    const LAND = 38, tiles = passingBy(run, run.opened === "poorbox" ? "poorbox" : ["reliquary", "stall"].includes(run.opened) && run.great ? "boss" : "crowned", LAND + 6); tiles[LAND] = id;
     show(`<button type="button" class="chest ${calm ? "calm" : ""}" data-first data-do="reveal" aria-label="${name}. Press to see what is inside">${lid}${spins ? `<span class="reel" aria-hidden="true"><span class="strip">${tiles.map((x) => `<span class="tile" data-rarity="${relics[x].rarity}">${icon(x)}</span>`).join("")}</span><b></b></span>` : `<span class="soft" aria-hidden="true">${name}</span>`}</button>`);
     const box = screen.querySelector(".chest"), jolt = () => { const l = box.firstChild; l.classList.remove("jolt"); void l.offsetWidth; l.classList.add("jolt"); };
     const landed = () => { box.dataset.rarity = RANKS[top]; box.dataset.do = "reveal:landed"; box.classList.add("landed"); jolt(); act("land", top); lidTimer = setTimeout(() => act("reveal", "landed"), spins ? 900 : 500); };
@@ -549,7 +557,8 @@ export function createUi({ store, sprites, act }) {
   function hud(run) {
     fill("xp", run.xp / run.need);
     if (run.rush) { put("clock", zero(clock(run.t))); put("until", run.bosses.length || run.rush.at >= RUSH_BOSSES ? `boss ${Math.min(RUSH_BOSSES, run.rush.at + 1)} of ${RUSH_BOSSES}` : `next in ${Math.ceil(Math.max(0, run.rush.rest))}`); put("kills", zero(run.kills)); }
-    else { put("clock", zero(clock(run.rest ? run.rest : NIGHT_LENGTH - run.t + run.legAt))); put("until", run.rest ? "and the lamp goes out" : run.t - run.legAt < NIGHT_LENGTH ? (run.climb ? "until morning" : "until dawn") : run.climb ? "it is here" : "she is here"); put("kills", zero(run.kills)); }
+    else if (run.last) { put("clock", zero(clock(run.t - run.legAt))); put("until", "on the works road"); put("kills", zero(run.kills)); }
+    else { put("clock", zero(clock(run.rest ? run.rest : NIGHT_LENGTH - run.t + run.legAt))); put("until", run.job?.state === "on" ? `${jobs[run.job.id].name}: ${zero(Math.ceil(run.job.left))}` : run.rest ? (everywhere(run) ? "and then the road" : "and the lamp goes out") : run.t - run.legAt < NIGHT_LENGTH ? (run.climb ? "until morning" : "until dawn") : run.climb ? "it is here" : "she is here"); put("kills", zero(run.kills)); }
     const b = run.bosses.find((x) => x.type === lastOf(run)) ?? run.bosses[0], b2 = run.bosses.find((x) => x !== b);
     $("boss").hidden = !b || run.status === "won";
     if (b) { put("bossName", text.bossCards[b.type][0]); fill("bossHp", b.hp / b.maxHp); }

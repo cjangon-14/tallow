@@ -32,16 +32,21 @@ goals.book = { name: "The Whole Story", text: "Find every torn page", gives: { s
 goals.oath = { name: "Your Word", text: "See the dawn under a vow", gives: { stubs: 50 }, done: (r) => dawn(r) && r.vows?.length > 0 };
 goals.oaths = { name: "Hard to Hold", text: "See the dawn under three vows at once", gives: { stubs: 150 }, done: (r) => dawn(r) && r.vows?.length >= 3 };
 goals.five = { name: "Martyr", text: "See the dawn under all five vows at once", gives: { pane: "martyr", stubs: 300 }, done: (r) => dawn(r) && vowIds.every((id) => r.vows?.includes(id)) };
-goals.everyone = { name: "Six Promises", text: "Keep a vow with every one of the keepers", gives: { stubs: 400 }, done: (r, s) => Object.keys(keepers).every((id) => s.marks?.[id]) };
+goals.everyone = { name: "Every Promise", text: "Keep a vow with every one of the keepers", gives: { stubs: 400 }, done: (r, s) => Object.keys(keepers).every((id) => s.marks?.[id]) };
 goals.home = { name: "The Second Cup", text: "Bring somebody home to the Chandlery", gives: { relic: "ribbon" }, done: (r, s) => s.home > 0 };
 goals.ladder = { name: "The Last Rung", text: "Climb the chimney and defeat what is at the top", gives: { stubs: 300 }, done: (r) => r.place === "chimney" && r.status === "won" };
-goals.both = { name: "Both Ways", text: "See what happens if you light it, and what happens if you do not", gives: { pane: "morning", stubs: 300 }, done: (r, s) => endingIds.every((id) => s.endings?.includes(id)) };
+goals.both = { name: "Both Ways", text: "See what happens if you light it, and what happens if you do not", gives: { pane: "morning", stubs: 300 }, done: (r, s) => summitIds.every((id) => s.endings?.includes(id)) };
 goals.hometime = { name: "Home Time", text: "See the dawn in the Board School. Somebody there would like to come with you", gives: { stubs: 100 }, done: (r, s) => s.dawns.includes("school") };
 goals.fairday = { name: "Nobody Goes Home", text: "See the dawn at the Martinmas Fair", gives: { coat: "hire", stubs: 100 }, done: (r, s) => s.dawns.includes("fair") };
 goals.fifth = { name: "Still Dark", text: "See the dawn on the fifth night, or a later one", gives: { stubs: 250 }, done: (r) => dawn(r) && r.nightIndex >= 4 };
 goals.tenth = { name: "Ten Nights", text: "See the dawn on the tenth night", gives: { coat: "ember", stubs: 600 }, done: (r) => dawn(r) && r.nightIndex >= 9 };
 goals.twice = { name: "The Next Parish", text: "Stay out after dawn, and see a second one", gives: { trail: "stars", stubs: 150 }, done: (r) => r.dawned?.length >= 2 };
 goals.alldawns = { name: "Everywhere It Is Dark", text: "See the dawn in all five places", gives: { trail: "tickets", stubs: 200 }, done: (r, s) => placeIds.every((p) => s.dawns.includes(p)) };
+goals.errand = { name: "While You Are Out", text: "Finish a job for somebody", gives: { stubs: 50 }, done: (r) => r.deeds.jobs > 0 };
+goals.errands = { name: "Jack of All Trades", text: "Finish the job in every one of the five places", gives: { stubs: 250 }, done: (r, s) => placeIds.every((id) => s.jobs?.includes(id)) };
+goals.stalls = { name: "Every One a Winner", text: "Win at both stalls at the Martinmas Fair in one night", gives: { keeper: "tam", stubs: 50 }, done: (r) => r.deeds.shy > 0 && r.deeds.scales > 0 };
+goals.friend = { name: "Old Friends", text: "Come home with the same companion ten times", gives: { stubs: 200 }, done: (r, s) => Object.values(s.friends ?? {}).some((n) => n >= 10) };
+goals.walk = { name: "Somebody to Walk With", text: "See the dawn in all five places in one night, and meet whoever is waiting on the road", gives: { coat: "before", stubs: 500 }, done: (r) => !!r.last && r.status === "won" };
 goals.escort = { name: "Everybody Home", text: "See the dawn with your companion still beside you", gives: { stubs: 60 }, done: (r) => dawn(r) && !!r.pal && !["down", "lost"].includes(r.pal.state) };
 goals.outwalk = { name: "Not Tonight", text: "Get away from the One Before twice in one night", gives: { stubs: 60 }, done: (r) => r.deeds.outwalked >= 2 };
 goals.twobytwo = { name: "Two by Two", text: "Find all eight weapon pairs", gives: { stubs: 200 }, done: (r, s) => pairIds.every((id) => s.seen[id]) };
@@ -49,8 +54,8 @@ goals.steady = { name: "A Steady Hand", text: "Master any weapon", gives: { stub
 // The only one that Boss Night can finish, and the only place it can be finished.
 goals.six = { name: "One After Another", text: "Defeat all six bosses on Boss Night", gives: { stubs: 300 }, rush: true, done: (r) => r.status === "won" };
 export const goalIds = Object.keys(goals);
-/** The two ways it can end. */
-export const endingIds = ["lit", "out"];
+/** The two ways it can end at the top of the chimney, and the one that is at the end of the road. */
+export const summitIds = ["lit", "out"], endingIds = [...summitIds, "met"];
 /** What it takes to be shown the ladder. */
 export const way = (store) => ({ dawns: oldPlaces.filter((id) => store.dawns.includes(id)).length, of: oldPlaces.length, pages: leafIds.filter((id) => store.seen[id]).length, all: leafIds.length });
 export const wayUp = (store) => { const w = way(store); return w.dawns === w.of && w.pages === w.all; };

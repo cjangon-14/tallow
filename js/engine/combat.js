@@ -11,7 +11,7 @@ const MAX_DROPS = 260;
 const UNEVEN = ["tub", "blister", "under", "melted", "sweep"];
 
 /** Minutes spent out after a dawn that should have been the end of it. */
-const WORSE = 1.32;                          // how much stronger they get with each of them
+const WORSE = 1.24;                          // how much stronger they get with each of them
 export const past = (run) => (run.endless ? (run.t - run.dawnAt) / 60 : 0);
 
 export function enemyScale(run) {

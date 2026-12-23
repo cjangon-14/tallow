@@ -278,6 +278,21 @@ export function createAudio(settings) {
     gust: () => hiss({ kind: "lowpass", f: 220, to: 760, dur: 2.2, gain: 0.34, a: 0.9, send: 0.4 }),
     // Each one is a step higher than the last.
     lamplit: (e, pan) => { hiss({ kind: "lowpass", f: 240, to: 900, dur: 0.4, gain: 0.26, a: 0.06, pan }); bell([262, 294, 349, 392, 523][e.n - 1], 0.1, 2.2, pan * 0.4); },
+    job: () => { bell(196, 0.12, 2.6); bell(294, 0.09, 2.4, 0, 0.16); },
+    jobseen: () => bell(165, 0.09, 3),
+    jobstep: (e, pan) => { thud(0.2, pan, 0.14); bell([262, 294, 330, 392, 440, 494, 523, 587][(e.n - 1) % 8], 0.1, 1.8, pan * 0.4); },
+    jobdone: () => [262, 330, 392, 523].forEach((f, i) => bell(f, 0.08, 2.6, 0, i * 0.1)),
+    joblost: () => tone({ f: 165, to: 98, dur: 1, gain: 0.18, a: 0.04, send: 0.4 }),
+    cry: (e, pan) => tone({ type: "triangle", f: 466, to: 330, dur: 0.5, gain: 0.1, a: 0.04, pan, send: 0.4 }),
+    // A penny whistle, badly.
+    stall: () => [392, 494, 587, 784].forEach((f, i) => tone({ type: "triangle", f, to: f * 0.99, dur: 0.2, gain: 0.1, a: 0.02, at: i * 0.12, send: 0.3 })),
+    stallover: (e) => (e.good ? [392, 494, 587, 784] : [330, 294, 247]).forEach((f, i) => tone({ type: "triangle", f, to: f * 0.99, dur: 0.3, gain: 0.11, a: 0.02, at: i * 0.13, send: 0.4 })),
+    headup: (e, pan) => tone({ type: "triangle", f: 220, to: 440, dur: 0.12, gain: 0.12, a: 0.01, pan }),
+    headhit: (e, pan) => { strikeOf("hit", { gain: 0.45, rate: 0.9, pan }); bell(330 + e.n * 40, 0.09, 1.2, pan * 0.4); },
+    headmiss: (e, pan) => tone({ type: "triangle", f: 240, to: 130, dur: 0.2, gain: 0.1, a: 0.01, pan }),
+    weighed: (e) => { thud(0.3, 0, 0.12); if (e.good) { bell(523, 0.12, 1.8); bell(659, 0.08, 1.8, 0, 0.1); } else tone({ f: 196, to: 131, dur: 0.4, gain: 0.16, a: 0.02 }); },
+    catch: (e, pan) => every("catch", 0.05) && tone({ type: "triangle", f: Math.min(900, 330 + e.n * 14), to: 300, dur: 0.09, gain: 0.12, a: 0.006, pan }),
+    thrown: () => { hiss({ f: 500, to: 1500, q: 1.1, dur: 0.28, gain: 0.3, a: 0.03 }); [0.08, 0.14, 0.2].forEach((at) => thud(0.4, 0, at)); },
     alllit: () => [262, 330, 392, 523].forEach((f, i) => bell(f, 0.07, 2.8, 0, 0.25 + i * 0.11)),
     doorbell: () => { [0, 0.16, 0.36].forEach((at, i) => bell(784 - i * 60, 0.05, 1.1, 0, at)); hiss({ kind: "lowpass", f: 420, to: 160, dur: 0.9, gain: 0.16, a: 0.1, at: 0.1 }); },
     path: () => { bell(196, 0.16, 3); bell(294, 0.1, 3); },
@@ -295,6 +310,8 @@ export function createAudio(settings) {
       else if (e.id === "rollcall") { bell(392, 0.12, 1.6); bell(392, 0.09, 1.8, 0, 0.2); whisper(-0.4, 1.4, 1.5); whisper(0.4, 1.7, 1.3); tone({ f: 131, to: 98, dur: 1, gain: 0.16, a: 0.06, send: 0.3 }); }
       // Earth giving way, and something under it breathing in.
       else if (e.id === "pit") { strikeOf("heavy", { gain: 0.3, rate: 0.8, send: 0.2 }); tone({ f: 110, to: 58, dur: 2.2, gain: 0.3, a: 0.2, send: 0.3 }); hiss({ kind: "lowpass", f: 520, to: 120, dur: 1.8, gain: 0.3, a: 0.1, send: 0.3 }); whisper(0, 2, 1.4); }
+      // Three small hoops of brass, and somebody counting under his breath.
+      else if (e.id === "catch") { [392, 494, 587].forEach((f, i) => tone({ type: "triangle", f, to: f * 1.01, dur: 0.24, gain: 0.12, a: 0.015, at: i * 0.09, send: 0.3 })); tone({ f: 131, to: 196, dur: 0.5, gain: 0.24, a: 0.04 }); }
       // A dawn, with everything in it.
       else if (e.id === "daybreak") { [131, 196, 262, 330].forEach((f, i) => tone({ f, to: f * 1.01, dur: 3.4 - i * 0.3, gain: 0.13, a: 0.7 + i * 0.12, send: 0.5 })); bell(262, 0.12, 4, 0, 0.5); bell(392, 0.08, 3.6, 0, 0.7); }
       // One great bell, and then the air goes out of the room.

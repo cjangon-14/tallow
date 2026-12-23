@@ -363,6 +363,8 @@ h2 small { font: italic 19px/1 var(--serif); color: var(--dim); }
 /* With a controller there is no pointer, so what is chosen has to be plain at all times. */
 .pad button:focus, .pad input:focus, .pad textarea:focus { outline: 3px solid var(--ember); outline-offset: 2px; }
 .pad button[data-mat]:focus { outline-color: transparent; } .pad button[data-mat]:focus > .mat { filter: brightness(1.14) drop-shadow(0 0 2px #ffb45e) drop-shadow(0 0 9px var(--ember)); }
+/* The button to press, printed as it is on the controller. */
+.btn .padkey { display: none; } .pad .btn .padkey { display: inline-grid; place-items: center; width: 1.35em; height: 1.35em; margin-right: 0.4em; border: 2px solid currentColor; border-radius: 50%; font: 700 0.72em/1 Georgia, serif; vertical-align: 0.08em; } .pad .btn .padkey::before { content: var(--top, "Y"); }
 .pad #skill .keys { display: block; font: 400 20px/1 var(--black); } .pad .sheet .keys { display: none; } .pad .ware:focus { outline-offset: -4px; }
 
 /* Judith goes home. */
@@ -428,3 +430,5 @@ h2 small { font: italic 19px/1 var(--serif); color: var(--dim); }
 @media (max-width: 680px) { .tennights { grid-template-columns: repeat(5, 1fr); gap: 6px; } .tennights .pick { min-height: 50px; font-size: 25px; } }
 .high { display: block; } @media (min-width: 700px) { .high { display: inline; } .high::before { content: ". "; } }
 .tennights .pick[aria-pressed="true"] { translate: 0 -3px; filter: brightness(1.12); color: #7d160c; } .tennights .pick[aria-pressed="true"]::after { width: 17px; height: 16px; right: 3px; top: 2px; }
+/* Lying down, there is width to spare and no height, so what a card says stays on one line. */
+@media (max-height: 480px) and (min-width: 700px) { #card span { display: block; max-width: none; width: max-content; margin-inline: 50%; transform: translateX(-50%); font-size: 19px; } }

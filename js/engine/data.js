@@ -310,6 +310,8 @@ export const enemies = {
   overseer: { name: "The Overseer", hp: 6000, speed: 46, dmg: 22, r: 40, xp: 60, mass: 120, boss: true },
   headmaster: { name: "The Headmaster", hp: 5800, speed: 50, dmg: 22, r: 38, xp: 60, mass: 110, boss: true },
   render: { name: "Mother Render", hp: 50000, speed: 34, dmg: 26, r: 62, xp: 0, mass: 900, boss: true },
+  // Whoever had the lamp before you. It can only be hurt in the one place where it stops walking.
+  before: { name: "The One Before", hp: 46000, speed: 62, dmg: 24, r: 30, xp: 0, mass: 900, boss: true },
   // Only ever met on the way up the chimney.
   sweep: { name: "Sweep", hp: 48, speed: 74, dmg: 12, r: 13, xp: 3, mass: 1 },
   taper: { name: "Wick", hp: 60, speed: 44, dmg: 11, r: 12, xp: 3, mass: 1.2 },
@@ -383,6 +385,17 @@ export const keepers = {
     paths: [
       { id: "noon", name: "High Noon", text: "The sun stays up for seven seconds" },
       { id: "golden", name: "One Good Day", text: "Nothing can hurt you while the sun is up" },
+    ],
+  },
+  // He comes along after winning at both of the stalls. He is not one of the strong ones.
+  tam: {
+    name: "Tam Pocket", role: "The juggler's boy", weapon: "nails", goal: "stalls", mods: { hp: -15, speed: 14, haste: 0.1 },
+    bio: "Ran away to join the fair at eleven. He has been trying to run away from it since.",
+    perk: "Walks faster, and his weapons attack 10% faster. Less health.",
+    skill: { id: "catch", name: "Catch", cd: 25, text: "For two seconds nothing can hurt you. You catch whatever comes at you, and then you throw all of it back" },
+    paths: [
+      { id: "encore", name: "Encore", text: "You keep catching for four seconds instead of two" },
+      { id: "torches", name: "Torches", text: "What you throw back is on fire, and bursts where it lands" },
     ],
   },
 };
@@ -473,6 +486,7 @@ export const coats = {
   altar: { name: "Altar Gold", text: "It was meant to hang behind the cross", cost: 1200, rgb: [232, 176, 70] },
   hire: { name: "Fairground Teal", text: "There is a price chalked on the back", goal: "fairday", rgb: [64, 158, 148] },
   ember: { name: "The Burnt Coat", text: "Whoever had it last did not take it off in time", goal: "tenth", rgb: [226, 92, 34] },
+  before: { name: "The Coat Before Yours", text: "It has your name in the collar, in somebody else's writing", goal: "walk", rgb: [96, 106, 140] },
 };
 /** What is left behind on the ground by walking. Looks, and nothing else. */
 export const trails = {

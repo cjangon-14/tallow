@@ -3,7 +3,7 @@ import { heal } from "./vows.js";
 import { keepers, enemies } from "./data.js";
 import { eachInCircle, hurtEnemy, nearestEnemy, enemyScale } from "./combat.js";
 
-export const FLARE = 270, WARD = 125, DASH = { t: 0.36, v: 640, r: 48 }, CALL = { r: 280, t: 6, n: 8, dmg: 22, last: 120 }, PIT = 215, SUN = 620;
+export const FLARE = 270, WARD = 125, DASH = { t: 0.36, v: 640, r: 48 }, CALL = { r: 280, t: 6, n: 8, dmg: 22, last: 120 }, PIT = 215, SUN = 620, ACT = { r: 115, t: 2, long: 4, n: 8, most: 26, far: 440, dmg: 55 };
 
 const use = {
   /** Every shutter on the lamp, thrown open at once. */
@@ -38,6 +38,8 @@ const use = {
   pit(run) { const t = run.path === "hungry" ? 6.4 : 3.2; run.pit = { x: run.player.x, y: run.player.y, r: PIT, t, max: t, beat: 0, fed: 0 }; },
   /** One more day, a very short one. */
   daybreak(run) { const t = run.path === "noon" ? 7 : 4; run.sun = { t, max: t, beat: 0 }; run.gutter = 0; },
+  /** He has never been able to let anything hit the floor. */
+  catch(run) { const t = run.path === "encore" ? ACT.long : ACT.t; run.juggle = { t, max: t, n: ACT.n }; run.pull = null; run.snag = 0; },
 };
 
 /** One of the dead that has answered to its name. It goes for its own, and lies down when the time is up. */
@@ -121,11 +123,30 @@ export function stepPaths(run, dt) {
     if ((run.sun.t -= dt) <= 0) run.sun = null;
   }
   if (run.pit) stepPit(run, run.pit, dt, hard);
+  if (run.juggle) stepJuggle(run, run.juggle, dt, hard);
   if (run.second > 0 && (run.second -= dt) <= 0) { run.second = 0; run.skillT = run.skillMax; }
   const g = run.glow;
   if (!g) return;
   if ((g.beat -= dt) <= 0) { g.beat = 0.4; eachInCircle(run, g.x, g.y, g.r, (e) => { e.slow = Math.max(e.slow, 0.45); hurtEnemy(run, e, 9 * enemyScale(run) * run.stats.damage); }); }
   if ((g.t -= dt) <= 0) run.glow = null;
+}
+
+function stepJuggle(run, j, dt, hard) {
+  const p = run.player;
+  for (const b of run.hostile) if (b.life > 0 && Math.hypot(b.x - p.x, b.y - p.y) < ACT.r) { b.life = 0; j.n++; run.events.push({ t: "catch", x: b.x, y: b.y, n: j.n }); }
+  if ((j.t -= dt) > 0) return;
+  run.juggle = null;
+  const near = run.enemies.filter((e) => !e.dead && !e.hidden && !(e.called > 0) && Math.hypot(e.x - p.x, e.y - p.y) < ACT.far + (e.boss ? e.r : 0)).sort((a, b) => Math.hypot(a.x - p.x, a.y - p.y) - Math.hypot(b.x - p.x, b.y - p.y) || a.id - b.id);
+  const list = [];
+  for (let i = 0, k = 0; i < Math.min(ACT.most, j.n) && near.some((e) => !e.dead); i++) {
+    while (near[k % near.length].dead) k++;
+    const e = near[k++ % near.length], d = Math.hypot(e.x - p.x, e.y - p.y) || 1; list.push([e.x, e.y]);
+    hurtEnemy(run, e, ACT.dmg * hard, ((e.x - p.x) / d) * 150, ((e.y - p.y) / d) * 150);
+    if (run.path !== "torches") continue;
+    if (i < 10) run.events.push({ t: "burst", x: e.x, y: e.y, r: 62 });
+    eachInCircle(run, e.x, e.y, 62, (o) => { if (o !== e) hurtEnemy(run, o, ACT.dmg * 0.4 * hard, 0, 0, null, true); });
+  }
+  run.events.push({ t: "thrown", x: p.x, y: p.y, list, lit: run.path === "torches" });
 }
 
 function stepPit(run, h, dt, hard) {

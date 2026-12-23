@@ -2,6 +2,7 @@
  * After the first dawn, for anyone who stays out: the same eight minutes again, somewhere else.
  * Each stretch has its own place, its own boss halfway through and Mother Render at the end of it.
  * What you carry comes along. What is out there gets worse the whole time.
+ * Once the sun has come up in all five places there is only the road back to the works, and whoever is standing on it.
  */
 import { drop } from "./combat.js";
 import { enemies } from "./data.js";
@@ -17,7 +18,9 @@ export const legTime = (run) => run.t - run.legAt;
 /** The next place: every one of them once before any comes round again, and never the same one twice running. */
 function nextPlace(run) {
   if (!run.road.length) {
-    run.road = run.rng.shuffle([...placeIds]);
+    // Where it began counts as one of them.
+    const left = placeIds.filter((id) => !run.dawned.includes(id));
+    run.road = run.rng.shuffle(left.length ? left : [...placeIds]);
     if (run.road[0] === run.place) run.road.push(run.road.shift());
   }
   return run.road.shift();
@@ -25,11 +28,18 @@ function nextPlace(run) {
 
 function arrive(run, place) {
   const d = run.director, t = run.t;
+  run.last = place === "road";
   run.leg++; run.legAt = t; run.rest = 0; run.place = place;
   run.enemies = []; run.bosses = []; run.hostile = []; run.strikes = []; run.zones = []; run.shots = []; run.floods = []; run.drops = run.drops.filter((x) => x.kind === "reliquary"); run.sites = [];
   for (const x of run.drops) { x.x = x.px = run.player.x + 60; x.y = x.py = run.player.y; }
-  run.near = []; run.nearT = 0; run.ring = null; run.chalk = {}; run.wading = false; run.stoke = -99; run.pull = run.hunter = run.double = run.hap = run.ward = run.glow = run.pit = null; run.leaves = [];
+  run.near = []; run.nearT = 0; run.ring = null; run.chalk = {}; run.wading = false; run.stoke = -99; run.pull = run.hunter = run.double = run.hap = run.ward = run.glow = run.pit = null; run.leaves = []; run.job = run.juggle = null; run.jobAt = t + 100; run.stalls = []; run.stalled = false;
   run.hush = run.frenzy = 0; run.hapAt = t + 125; run.huntT = Math.max(run.huntT, 90);
+  if (run.last) {
+    // Nothing else will come near it.
+    run.hapAt = run.huntT = 1e9; run.plan = { joins: [], elites: [], hour: 9 }; d.pending = []; later(run, 7, "waiting");
+    run.events.push({ t: "elsewhere", place, leg: run.leg });
+    return;
+  }
   // Whatever lives here comes first, and by the end of it so has everything else in the parish.
   const plan = planNight(run.rng, place), here = plan.joins.map((j) => j.type), soonest = [7, 18, 42, 75, 110, 150];
   plan.joins.forEach((j, i) => { j.at = t + soonest[i]; });
@@ -39,7 +49,9 @@ function arrive(run, place) {
   Object.assign(d, { midBoss: false, render: false, extra: false, boxed: false, boxT: 100, curseT: 75, calm: 4, nextScare: 30, spawnT: 1.5, pending: [], seen: { ...d.seen } });
   run.events.push({ t: "elsewhere", place, leg: run.leg });
 }
-soon.nextparish = (run) => arrive(run, nextPlace(run));
+/** The sun has been up in every one of them tonight. */
+export const everywhere = (run) => placeIds.every((id) => run.dawned.includes(id));
+soon.nextparish = (run) => arrive(run, everywhere(run) ? "road" : nextPlace(run));
 
 /** The night goes on, on the far side of the dawn. */
 export function stayOut(run) {
@@ -51,7 +63,7 @@ export function stayOut(run) {
 
 /** Another dawn: the crowd lies down, there is a chest and something hot, and then the lamp goes out. */
 export function stepJourney(run, dt) {
-  if (!run.endless) return;
+  if (!run.endless || run.last) return;
   if (!run.rest) {
     if (run.bossKills.filter((id) => id === "render").length <= run.dawned.length) return;
     run.dawned.push(run.place); run.rest = REST;

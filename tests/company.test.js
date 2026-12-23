@@ -108,6 +108,8 @@ test("going home gives the ribbon once, and is remembered", () => {
 test("a stick at rest is nothing, and pushed right over is everything", () => {
   assert.deepEqual(lean(0.1, -0.15), { x: 0, y: 0 }); assert.deepEqual(lean(), { x: 0, y: 0 }); assert.equal(lean(1, 0).x, 1); assert.ok(lean(0.5, 0).x > 0.2 && lean(0.5, 0).x < 0.6); const d = lean(0.8, 0.8); assert.ok(Math.hypot(d.x, d.y) <= 1.0001);
   assert.equal(namesFor("DualSense Wireless Controller").a, "Cross"); assert.equal(namesFor("Xbox 360 Controller (XInput STANDARD GAMEPAD)").a, "A");
+  // The top button redraws, so it has to be called what is printed on it.
+  for (const [id, y, top] of [["Xbox Wireless Controller (STANDARD GAMEPAD Vendor: 045e Product: 0b13)", "Y", "Y"], ["DualSense Wireless Controller (STANDARD GAMEPAD Vendor: 054c Product: 0ce6)", "Triangle", "△"], ["Pro Controller (STANDARD GAMEPAD Vendor: 057e Product: 2009)", "X", "X"], ["Some other pad", "Y", "Y"]]) { assert.equal(namesFor(id).y, y); assert.equal(namesFor(id).top, top); }
 });
 
 test("the menus move to what is next in that direction", () => {

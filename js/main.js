@@ -21,12 +21,15 @@ import { publishTextures } from "./render/materials.js";
 import { load, save, wipe, addBest, mark, toCode, fromCode } from "./store.js";
 import { rushNight, rushKey, isRush, isLong, dayNumber, dailyNight, resultOf, keepDaily, settleDaily, playedDaily, shareText, weeklyNight, weekKey, isWeek, keepWeekly, playedWeekly, PRIZE } from "./daily.js";
 import { record, REWARD } from "./register.js";
-import { reach, grant, unlocked, wayUp, endingIds } from "./goals.js";
+import { reach, grant, unlocked, wayUp, summitIds } from "./goals.js";
 import { push, pull, forget, newWords, readWords, wrongWord, markOf } from "./cloud.js";
 import { app, startApp } from "./app.js";
 import { BOARD, readBoard, readWeek, sendScore, rename, leaveBoard, newId } from "./board.js";
 import { someNames, tidyName, whyNot } from "./names.js";
-import { pals } from "./engine/pals.js";
+import { pals, palRank } from "./engine/pals.js";
+import { jobs } from "./engine/jobs.js";
+import { stalls } from "./engine/stalls.js";
+import { everywhere } from "./engine/journey.js";
 import { pairs } from "./engine/pairs.js";
 import { ranksOf, practise } from "./engine/mastery.js";
 import { createGuide } from "./guide.js";
@@ -56,6 +59,7 @@ const pad = createPad({
   ready: () => performance.now() - shownAt > 700,
   changed: (names) => {
     document.querySelector("#skill .keys").textContent = names?.mark ?? "Space";
+    document.body.style.setProperty("--top", JSON.stringify(names?.top ?? "Y"));
     // Most browsers want a click or a key before they let a page make any sound, and a controller is neither.
     if (names && navigator.userActivation && !navigator.userActivation.hasBeenActive) ui.caption("Controller ready. If there is no sound, click or press any key once", 6000);
   },
@@ -89,6 +93,8 @@ function attract() {
   // Once it is over, it stays over: daylight, or the lamps lit all the way home.
   if (end === "lit") { r.status = "won"; return r; }
   if (end === "out") { r.hap = { id: "home", lamps: Array.from({ length: 26 }, (_, i) => { const a = i * 2.399, d = 120 + Math.sqrt(i) * 118; return { x: Math.cos(a) * d, y: Math.sin(a) * d * 0.8, lit: 1 }; }) }; r.light = 190; return r; }
+  // Two lamps on the road, and nobody else.
+  if (end === "met") { r.place = "road"; r.double = { x: 74, y: 16, age: 9, face: -1 }; r.hap = { id: "home", lamps: [[-190, -60], [190, -80], [-20, -190], [30, 190]].map(([x, y]) => ({ x, y, lit: 1 })) }; r.light = 200; return r; }
   const kinds = ["still", "kneeler", "still", "handmaid", "weeper", "still", "tub", "kneeler"];
   for (let i = 0; i < 30; i++) {
     const a = i * 2.399, d = 214 + (i % 6) * 34;
@@ -117,7 +123,7 @@ function begin(seed = (Math.random() * 2 ** 32) >>> 0, where = null, daily = nul
   if (setup.up && !daily && wayUp(store)) where ??= "chimney";
   { const others = placeIds.filter((id) => id !== setup.place); setup.place = where ?? others[Math.floor(Math.random() * others.length)]; }
   // Nothing bought or unlocked comes along on a daily night, so that everyone starts level.
-  run = createRun(daily ? { ...daily, night: 0, meta: {} } : { mastery: ranksOf(store.mastery), pal: pals[store.pal]?.has(store) ? store.pal : null, seed, place: setup.place, keeper: setup.keeper, night: setup.night, meta: store.meta, omen: setup.omen, unlocked: unlocked(store.goals), tonight, brings: setup.keeper === "judith" && store.home ? ["ribbon"] : [], vows: store.wins ? setup.vows : [], gentle: first, leaves: placeIds.includes(setup.place) ? lying(setup.place).filter((id) => !store.seen[id]) : [] });
+  run = createRun(daily ? { ...daily, night: 0, meta: {} } : { mastery: ranksOf(store.mastery), pal: pals[store.pal]?.has(store) ? store.pal : null, palRank: palRank(store.friends[store.pal]), seed, place: setup.place, keeper: setup.keeper, night: setup.night, meta: store.meta, omen: setup.omen, unlocked: unlocked(store.goals), tonight, brings: setup.keeper === "judith" && store.home ? ["ribbon"] : [], vows: store.wins ? setup.vows : [], gentle: first, leaves: placeIds.includes(setup.place) ? lying(setup.place).filter((id) => !store.seen[id]) : [] });
   run.daily = daily?.day ?? 0; run.week = daily?.key ?? 0;
   if (run.vows.includes("two")) for (const id of placeIds) sprites.land(id);
   if (run.rush) for (const id of Object.keys(places)) sprites.land(id);
@@ -185,6 +191,8 @@ function settle() {
   if (won && !paid.won && run.rush) paid.won = true;
   if (won && !paid.won) {
     paid.won = true; store.wins++; paid.harder = mark(store, run);
+    // Every night the two of you get home from, a companion is a little better at it.
+    if (run.pal && run.pal.state !== "lost") { const id = run.pal.id, had = palRank(store.friends[id]); store.friends[id] = (store.friends[id] ?? 0) + 1; if (palRank(store.friends[id]) > had) paid.grew = id; }
     if (run.nightIndex === store.nights && store.nights < nights.length - 1) { store.nights++; paid.opened = nights[store.nights].name; setup.night = store.nights; }
   }
   const fresh = record(store.seen, run, paid.noted); store.stubs += fresh.length * REWARD; paid.fresh.push(...fresh);
@@ -210,7 +218,9 @@ function finish() {
 /** The sun is up. Go in, or do not. A daily night or a weekly challenge always ends here, so that every score means the same thing. */
 function atDawn() {
   if (run.daily || run.week) return finish();
+  if (run.last && !run.ending) { run.ending = "met"; store.endings = [...store.endings.filter((x) => x !== "met"), "met"]; audio.play({ t: "starlight" }); }
   settle(); keepNight(run);
+  if (run.last) { ui.showHud(false); ui.quiet(); input.clear(); mode = "menu"; shownAt = performance.now(); ui.screens.ending(run); return sync(); }
   if (run.climb) { ui.showHud(false); ui.quiet(); input.clear(); mode = "menu"; shownAt = performance.now(); return ui.screens[run.ending ? "ending" : "summit"](run); }
   ui.showHud(false); ui.quiet(); input.clear();
   mode = "menu"; shownAt = performance.now();
@@ -218,7 +228,7 @@ function atDawn() {
 }
 /** One of two things, at the top of the ladder. It is remembered from then on. */
 function choose2(id) {
-  if (run?.status !== "won" || !run.climb || run.ending || !endingIds.includes(id)) return;
+  if (run?.status !== "won" || !run.climb || run.ending || !summitIds.includes(id)) return;
   run.ending = id; store.endings = [...store.endings.filter((x) => x !== id), id];
   settle(); keepNight(run); audio.play({ t: id === "lit" ? "sunrise" : "starlight" });
   ui.screens.ending(run); sync();
@@ -577,8 +587,16 @@ function present(e) {
   else if (e.t === "bound") ui.card([pairs[e.id].full.name, `${pairs[e.id].name}, grown. ${pairs[e.id].full.text}.`], 5200);
   else if (e.t === "pair") ui.card([pairs[e.id].name, `${pairs[e.id].text}.`], 4600);
   else if (e.t === "rest") ui.card(text.rush.rest(e.n, e.of, text.bossCards[e.next][0]), 4600);
-  else if (e.t === "elsewhere") e.leg ? ui.card(text.nextLeg(places[e.place].name, e.leg === 1), 4400) : ui.caption(places[e.place].name, 3000);
-  else if (e.t === "parish") { ui.card(text.parish(e.n), 4600); settle(); }
+  else if (e.t === "elsewhere") e.place === "road" ? ui.card(text.road, 5200) : e.leg ? ui.card(text.nextLeg(places[e.place].name, e.leg === 1), 4400) : ui.caption(places[e.place].name, 3000);
+  else if (e.t === "parish") { ui.card(text.parish(e.n), 4600); settle(); if (everywhere(run)) sprites.land("road"); }
+  else if (e.t === "jobseen") say(text.errands.seen[e.id], 3800);
+  else if (e.t === "job") ui.quiet(), ui.card([jobs[e.id].name, jobs[e.id].text], 4200);
+  else if (e.t === "jobdone") { if (!run.daily && !run.week && !store.jobs.includes(e.id)) store.jobs.push(e.id); ui.caption(text.errands.done[e.id], 3400); }
+  else if (e.t === "joblost") ui.caption(text.errands.lost[e.id], 3400);
+  else if (e.t === "cry") say(text.errands.crying, 2200);
+  else if (e.t === "stallmet") ui.quiet(), ui.card([stalls[e.kind].name, stalls[e.kind].text], 5200);
+  else if (e.t === "stall") ui.quiet();
+  else if (e.t === "stallover") ui.caption(text.stallOver(e.good, e.n, e.kind), 3400);
   else if (e.t === "pallost") ui.caption(text.lost[e.id], 5000);
   else if (e.t === "hush") say("Everything has stopped", 3800);
   else if (e.t === "knock") say(`Three knocks, ${text.side(e.a)}`);

@@ -157,6 +157,7 @@ export function stepDirector(run, dt) {
 
   // Between one place and the next nothing comes.
   if (run.rest) return;
+  if (run.last) { gifts(run, dt); blessings(run, dt); return; }
   const now = run.t - run.legAt;
   // New arrivals get one line, the first time.
   for (const j of run.plan.joins) if (!d.seen[j.type] && run.t >= j.at) { d.seen[j.type] = true; run.events.push({ t: "arrive", type: j.type }); spawnFew(run, j.type, 3); }
@@ -211,6 +212,7 @@ function spawnFew(run, type, n) {
 function company(run, type) { if (sworn(run, "two")) later(run, 6, "another", { type: run.rng.pick(GREAT.filter((id) => id !== type && !(run.tame && id === "showman"))) }); }
 soon.another = (run, { type }) => { bossIn(run, type); const b = run.bosses.at(-1); b.hp *= 1.7; b.maxHp = b.hp; b.dmg *= 1.2; b.second = true; };
 
+soon.waiting = (run) => bossIn(run, "before");
 function bossIn(run, type) {
   const a = run.rng.next() * TAU;
   run.hush = 0; run.frenzy = 0;

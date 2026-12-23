@@ -15,8 +15,14 @@ export function lean(x = 0, y = 0) {
   const k = Math.min(1, (l - DEAD) / (1 - DEAD - 0.06)) / l;
   return { x: x * k, y: y * k };
 }
-/** What the buttons are called on the one in your hands. */
-export const namesFor = (id = "") => (/054c|dualsense|dualshock|playstation|wireless controller/i.test(id) ? { a: "Cross", b: "Circle", y: "Triangle", start: "Options", mark: "✕" } : { a: "A", b: "B", y: "Y", start: "Menu", mark: "A" });
+const XBOX = { a: "A", b: "B", y: "Y", start: "Menu", mark: "A", top: "Y" };
+/**
+ * What the buttons are called on the one in your hands. The browser numbers them by where they are, so `a` is always
+ * the bottom one and `y` the top one, whatever is printed on them. Nintendo prints its letters the other way round.
+ */
+export const namesFor = (id = "") => (/045e|xbox|xinput/i.test(id) ? XBOX
+  : /057e|nintendo|switch|joy-?con|^pro controller/i.test(id) ? { a: "B", b: "A", y: "X", start: "Plus", mark: "B", top: "X" }
+  : /054c|dualsense|dualshock|playstation|wireless controller/i.test(id) ? { a: "Cross", b: "Circle", y: "Triangle", start: "Options", mark: "✕", top: "△" } : XBOX);
 /** Of some boxes, the one that is next in a direction. Straight ahead is worth more than close by. */
 export function nextBox(from, boxes, [dx, dy]) {
   let best = -1, least = Infinity;

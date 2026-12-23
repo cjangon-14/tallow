@@ -14,7 +14,7 @@ export const dread = (run) => { const h = run.hunter; return h ? Math.max(0, Mat
 
 export function stepHunter(run, dt) {
   const p = run.player, h = run.hunter;
-  if (run.climb || run.rush) return;
+  if (run.climb || run.rush || run.last) return;
   if (!h) {
     // It has manners. It never comes while one of the great ones is about, and never on anybody's first night.
     if (run.gentle || run.bosses.length || run.hush > 0 || run.gutter > 0 || (run.huntT -= dt) > 0) return;

@@ -16,7 +16,7 @@ const go = (r) => { r.player.hp = r.player.maxHp; step(r, STEP, { x: 0, y: 0 });
 test("every page is written, and every page can be found somewhere", () => {
   assert.deepEqual(Object.keys(story).sort(), [...allLeaves].sort()); assert.equal(leafIds.length, 20); assert.equal(schoolIds.length, 6);
   for (const [title, words] of Object.values(story)) { assert.ok(title.length > 5 && words.length > 80); assert.ok(!/[<>&—]/.test(title + words)); }
-  assert.ok(placeIds.every((p) => lying(p).every((id) => allLeaves.includes(id)) && places[p].name)); assert.ok(Object.keys(bossCards).every((b) => b === "morning" || allLeaves.includes(carried(b))));
+  assert.ok(placeIds.every((p) => lying(p).every((id) => allLeaves.includes(id)) && places[p].name)); assert.ok(Object.keys(bossCards).every((b) => ["morning", "before"].includes(b) || allLeaves.includes(carried(b))));
 });
 
 test("two pages turn up in a night, in order, and none once they have been read", () => {

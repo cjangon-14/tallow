@@ -5,7 +5,7 @@ import { now } from "./happenings.js";
 import { spawnEnemy, dropTallow, hurtEnemy, spillWax, eachInCircle, enemyScale } from "./combat.js";
 import { WADE, places } from "./places.js";
 import { bent } from "./data.js";
-import { LANTERN } from "./pals.js";
+import { lantern } from "./pals.js";
 import { HALF, THICK, wallAt } from "./climb.js";
 
 const TAU = Math.PI * 2;
@@ -237,7 +237,7 @@ export function stepEnemies(run, dt) {
     const dx = p.x - e.x, dy = p.y - e.y;
     const d = Math.hypot(dx, dy) || 1;
     const ux = dx / d, uy = dy / d;
-    e.lit = (d < run.light * 0.98 && run.gutter <= 0) || (run.pal?.id === "child" && run.pal.state === "with" && Math.hypot(e.x - run.pal.x, e.y - run.pal.y) < LANTERN);
+    e.lit = (d < run.light * 0.98 && run.gutter <= 0) || (run.pal?.id === "child" && run.pal.state === "with" && Math.hypot(e.x - run.pal.x, e.y - run.pal.y) < lantern(run.pal));
     if (Math.abs(dx) > 3 && e.state !== "hit") e.face = dx > 0 ? 1 : -1;
     if (e.boss) { bosses[e.type](run, e, ux, uy, d, dt); touch(run, e, d); continue; }
     if (e.called > 0) { stepCalled(run, e, dt); continue; }
@@ -602,6 +602,48 @@ const bosses = {
       e.spots = null; run.events.push({ t: "noon", x: e.x, y: e.y });
     }
     beat(run, e, "walk", rage ? 1 : 1.7);
+  },
+
+  /**
+   * It does what you do, because it was you. A long pole for the lamps, embers, and a way of putting the light out
+   * so that it can be somewhere else when it comes back.
+   */
+  before(run, e, ux, uy, d, dt) {
+    const p = run.player, rage = raging(run, e), a = Math.atan2(uy, ux);
+    e.st -= dt;
+    if (e.state === "walk") {
+      if (d > 85) walk(e, ux, uy, e.speed * (rage ? 1.35 : 1) * (d > 430 ? 4 : 1), dt);
+      if (e.st > 0) return;
+      e.does = turn(run, e, ["pole", "lamps", "blow", "embers"], "rounds", rage);
+      if (e.does === "pole") {
+        // Across you, one side and then the other, and the last one down the middle.
+        [-0.5, 0.5, 0].forEach((o, i) => { const t = 0.85 + i * 0.42; run.strikes.push({ x: e.x, y: e.y, a: a + o, len: 330, w: 27, t, max: t, dmg: e.dmg, by: e.type, ev: "strike" }); });
+        return beat(run, e, "wind", 1.6);
+      }
+      if (e.does === "lamps") {
+        // They come down round you in the order in which he used to light them.
+        const q = run.rng.next() * TAU, x = p.x, y = p.y; for (let i = 0; i < (rage ? 8 : 6); i++) ring(run, e, x + Math.cos(q + i * 1.05) * 88, y + Math.sin(q + i * 1.05) * 80, 50, 0.9 + i * 0.24, 0.85, "splash");
+        ring(run, e, x, y, 54, 0.9, 0.85, "splash");
+        return beat(run, e, "wind", 1.4);
+      }
+      if (e.does === "blow") { run.gutter = Math.max(run.gutter, 1.5); run.events.push({ t: "gutter", dur: 1.5 }); e.hidden = true; return beat(run, e, "gone", 1.1); }
+      if (e.does === "embers") return beat(run, e, "wind", 0.9);
+      // The whole round, all forty, from where it is standing out to the edge of the dark.
+      for (let k = 0; k < 3; k++) { const n = 7 + k * 5, r = 105 + k * 100; for (let i = 0; i < n; i++) ring(run, e, e.x + Math.cos(((i + k / 2) / n) * TAU) * r, e.y + Math.sin(((i + k / 2) / n) * TAU) * r * 0.95, 45, 1 + k * 0.5, 0.9, "splash"); }
+      return beat(run, e, "wind", 2.1);
+    }
+    if (e.st > 0) return;
+    if (e.state === "gone") {
+      // Behind you, whichever way you went.
+      const m = Math.hypot(p.mx, p.my), q = m > 0.1 ? Math.atan2(-p.my, -p.mx) : a; e.hidden = false; e.x = e.px = p.x + Math.cos(q) * 150; e.y = e.py = p.y + Math.sin(q) * 150; e.touchT = 0.6;
+      ring(run, e, e.x, e.y, 128, 0.85, 1); return beat(run, e, "wind", 0.85);
+    }
+    if (e.state === "wind" && e.does === "embers") {
+      for (let k = 0; k < (rage ? 3 : 2); k++) { const n = 20, gap = run.rng.int(n), v = 100 + k * 40; for (let i = 0; i < n; i++) if ((i - gap + n) % n > 3) shot(run, e, e.x, e.y - 20, (i / n) * TAU + k * 0.15, v, 5, 12, 8); }
+      run.events.push({ t: "burst", x: e.x, y: e.y - 40, r: 60 });
+    }
+    if (e.state === "wind") return beat(run, e, "hit", 0.45);
+    beat(run, e, "walk", rage ? 0.9 : 1.5);
   },
 
   /** Crawls, pours, sings, drags. Below half health she starts pinching the wick. */

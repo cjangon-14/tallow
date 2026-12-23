@@ -14,6 +14,8 @@ export const places = {
   fair: { name: "The Martinmas Fair", text: "The roundabouts start by themselves. They throw off whatever is on them.", boss: "showman", own: ["barker", "galloper", "juggler"], feature: "round", chunk: 440, share: 0.55, r: [80, 102] },
   // Kept apart from the rest: nobody ends up in here by chance, and no daily night is held here. See climb.js.
   chimney: { name: "The Chimney", text: "Climb. The wax is coming up behind you.", boss: "render", last: "morning", own: ["sweep", "taper", "dipped"] },
+  // Where the road goes once there is nowhere left that is dark. Only somebody who stays out for five dawns ever sees it. See journey.js.
+  road: { name: "The Works Road", text: "Forty lamps, and none of them lit.", boss: "before", last: "before", own: [] },
 };
 /** The places a night can turn out to be in. */
 /** What there was before the fair came. */

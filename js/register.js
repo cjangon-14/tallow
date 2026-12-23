@@ -41,6 +41,7 @@ const great = {
   showman: "He promised that nobody would go home disappointed. Nobody has gone home.",
   render: "She only ever wanted there to be enough light for everybody.",
   morning: "Three hundred and six lamplighters. You know some of the hands.",
+  before: "Its coat is the same as yours, and has been mended in the same places.",
 };
 const found = {
   molar: "It is not yours. You checked.", stub: "Still warm.", dirt: "From a plot with your surname on it.", heel: "The other shoe is still out there, walking.",
@@ -59,6 +60,7 @@ const ground = {
   works: "It closed in the spring, after the inspection. The inspector is still here.",
   school: "There are eleven coats in the cloakroom, and a twelfth peg with nothing on it.",
   fair: "It came for one week, in November. The grass under the stalls has gone on growing round the wheels.",
+  road: "There are forty lamp posts on it. The last one stands outside the works gate.",
   chimney: "It was built a good deal taller than the plans, and nobody remembers adding to it.",
 };
 

@@ -3,6 +3,7 @@ import { TAU, C, blob, poly, oval, line, curve, limb, flesh, hand, pressedFace, 
 import { props as yard, flats as yardFlats, skull, bone } from "./scenery.js";
 import { props as school, flats as schoolFlats, blockFloor } from "./school.js";
 import { props as fair, flats as fairFlats } from "./fair.js";
+import { props as road, flats as roadFlats } from "./errands.js";
 import { props as shaft, flats as shaftFlats, flagFloor } from "./climbers.js";
 
 const same = { effigy0: yard.effigy0, effigy1: yard.effigy1, effigy2: yard.effigy2 };
@@ -100,6 +101,8 @@ export const lands = {
     look: { seed: 41, rgb: [98, 82, 58], blood: 0.7, blades: 0, stones: 26, leaves: 0, cracks: 8, floor: blockFloor } },
   fair: { props: { ...same, ...fair }, flats: fairFlats, kinds: ["shy", "tent", "gallopers", "organ", "scales", "swing", "prizes", "hiring", "tent", "effigy", null, null, null, null, null, null, null], flat: ["tickets", "straw", "hoops", "flags", "apples", "ruts", "straw", "bones", null, null, null, null], dark: "rgba(5,5,7,0.978)", shade: "15,13,11",
     look: { seed: 53, rgb: [84, 82, 56], blood: 0.8, blades: 1900, grass: ["rgba(11,13,7,0.62)", "rgba(112,108,66,0.32)", "rgba(48,56,30,0.58)", "rgba(150,132,78,0.24)"], stones: 40, leaves: 34, cracks: 14 } },
+  road: { props: road, flats: roadFlats, kinds: ["lamppost", "ladder", "lanterns", "milestone", "boots", "stile", "lamppost", "lamppost", null, null, null, null, null, null], flat: ["ruts", "stubs", "ruts", "bones", null, null, null],
+    look: { seed: 61, rgb: [70, 68, 74], blood: 0.2, blades: 900, grass: ["rgba(10,11,14,0.6)", "rgba(96,98,96,0.28)", "rgba(40,46,46,0.55)", "rgba(120,120,112,0.2)"], stones: 70, leaves: 20, cracks: 20 } },
   chimney: { props: shaft, flats: shaftFlats, kinds: ["ladder", "stuck", "tapers", "spool", "brushes", "cage", "tapers", "effigy", null, null, null, null, null, null, null, null], flat: ["grating", "soot", "brush", "tally", "bones", "soot", null, null, null, null], dark: "rgba(7,4,3,0.978)", air: "ash", shade: "16,9,7",
     look: { seed: 29, rgb: [92, 72, 62], blood: 0.5, blades: 0, stones: 22, leaves: 0, cracks: 16, floor: flagFloor } },
 };

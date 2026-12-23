@@ -80,7 +80,7 @@ test("offers never repeat, never exceed the slots, and fall back to gifts when a
     const offers = drawOffers(r);
     assert.equal(new Set(offers.map((o) => o.kind + o.id)).size, 3);
     applyUpgrade(r, offers[0]);
-    assert.ok(r.weapons.length <= MAX_WEAPONS && r.charms.length <= MAX_CHARMS + r.stats.slots);
+    assert.ok(r.weapons.length <= MAX_WEAPONS && r.charms.length <= MAX_CHARMS + r.stats.slots + r.weapons.filter((w) => w.evolved || w.level >= MAX_LEVEL).length);
     assert.ok(r.weapons.every((w) => w.level <= (w.evolved ? FULL : MAX_LEVEL)) && r.charms.every((c) => c.level <= MAX_LEVEL));
   }
   assert.ok(upgradePool(r).length === 0 || drawOffers(r).length === 3);

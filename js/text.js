@@ -35,7 +35,7 @@ export const arrivals = {
   juggler: ["Jugglers", "The clubs come down in a line, one after another. Step off the line."],
 };
 
-export const rages = { deacon: "He has found more arms to reach with", showman: "He has stopped smiling with all but one of them", headmaster: "He is starting the register again, from the beginning", ferryman: "The others in the boat have started to row", overseer: "He has stopped shouting. The pipes are doing it for him", morning: "It has started to remember that it was people" };
+export const rages = { deacon: "He has found more arms to reach with", showman: "He has stopped smiling with all but one of them", headmaster: "He is starting the register again, from the beginning", ferryman: "The others in the boat have started to row", overseer: "He has stopped shouting. The pipes are doing it for him", morning: "It has started to remember that it was people", before: "It has put its lamp down and taken the pole in both hands" };
 export const bossCards = {
   deacon: ["The Long Deacon", "He would like a word with you."],
   ferryman: ["The Ferryman", "There is room for one more."],
@@ -44,6 +44,7 @@ export const bossCards = {
   showman: ["The Showman", "Everybody gets a turn."],
   render: ["Mother Render", "Every candle in this parish was somebody."],
   morning: ["The Morning", "It is everyone who climbed up before you."],
+  before: ["The One Before", "It has stopped walking. Here, it can be hurt."],
 };
 /** Whoever carried the lamp until you did. */
 export const before = { card: ["The One Before", "It cannot be hurt. Walk away from it."], gone: "It has given up. It left some oil behind", caught: "It took most of your light with it" };
@@ -72,6 +73,7 @@ export const openings = {
   works: [...every, "This is where the candles were made. The fires were never put out."],
   school: [...every, "The bell still rings at four o'clock. Nobody has ever been let out."],
   fair: [...every, "The fair came for a week, and that was a long time ago. All the lamps are still lit."],
+  road: [...every, "There is nowhere else left to go."],
   chimney: ["You have read all of it now. You know what the ladder is for.", "Four floors, and a hatch at the top of each. They open when they are ready.", "The vat is boiling over, down there. It has been waiting for you to come in."],
 };
 
@@ -143,7 +145,7 @@ export const endings = {
     lines: [
       "You put the lamp to the wick, and then you hold on to it, because that is how it is done.",
       "It does not hurt. You can see the whole parish from up here: the church, the white posts across the fen, washing on a line. The dead have stopped where they were and turned up their faces. They look like people waiting for a train.",
-      "Doors open. Somebody carries a chair out into the lane and just sits in it. A dog runs in a circle. Nobody down there has seen their own hands properly since the ninth of November.",
+      "Doors open. Somebody carries a chair out into the lane and just sits in it. A dog runs in a circle. It has been a long time since any of them had a day as clear as this one.",
       "You burn as slowly as you can.",
     ],
     keeper: {
@@ -151,6 +153,7 @@ export const endings = {
       crake: "You can see every grave you ever dug. From here they look like a garden.",
       isolde: "At noon the bells ring, all of them, and you feel it in the bricks. You had forgotten that you knew the tune.",
       ashe: "There are eleven children in the school yard. You count them, and then you count them again, and it is eleven.",
+      tam: "Somebody in the lane has picked up three apples and is trying to keep them in the air. They are dreadful at it. You would like to shout down and tell them not to look at their hands.",
       judith: "Your father has come out of the shop with his hat in his hand. He is holding two cups, and he is looking straight at you.",
       yesterday: "You did know the way, after all. This time you remember to look at everything.",
     },
@@ -161,7 +164,7 @@ export const endings = {
     lines: [
       "You blow out the lamp.",
       "You wait for it. You stand at the top of the chimney with your eyes shut and your hand over your mouth, and you wait for the thing that everybody was fed to.",
-      "Nothing comes. A bit of wind does. When you open your eyes they have had time to get used to it, and there are stars. There are thousands. They have been there the whole time, behind all that light.",
+      "Nothing comes. A bit of wind does. When you open your eyes they have had time to get used to it, and there are stars. There are thousands. They have been there the whole time, on the other side of the smoke.",
       "Down in the lane somebody has lit a lamp and put it in a window. It is oil, and it smells of oil. Then there is another one further on, and after a while there are forty.",
     ],
     keeper: {
@@ -169,10 +172,30 @@ export const endings = {
       crake: "There is a good deal of digging to do. You start with the ones who were never put back, and this time you write the names down.",
       isolde: "You ring the bell once, for the ones in the wax. You feel it stop, and you let it.",
       ashe: "You open the register at the last page and read out all of the names, and after each of them you leave time for somebody to answer.",
+      tam: "You have one club left in your belt. You throw it up into the dark as high as you can, and wait, and it comes down into your hand.",
       judith: "Your father has shut the shop. The stock is down from the ceiling, every pair of hands, and he has taken a spade and started on the first grave himself.",
       yesterday: "You had thought you would go out when it did. You sit on the edge of the bricks for a while, being nobody's day at all, and it is lovely.",
     },
-    last: "In a week or so, and a little to the left of where anybody expected, it starts to get light by itself.",
+    last: "It takes the wind about a week to shift the last of the smoke. Then one morning, a little to the left of where anybody expected, it starts to get light by itself.",
+  },
+  met: {
+    title: "Two lamps", tag: "Somebody is walking home with you.", under: "Two lamps went home by the works road this morning.",
+    lines: [
+      "It sits down in the road. Close to, it is only somebody very tired, in a coat the same as yours.",
+      "It holds out its lamp, and you see that the lamp is dry. They sent it to the works, the night before they gave the job to you. It got as far as the gate and could not go in, and after that it did not know where else to go.",
+      "So it has been following the only light there was. You think of all the times you ran.",
+      "You pour half of your oil into its lamp, and light the wick from your own. The sun has come up five times tonight, and neither of you ever saw it go down. You look at the chimney for a while. Then you both turn round.",
+    ],
+    keeper: {
+      maud: "It asks how many lamps you used to do of a night. You tell it forty. It says it never managed more than thirty-six.",
+      crake: "You dug a grave for it, back in the winter, and you tell it so. It asks if it was a good one. You say that it was.",
+      isolde: "It hums as it walks. It is the tune you used to ring on Sundays, with one note wrong, and you do not say anything about the note.",
+      ashe: "You ask for its name, to put in the register. It has to think. You tell it there is no hurry.",
+      judith: "It used to buy its candles from your father. It says he always put in one more than you had paid for.",
+      yesterday: "It asks you what day it is. You have to tell it that you are not sure you are the one to ask.",
+      tam: "You throw it a club without thinking, and it catches it. You do not know which of you is more surprised.",
+    },
+    last: "You go past the works without stopping. It is a long way home, and you take it in turns to hold the light while the other one looks where you are going.",
   },
 };
 
@@ -218,6 +241,16 @@ export const refused = "You do not have enough health to pay";
 /** Each time she is put down again. */
 export const parish = (n) => [["", "", "A second dawn", "A third dawn", "A fourth dawn", "A fifth dawn"][n] ?? "Another dawn", "It is over in a few seconds. Take what she left you, and hold on to the lamp."];
 export const nextLeg = (name, first) => [name, first ? "This is where you light the lamp again. Eight more minutes." : "Eight more minutes. They have all got stronger."];
+
+/** Jobs, and the two stalls. */
+export const errands = {
+  seen: { yard: "Some of the graves have been left open", fen: "There is a white post out there, where there was not one before", works: "Somewhere there is a valve still turning", school: "There is a child crying, not far off", fair: "Some of the wooden horses are missing" },
+  done: { yard: "They are quiet now", fen: "The path goes where it used to", works: "That is one fire out", school: "Somebody opened the door and let the child in", fair: "All four of them, and only one has bitten you" },
+  lost: { yard: "The earth has gone cold. Leave them", fen: "The posts have moved again", works: "The valve has rusted open", school: "The child has gone to hide. You are too late", fair: "The horses have run off into the dark" },
+  crying: "The child has been knocked down. Give them a moment",
+};
+export const stallOver = (good, n, kind) => (good ? (kind === "shy" ? `${n} out of ten. You have won` : `${n} out of three. You have won`) : kind === "shy" ? `${n} out of ten. You needed six` : `${n} out of three. You needed two`);
+export const road = ["The Works Road", "You have run out of places. There is somebody standing in the road."];
 
 /** Amos Candler, behind his counter. Nobody has told him about his daughter. */
 export const chandler = {

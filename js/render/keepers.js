@@ -1,5 +1,5 @@
 /**
- * The six who carry the lamp. Feet at 0, facing right, about sixty tall.
+ * The seven who carry the lamp. Feet at 0, facing right, about sixty tall.
  * Each has a build, a walk and an outline of their own, so that they can be told apart by shape alone.
  */
 import { coats } from "../engine/data.js";
@@ -197,6 +197,30 @@ const draw = {
     limb(g, "#80591f", [[6, -42], [13, -33], [20, -35]], 6.4, 4.6); limb(g, "#e6bd6a", [[6.6, -43], [13, -34.6], [20, -36]], 3.4, 2.4); for (const [x, l] of [[10, 6], [15, 8]]) { limb(g, "#c1903f", [[x, -34], [x, -34 + l]], 2, 2.4); oval(g, run, x, -34 + l, 1.2, 1.6); } hand(g, "#c1903f", 20, -35, -0.1, 7, 4, 1.1, 1.7, -0.5);
     const y = -43 + Math.sin(p) * 1.2; for (let i = 0; i < 9; i++) { const q = (i / 9) * TAU + p * 0.11, l = i % 2 ? 9.6 : 8; poly(g, "#e2701f", [[24 + Math.cos(q - 0.3) * 5, y + Math.sin(q - 0.3) * 5], [24 + Math.cos(q) * l, y + Math.sin(q) * l], [24 + Math.cos(q + 0.3) * 5, y + Math.sin(q + 0.3) * 5]]); } oval(g, "#f9a53c", 24, y, 5.8); oval(g, "#ffe08c", 24.4, y - 0.4, 4.2); oval(g, "#fffdf0", 24.8, y - 0.8, 2.3);
   },
+
+  /** The juggler's boy. All elbows, in a jacket that was cut down from somebody's costume. */
+  tam(g, { s, c, p, idle }) {
+    const K = ["#1c2f2d", "#35625c", "#5f978d"];
+    // Four clubs in a sling, and one that does not match.
+    for (const [x, a, r] of [[-15, -0.42, 0], [-12, -0.24, 1], [-9, -0.05, 0], [-17, -0.62, 1]]) { g.save(); g.translate(x, -40); g.rotate(a); limb(g, C.woodDark, [[0, 10], [0, -4]], 2.6, 4); blob(g, "#0f0a08", [[-4.6, -3], [-4, -17], [0, -20], [4, -17], [4.6, -3]]); blob(g, r ? "#a8392a" : "#d9caa0", [[-3, -4], [-2.8, -16], [0, -18], [2.8, -16], [3, -4]]); line(g, r ? "#d9caa0" : "#a8392a", 1.6, [-3.4, -9], [3.4, -9]); g.restore(); }
+    legs(g, s, c, idle, { cloth: ["#2b1712", "#7a2c22"], boot: ["#0f0a08", "#4a3524"], w: 5, gap: 2.8, reach: 11 }); for (const d of [-1, 1]) for (let i = 0; i < 2; i++) poly(g, "#cdbd92", [[d * 3 + s * d * 6 - 1.4, -13 - i * 5], [d * 3 + s * d * 6 + 0.6, -15.6 - i * 5], [d * 3 + s * d * 6 + 2.4, -13 - i * 5], [d * 3 + s * d * 6 + 0.6, -10.4 - i * 5]]);
+    // Tails that were made for a taller man.
+    poly(g, lit(g, -13, 12, "#142220", K[0], K[1]), [[-11 - s * 2.4, -9], [-9, -24], [6, -24], [8, -17], [1, -18], [-3 - s, -7], [-7, -14]]);
+    blob(g, lit(g, -12, 12, K[0], K[1], K[2]), [[-10, -20], [-10.6, -34], [-7, -45], [6, -46], [10, -36], [9.4, -20], [0, -18]]);
+    for (let r = 0; r < 4; r++) for (let i = 0; i < 2; i++) { const x = -3 + i * 6 + (r % 2) * 3, y = -24 - r * 5.4; poly(g, (r + i) % 2 ? "#b8432f" : "#d9b45a", [[x, y - 3.4], [x + 2, y], [x, y + 3.4], [x - 2, y]]); }
+    line(g, "#0f0a08", 2.6, [-10, -21], [9.6, -21]); fold(g, "#142220", null, [-8, -40], [-7, -30], [-9, -22]); oval(g, "#d9b45a", 8, -26, 1.1); oval(g, "#d9b45a", 8.4, -32, 1.1);
+    // The far hand always has one in the air.
+    const t = idle ? p : p * 0.5, hy = -34 + Math.sin(t) * 2; limb(g, K[0], [[-7, -42], [-16, -36], [-19, hy]], 5.4, 4.2); limb(g, K[1], [[-7, -43], [-15.6, -37], [-18.6, hy]], 3, 2.4); hand(g, "#c9a585", -19, hy, -1.7, 6, 4, 0.9, 1.5, 0.3);
+    { const k = Math.abs(Math.sin(t)); g.save(); g.translate(-19, hy - 13 - k * 15); g.rotate(t * 2); limb(g, C.woodDark, [[0, 9], [0, 1]], 2.4, 3.6); blob(g, "#0f0a08", [[-4, 2], [-3.4, -9], [0, -12], [3.4, -9], [4, 2]]); blob(g, "#d9caa0", [[-2.8, 1], [-2.4, -8.6], [0, -10], [2.4, -8.6], [2.8, 1]]); line(g, "#a8392a", 1.6, [-3, -4], [3, -4]); g.restore(); }
+    // A ruff, gone soft, and an old bruise under one eye.
+    for (let i = 0; i < 9; i++) { const q = (i / 8) * Math.PI; oval(g, i % 2 ? "#e4d9ba" : "#a89b7c", 1 + Math.cos(q) * 10, -45 + Math.sin(q) * 3.4, 2.8, 2.6); }
+    blob(g, "#6b4f3b", [[-7, -48], [-8, -58], [0, -64], [9, -60], [10, -50], [4, -45]]); blob(g, lit(g, -4, 11, "#8d6c53", "#c9a585", "#e3c6a2"), [[-3, -48], [-4, -57], [2, -61], [9, -58], [10, -51], [5, -46]]); poly(g, "#e3c6a2", [[9, -55], [12, -52], [9, -51]]);
+    eye(g, 6.4, -54.4, 1.7, 1.7, "#ffe2a0"); oval(g, "rgba(92,52,92,.5)", 6, -51.8, 2.2, 1.1); line(g, "#5a3424", 1.1, [4, -57.4], [8.4, -57.8]); curve(g, "#7a2c22", 1.2, [5.4, -49], [8, -48], [10, -49.6]);
+    for (let i = 0; i < 5; i++) curve(g, i % 2 ? "#b0673a" : "#6d3a20", 2.8, [-3 + i * 1.6, -62], [-7 + i * 0.8, -58 + i], [-8 + i * 0.7, -50 + i * 1.6]);
+    // One horn of the cap is missing. He has never said how.
+    blob(g, "#4a1410", [[-9, -58], [-8, -66], [1, -70], [9, -65], [10, -59], [0, -62]]); blob(g, "#a8392a", [[0, -61], [0, -68], [6, -67], [9, -61]]); limb(g, "#4a1410", [[-5, -66], [-14, -72], [-19 - s * 2, -64 + c]], 7, 3); limb(g, "#a8392a", [[-5, -67], [-13, -72.6], [-18 - s * 2, -65 + c]], 3, 1.6); oval(g, "#d9b45a", -19.4 - s * 2, -62.4 + c, 2.3); line(g, "#d9b45a", 1.6, [-8.4, -59.4], [0, -62.4], [9.8, -59.8]);
+    carry(g, s, p, idle, K, { from: [2, -40], elbow: [9.6, -30], w: 6, cuff: "#d9b45a", skin: ["#8d6c53", "#c9a585"] });
+  },
 };
 
 export const keeperIds = Object.keys(draw);
@@ -207,6 +231,7 @@ const cloth = {
   isolde: "2a100f 6a2c29 a5584a 1b0c0b 4a201d 7d3a32 280f0e 5f2825 994d40 240d0c 1d0c0b 96483c",
   ashe: "10151b 2f3a47 667786 0a0e13 1f2832 506070 141b22 121820 303c49 6b7d8d 0c1116 6d7f8f 35414e",
   judith: "59564a a19b84 dcd5b8 3f3b30 7c7662 5d5847 4a4536 7d765f 9d9679 6d6856 b8b196 e8e1c4 4c4636 8e866c",
+  tam: "1c2f2d 35625c 5f978d 142220",
   yesterday: "7a5520 c1903f e9c578 a87a31 80591f b98a3c e0b562 94692a c89744 6d461a a4742c d9ac58 c18f3f f3d38a b5853a e3bd6c e6bd6a",
 };
 /** The same drawing board, with some of the paints swapped. Light stays light and dark stays dark. */
@@ -228,6 +253,6 @@ export const keeper = (id, coat = "own") => (g, q) => paint(id)(coats[coat]?.rgb
 const paint = (id) => (g, { p, idle }) => {
   const s = idle ? 0 : Math.sin(p), c = idle ? 0 : Math.cos(p);
   // Crake lands heavily. Isolde hardly lands at all.
-  g.translate(0, -(idle ? Math.sin(p) * 0.5 + 0.5 : Math.abs(c) * { crake: 1.2, isolde: 2.8, ashe: 0.7, yesterday: 0.8 }[id] || (idle ? 0 : Math.abs(c) * 1.8)));
+  g.translate(0, -(idle ? Math.sin(p) * 0.5 + 0.5 : Math.abs(c) * { crake: 1.2, isolde: 2.8, ashe: 0.7, yesterday: 0.8, tam: 3.2 }[id] || (idle ? 0 : Math.abs(c) * 1.8)));
   draw[id](g, { s, c, p, idle });
 };

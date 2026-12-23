@@ -5,6 +5,8 @@ import { choose, closeReliquary, answer, choosePath } from "./world.js";
 import { grate, inPool } from "./places.js";
 import { HALF, DOOR, THICK, wallAt, floorOf } from "./climb.js";
 import { kneeling, CART } from "./happenings.js";
+import { jobSpots } from "./jobs.js";
+import { needle, STAND } from "./stalls.js";
 
 export function botInput(run, skill = 1) {
   const p = run.player, h = run.hap;
@@ -13,6 +15,11 @@ export function botInput(run, skill = 1) {
   const c = run.climb, here = c && floorOf(p.y), shade = run.bosses.find((b) => b.spots)?.spots.reduce((a, s) => (!a || Math.hypot(s.x - p.x, s.y - p.y) < Math.hypot(a.x - p.x, a.y - p.y) ? s : a), null);
   // Through the hatch as soon as there is one: first to the foot of it, and then up.
   const goal = shade && Math.hypot(shade.x - p.x, shade.y - p.y) > shade.r - 22 ? shade : c && here < c.open ? (Math.abs(p.x) < DOOR - 25 ? { x: 0, y: wallAt(here + 1) - 160 } : { x: 0, y: wallAt(here + 1) + 80 }) : null;
+  // Whatever it has started, or could start. It stays with the child, and it plays both stalls.
+  const errands = jobSpots(run).filter((s) => run.job.state === "on" || Math.hypot(s.x - p.x, s.y - p.y) < 800), kid = run.job?.child;
+  if (kid && run.job.state === "on") { errands.length = 0; errands.push({ x: kid.x, y: kid.y, hold: 60 }); }
+  if (run.job?.id === "yard" || run.job?.id === "works") { errands.sort((m, n) => Math.hypot(m.x - p.x, m.y - p.y) - Math.hypot(n.x - p.x, n.y - p.y)); errands.length = Math.min(1, errands.length); for (const s of errands) s.hold = 26; }
+  for (const s of run.stalls) if (s.state === "on") { errands.length = 0; if (s.head) errands.push({ x: s.head.x, y: s.head.y }); else if (s.kind === "scales") errands.push(s.on && Math.abs(needle(s) - s.gold) < 0.1 && s.t > 0.3 ? { x: s.x + 200, y: s.y } : { x: s.x, y: s.y, hold: 16 }); break; } else if (s.state === "open" && !run.bosses.length && Math.hypot(s.x - p.x, s.y - p.y) < 900) errands.push({ x: s.x, y: s.y, hold: STAND - 14 });
   let best = null, bs = -Infinity;
   for (let i = 0; i <= 16; i++) {
     const a = (i / 16) * Math.PI * 2, still = i === 16;
@@ -53,6 +60,7 @@ export function botInput(run, skill = 1) {
       const dx = s.x - p.x, dy = s.y - p.y, l = Math.hypot(dx, dy) || 1;
       if (l < 40) { if (still) score += 3; } else if (l < 700) score += ((dx * ux + dy * uy) / l) * 60 * (18 / (l + 40));
     }
+    for (const s of errands) { const dx = s.x - p.x, dy = s.y - p.y, l = Math.hypot(dx, dy) || 1; if (s.hold && l < s.hold) { if (still) score += 4; } else score += ((dx * ux + dy * uy) / l) * (run.job?.state === "on" || run.stalls.some((q) => q.state === "on") ? 7 : 60 * (18 / (l + 40))); }
     if (goal) { const dx = goal.x - p.x, dy = goal.y - p.y, l = Math.hypot(dx, dy) || 1; score += ((dx * ux + dy * uy) / l) * (goal === shade ? 26 : 9); }
     else if (shade) score += still ? 14 : 0;
     if (c) {
