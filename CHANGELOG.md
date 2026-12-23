@@ -3,6 +3,11 @@
 To release a version: add a section here, then change the number in `js/version.js` and `package.json`.
 Fixes raise the last number (1.0.1), new content the middle one (1.1.0), and a big overhaul the first (2.0.0).
 
+## 2.15.2 (23 December 2026)
+
+- The three skills have new, warmer sounds. The hiss is gone from them, and turned down in everything else
+- Phones have a mix of their own: music their speakers can play, no bass that only makes them rattle, and much less work, so the sound should not crackle
+
 ## 2.15.1 (23 December 2026)
 
 - Chests spin before they stop on what is inside. Press to skip, or turn it off in Settings

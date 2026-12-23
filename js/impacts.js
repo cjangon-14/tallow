@@ -25,10 +25,10 @@ function cracks(count, over, sharp) {
 }
 
 const recipes = {
-  hit: [4, 0.13, 1.1, (dt) => { const body = fall(dt, 105, 260, 46), meat = soft(0.22); return (t, n) => body(t) * Math.exp(-t * 30) + n * Math.exp(-t * 230) * 0.5 + meat(n) * Math.exp(-t * 42) * 1.3; }],
-  crit: [3, 0.26, 1.1, (dt) => { const body = fall(dt, 90, 330, 36), snap = cracks(4, 0.035, 170); return (t, n) => body(t) * Math.exp(-t * 20) + snap(t, n) * 0.55 + (Math.sin(TAU * 1870 * t) + 0.6 * Math.sin(TAU * 2790 * t)) * Math.exp(-t * 26) * 0.2; }],
-  kill: [5, 0.3, 1.1, (dt) => { const body = fall(dt, 82, 210, 27), crunch = cracks(7, 0.1, 95), wet = soft(0.13); return (t, n) => body(t) * Math.exp(-t * 14) + crunch(t, n) * 0.42 + wet(n) * (0.6 + 0.4 * Math.sin(TAU * 37 * t)) * Math.exp(-t * 15) * 1.8; }],
-  heavy: [2, 0.8, 0.9, (dt) => { const body = fall(dt, 84, 130, 17), rubble = cracks(14, 0.32, 38), low = soft(0.06); return (t, n) => body(t) * Math.exp(-t * 6.5) + rubble(t, n) * 0.12 + low(n) * Math.exp(-t * 7) * 1.3; }],
+  hit: [4, 0.13, 1.1, (dt) => { const body = fall(dt, 105, 260, 46), meat = soft(0.22); return (t, n) => body(t) * Math.exp(-t * 30) + n * Math.exp(-t * 230) * 0.3 + meat(n) * Math.exp(-t * 42) * 1.3; }],
+  crit: [3, 0.26, 1.1, (dt) => { const body = fall(dt, 90, 330, 36), snap = cracks(4, 0.035, 170); return (t, n) => body(t) * Math.exp(-t * 20) + snap(t, n) * 0.3 + (Math.sin(TAU * 1870 * t) + 0.6 * Math.sin(TAU * 2790 * t)) * Math.exp(-t * 26) * 0.2; }],
+  kill: [5, 0.3, 1.1, (dt) => { const body = fall(dt, 82, 210, 27), crunch = cracks(7, 0.1, 95), wet = soft(0.13); return (t, n) => body(t) * Math.exp(-t * 14) + crunch(t, n) * 0.24 + wet(n) * (0.6 + 0.4 * Math.sin(TAU * 37 * t)) * Math.exp(-t * 15) * 1.8; }],
+  heavy: [2, 0.8, 0.9, (dt) => { const body = fall(dt, 84, 130, 17), rubble = cracks(14, 0.32, 38), low = soft(0.06); return (t, n) => body(t) * Math.exp(-t * 6.5) + rubble(t, n) * 0.05 + low(n) * Math.exp(-t * 7) * 1.3; }],
   // Fat landing in the lamp: a drop, with a small glass edge to it.
   drip: [1, 0.2, 1.1, (dt) => { let ph = 0; return (t) => { ph += TAU * 440 * (1 - 0.3 * Math.exp(-t * 120)) * dt; return (Math.sin(ph) + 0.4 * Math.sin(ph * 2) * Math.exp(-t * 30) + 0.22 * Math.sin(ph * 5.4) * Math.exp(-t * 90)) * Math.exp(-t * 21) * Math.min(1, t * 900); }; }],
 };

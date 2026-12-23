@@ -1,5 +1,6 @@
 /**
  * All sound is synthesised here with the Web Audio API: no samples, no downloads.
+ * It should sound like wood, wax, bone and bells: low and warm. Bare noise reads as static, so it is kept dark and quiet.
  * Ambience follows the director's tension; cues are panned to where they come from.
  */
 import { cookAll, climb, marks } from "./impacts.js";
@@ -9,7 +10,11 @@ const MOOD = 0.62;
 const rnd = (a, b) => a + Math.random() * (b - a);
 
 export function createAudio(settings) {
-  let ctx = null, master, amb, mood, duck, sfx, made, wet, noiseBuf, drone, wind, dread, choirGain, ring;
+  // A phone has a speaker the size of a fingernail and a slower processor, so it gets less bass, a smaller room and fewer sounds at once.
+  const phone = matchMedia("(pointer: coarse)").matches, MANY = phone ? 26 : 90;
+  let voices = 0;
+  const count = (node) => { voices++; node.onended = () => { voices--; }; };
+  let ctx = null, master, amb, mood, duck, sfx, made, wet, noiseBuf, darkBuf, drone, wind, dread, choirGain, ring;
   let beat = 0, breath = 6, hymn = 14, place = 5, hushT = 0, tension = 0, lastAt = {}, row = { drip: 0, dripAt: -9, kill: 0, killAt: -9 };
 
   /** Pass an OfflineAudioContext to measure the mix without speakers. */
@@ -17,36 +22,50 @@ export function createAudio(settings) {
     if (ctx) { if (ctx.state === "suspended") ctx.resume?.(); return; }
     const Ctx = window.AudioContext || window.webkitAudioContext;
     if (!context && !Ctx) return;
-    ctx = context || new Ctx();
+    // Phones that are asked for the quickest sound cannot always keep up, and the gaps crackle. A few hundredths of a second are not noticed.
+    ctx = context || new Ctx({ latencyHint: phone ? 0.06 : "interactive" });
     const len = ctx.sampleRate * 3;
     noiseBuf = ctx.createBuffer(1, len, ctx.sampleRate);
     const n = noiseBuf.getChannelData(0);
     for (let i = 0; i < len; i++) n[i] = Math.random() * 2 - 1;
 
+    // The same noise with the sizzle taken out, for everything that is struck, thrown or burning.
+    darkBuf = ctx.createBuffer(1, len, ctx.sampleRate);
+    const d = darkBuf.getChannelData(0);
+    for (let i = 0, a = 0, b = 0; i < len; i++) { a += (n[i] - a) * 0.2; b += (a - b) * 0.45; d[i] = b * 2.6; }
+
     const limit = ctx.createDynamicsCompressor();
-    limit.threshold.value = -17; limit.knee.value = 8; limit.ratio.value = 14; limit.attack.value = 0.001; limit.release.value = 0.22;
+    limit.threshold.value = -17; limit.knee.value = 8; limit.ratio.value = 14; limit.attack.value = 0.004; limit.release.value = 0.3;
     // The limiter lets the first instant of a loud sound through, so round that off too.
     const half = ctx.createGain(), round = ctx.createWaveShaper();
     half.gain.value = 0.23; round.curve = Float32Array.from({ length: 1025 }, (_, i) => Math.tanh((i / 512 - 1) * 2) * 0.96);
     // Phone speakers cannot play what is under this. They only rattle.
-    const floor = filter("highpass", matchMedia("(pointer: coarse)").matches ? 95 : 45, 0.7);
+    const floor = filter("highpass", phone ? 170 : 45, 0.7);
     master = ctx.createGain(); master.connect(floor); floor.connect(limit); limit.connect(half); half.connect(round); round.connect(ctx.destination);
     // Everything that is mood goes through one door, which closes a little whenever something lands.
     duck = ctx.createGain(); duck.connect(master);
     amb = ctx.createGain(); amb.connect(duck);
     mood = ctx.createGain(); mood.connect(duck);
-    sfx = ctx.createGain(); sfx.connect(master);
+    sfx = ctx.createGain();
+    const warm = filter("highshelf", 2400), top = filter("lowpass", 6500, 0.5); warm.gain.value = -7; sfx.connect(warm); warm.connect(top); top.connect(master);
     made = cookAll(ctx);
 
     // A cold stone room.
-    const ir = ctx.createBuffer(2, ctx.sampleRate * 2.8, ctx.sampleRate);
-    for (let c = 0; c < 2; c++) { const d = ir.getChannelData(c); let lp = 0; for (let i = 0; i < d.length; i++) { const k = i / d.length; lp += ((Math.random() * 2 - 1) - lp) * (0.55 - k * 0.45); d[i] = lp * Math.pow(1 - k, 2.6); } }
-    const conv = ctx.createConvolver(); conv.buffer = ir;
-    wet = ctx.createGain(); wet.gain.value = 0.55; wet.connect(conv); conv.connect(master);
+    wet = ctx.createGain(); wet.gain.value = 0.55;
+    if (phone) {
+      // Two walls answering each other. A tenth of the work of a real room, and all that a small speaker shows of one.
+      const dull = filter("lowpass", 1500, 0.5), send = ctx.createGain(); send.gain.value = 0.4; wet.connect(dull); dull.connect(send); send.connect(master);
+      for (const [far, back] of [[0.067, 0.42], [0.109, 0.36]]) { const wall = ctx.createDelay(0.2), again = ctx.createGain(); wall.delayTime.value = far; again.gain.value = back; dull.connect(wall); wall.connect(again); again.connect(wall); again.connect(send); }
+    } else {
+      const ir = ctx.createBuffer(2, ctx.sampleRate * 2.8, ctx.sampleRate);
+      for (let c = 0; c < 2; c++) { const d = ir.getChannelData(c); let lp = 0; for (let i = 0; i < d.length; i++) { const k = i / d.length; lp += ((Math.random() * 2 - 1) - lp) * (0.55 - k * 0.45); d[i] = lp * Math.pow(1 - k, 2.6); } }
+      const conv = ctx.createConvolver(); conv.buffer = ir; wet.connect(conv); conv.connect(master);
+    }
 
     drone = bus(0.0); wind = bus(0.0); dread = bus(0.0); choirGain = bus(2.2);
-    const lp = filter("lowpass", 190, 2); lp.connect(drone);
-    for (const [f, g, type] of [[41.2, 0.5, "sawtooth"], [43.4, 0.42, "sawtooth"], [61.9, 0.25, "sawtooth"], [82.1, 0.16, "triangle"], [116.8, 0.09, "sawtooth"]]) osc(type, f, g, lp);
+    // Most of the mood is lower than a phone can play, so there it has three higher voices as well.
+    const lp = filter("lowpass", phone ? 330 : 190, 2); lp.connect(drone);
+    for (const [f, g, type] of [[41.2, 0.5, "sawtooth"], [43.4, 0.42, "sawtooth"], [61.9, 0.25, "sawtooth"], [82.1, 0.16, "triangle"], [116.8, 0.09, "sawtooth"], ...(phone ? [[207.7, 0.3, "triangle"], [246.9, 0.24, "triangle"], [293.7, 0.12, "triangle"]] : [])]) osc(type, f, g, lp);
     lfo(0.07, 80, lp.frequency); lfo(0.11, 0.05, drone.gain);
     const w = loopNoise(), bp = filter("bandpass", 420, 1.6); w.connect(bp); bp.connect(wind);
     lfo(0.09, 230, bp.frequency); lfo(0.053, 0.02, wind.gain);
@@ -58,7 +77,7 @@ export function createAudio(settings) {
   }
 
   const bus = (v) => { const g = ctx.createGain(); g.gain.value = v; g.connect(amb); return g; };
-  const filter = (type, f, q = 1) => { const x = ctx.createBiquadFilter(); x.type = type; x.frequency.value = f; x.Q.value = q; return x; };
+  const filter = (type, f, q = 1) => { const x = ctx.createBiquadFilter(); x.type = type; x.frequency.value = f; x.Q.value = q; for (const k of ["frequency", "Q", "gain", "detune"]) x[k].automationRate = "k-rate"; return x; };
   function osc(type, f, g, to) { const o = ctx.createOscillator(), v = ctx.createGain(); o.type = type; o.frequency.value = f; v.gain.value = g; o.connect(v); v.connect(to); o.start(); return o; }
   function lfo(f, depth, param) { const o = ctx.createOscillator(), v = ctx.createGain(); o.frequency.value = f; v.gain.value = depth; o.connect(v); v.connect(param); o.start(); }
   function loopNoise() { const s = ctx.createBufferSource(); s.buffer = noiseBuf; s.loop = true; s.start(); return s; }
@@ -66,8 +85,8 @@ export function createAudio(settings) {
   function mix() {
     if (!ctx) return;
     const t = ctx.currentTime;
-    master.gain.setTargetAtTime(settings.volume * 0.9, t, 0.05);
-    amb.gain.setTargetAtTime(settings.ambience * MOOD, t, 0.05);
+    master.gain.setTargetAtTime(settings.volume * (phone ? 0.75 : 0.9), t, 0.05);
+    amb.gain.setTargetAtTime(settings.ambience * MOOD * (phone ? 1.1 : 1), t, 0.05);
     mood.gain.setTargetAtTime(settings.ambience * 1.1, t, 0.05);
     sfx.gain.setTargetAtTime(settings.effects * 1.4, t, 0.05);
   }
@@ -82,7 +101,7 @@ export function createAudio(settings) {
   function strikeOf(id, { gain = 0.5, rate = 1, pan = 0, send = 0, vary = 0.07 } = {}) {
     const s = ctx.createBufferSource(), g = ctx.createGain(), takes = made[id];
     s.buffer = takes[Math.floor(Math.random() * takes.length)]; s.playbackRate.value = rate * rnd(1 - vary, 1 + vary); g.gain.value = gain;
-    s.connect(g); g.connect(out(pan, send)); s.start();
+    s.connect(g); g.connect(out(pan, send)); count(s); s.start();
   }
   /** The mood steps back for a moment. */
   function dip(deep, back) { const t = ctx.currentTime, to = 1 - (1 - deep) * 0.4; duck.gain.cancelScheduledValues(t); duck.gain.setTargetAtTime(to, t, 0.012); duck.gain.setTargetAtTime(1, t + 0.07, back); }
@@ -90,17 +109,18 @@ export function createAudio(settings) {
   function tone({ type = "sine", f, to = f, dur = 0.3, gain = 0.2, a = 0.005, pan = 0, send = 0, at = 0, bus: b = sfx }) {
     const t = ctx.currentTime + at, o = ctx.createOscillator(), g = ctx.createGain();
     o.type = type; o.frequency.setValueAtTime(f, t); o.frequency.exponentialRampToValueAtTime(Math.max(20, to), t + dur);
-    env(g, t, gain, a, dur); o.connect(g); g.connect(out(pan, send, b)); o.start(t); o.stop(t + dur + 0.05);
+    env(g, t, gain, a, dur); o.connect(g); g.connect(out(pan, send, b)); count(o); o.start(t); o.stop(t + dur + 0.05);
   }
   function hiss({ kind = "bandpass", f = 1000, to = f, q = 1, dur = 0.2, gain = 0.2, a = 0.004, pan = 0, send = 0, at = 0, bus: b = sfx }) {
     const t = ctx.currentTime + at, s = ctx.createBufferSource(), x = filter(kind, f, q), g = ctx.createGain();
-    s.buffer = noiseBuf; x.frequency.setValueAtTime(f, t); x.frequency.exponentialRampToValueAtTime(Math.max(30, to), t + dur);
-    env(g, t, gain, a, dur); s.connect(x); x.connect(g); g.connect(out(pan, send, b)); s.start(t, Math.random() * 1.5, dur + 0.05);
+    s.buffer = darkBuf; x.frequency.setValueAtTime(f, t); x.frequency.exponentialRampToValueAtTime(Math.max(30, to), t + dur);
+    env(g, t, gain, a, dur); s.connect(x); x.connect(g); g.connect(out(pan, send, b)); count(s); s.start(t, Math.random() * 1.5, dur + 0.05);
   }
-  const every = (name, gap) => { const t = ctx.currentTime; if (t - (lastAt[name] ?? -9) < gap) return false; lastAt[name] = t; return true; };
+  // The small sounds of a crowd wait their turn. The ones that matter do not come through here.
+  const every = (name, gap) => { const t = ctx.currentTime; if (t - (lastAt[name] ?? -9) < gap || voices > MANY) return false; lastAt[name] = t; return true; };
 
   /** Speech with the voice taken out: noise through two moving formants, in syllables. */
-  function whisper(pan, dur = 2.1, gain = 0.95) {
+  function whisper(pan, dur = 2.1, gain = 1.6) {
     const t = ctx.currentTime, s = ctx.createBufferSource(), a = filter("bandpass", 1500, 5), b = filter("bandpass", 2900, 7), g = ctx.createGain(), p = out(pan, 0.5);
     s.buffer = noiseBuf; s.loop = true; s.connect(a); s.connect(b); a.connect(g); b.connect(g); g.connect(p);
     g.gain.setValueAtTime(0.0001, t);
@@ -128,7 +148,7 @@ export function createAudio(settings) {
       }
     });
   }
-  const bell = (f, gain, dur = 3.2, pan = 0, at = 0) => [[1, 1], [2.02, 0.5], [2.41, 0.42], [3.03, 0.25], [4.2, 0.16], [0.5, 0.5]].forEach(([m, g]) => tone({ f: f * m, dur: dur / Math.sqrt(m), gain: gain * g, a: 0.003, pan, send: 0.4, at }));
+  const bell = (f, gain, dur = 3.2, pan = 0, at = 0) => [[1, 1], [2.02, 0.5], [2.41, 0.42], [3.03, 0.25], [0.5, 0.5], [4.2, 0.16]].slice(0, phone ? 5 : 6).forEach(([m, g]) => tone({ f: f * m, dur: dur / Math.sqrt(m), gain: gain * g, a: 0.003, pan, send: 0.4, at }));
   const thud = (gain, pan = 0, at = 0) => { tone({ f: 120, to: 42, dur: 0.24, gain, pan, send: 0.5, at }); hiss({ kind: "lowpass", f: 900, to: 160, dur: 0.12, gain: gain * 0.7, pan, send: 0.4, at }); };
   function shriek(gain, dur) {
     for (let i = 0; i < 7; i++) { const f = 520 * Math.pow(1.0595, i * 1.5) * rnd(0.98, 1.02); tone({ type: "sawtooth", f, to: f * rnd(1.5, 2.1), dur: dur * rnd(0.8, 1.1), gain: gain * 0.16, a: 0.012, pan: rnd(-0.8, 0.8), send: 0.5 }); }
@@ -163,7 +183,7 @@ export function createAudio(settings) {
       else if (e.kind === "oil") { hiss({ kind: "lowpass", f: 400, to: 1700, dur: 0.7, gain: 0.2, a: 0.25 }); } else if (e.kind !== "reliquary") [0, 0.09, 0.2].forEach((at) => tone({ f: 330 - at * 500, to: 200, dur: 0.12, gain: 0.12, at }));
     },
     hurt: () => { strikeOf("heavy", { gain: 0.5, rate: 1.7 }); dip(0.35, 0.35); hiss({ f: 1300, to: 500, q: 2, dur: 0.22, gain: 0.17 }); },
-    snuff: () => { hiss({ kind: "highpass", f: 2600, to: 900, dur: 0.6, gain: 0.24, send: 0.4 }); },
+    snuff: () => { hiss({ f: 1500, to: 500, q: 0.8, dur: 0.5, gain: 0.3, a: 0.02, send: 0.3 }); },
     crouch: (e, pan) => every("crouch", 0.25) && [0, 0.06, 0.11, 0.19, 0.24].forEach((at) => hiss({ f: rnd(900, 2300), q: 9, dur: 0.035, gain: 0.6, at, pan, send: 0.3 })),
     spit: (e, pan) => every("spit", 0.2) && tone({ type: "sawtooth", f: 190, to: 95, dur: 0.24, gain: 0.05, pan, send: 0.5 }),
     pop: (e, pan) => { if (every("pop", 0.07)) { hiss({ kind: "lowpass", f: 1300, to: 120, dur: 0.32, gain: 0.32, pan, send: 0.2 }); strikeOf("kill", { gain: 0.4, rate: 0.72, pan }); dip(0.45, 0.25); } },
@@ -182,7 +202,7 @@ export function createAudio(settings) {
     heave: (e, pan) => every("heave", 0.3) && tone({ type: "sawtooth", f: 62, to: 118, dur: 0.85, gain: 0.09, a: 0.5, pan, send: 0.4 }),
     slam: (e, pan) => { if (every("slam", 0.1)) { strikeOf("heavy", { gain: 0.85, pan, send: 0.3 }); dip(0.3, 0.5); hiss({ kind: "lowpass", f: 420, to: 90, dur: 0.4, gain: 0.3, pan, send: 0.3 }); } },
     weep: (e, pan) => every("weep", 0.3) && tone({ f: rnd(420, 470), to: 330, dur: 0.6, gain: 0.035, a: 0.2, pan, send: 0.8 }),
-    level: () => { dip(0.2, 1.1); strikeOf("heavy", { gain: 0.22, rate: 1.25, send: 0.2 }); [196, 233, 294, 392].forEach((f, i) => bell(f, 0.06, 1.6, 0, i * 0.075)); },
+    level: () => { dip(0.2, 1.1); strikeOf("heavy", { gain: 0.22, rate: 1.25, send: 0.2 }); [196, 233, 294, 392].forEach((f, i) => bell(f, 0.045, 1.6, 0, i * 0.075)); },
     evolve: () => { dip(0.1, 1.6); strikeOf("heavy", { gain: 0.85, send: 0.5 }); [392, 466, 587, 784].forEach((f, i) => bell(f, 0.07, 2.6, 0, 0.12 + i * 0.1)); bell(98, 0.2, 4); sing([233, 277, 349], 0.7, 0.07); },
     reliquary: () => { hiss({ f: 500, to: 180, q: 7, dur: 0.8, gain: 0.7, a: 0.2, send: 0.5 }); bell(147, 0.2, 2.4); strikeOf("heavy", { gain: 0.4, rate: 1.6 }); },
     vent: (e, pan) => { if (every("vent", 0.12)) { const far = Math.min(1, Math.abs(pan) / 2); hiss({ kind: "lowpass", f: 260, to: 1500, dur: 1.3, gain: 0.34 * (1 - far * 0.7), a: 0.12, pan, send: 0.3 }); tone({ f: 70, to: 44, dur: 0.7, gain: 0.24 * (1 - far * 0.7), pan }); } },
@@ -203,11 +223,11 @@ export function createAudio(settings) {
       dip(-0.8, [0.5, 0.8, 1.4, 2.4][e.n]); strikeOf("heavy", { gain: [0.5, 0.6, 0.8, 1][e.n], rate: [1.5, 1.3, 1.1, 0.9][e.n], send: 0.3 });
       [[196, 247], [196, 294, 392], [196, 294, 392, 587], [196, 294, 392, 587, 784, 1175]][e.n].forEach((f, i) => bell(f, [0.13, 0.14, 0.15, 0.16][e.n], 1.4 + e.n * 0.6, 0, i * 0.075));
       if (e.n > 1) sing(e.n > 2 ? [294, 392, 466, 587] : [294, 392], 0.5, 0.11);
-      if (e.n > 2) { hiss({ kind: "lowpass", f: 200, to: 5200, dur: 1.3, gain: 0.5, a: 0.5, send: 0.5 }); bell(98, 0.3, 5); }
+      if (e.n > 2) { tone({ f: 98, to: 392, dur: 1.3, gain: 0.2, a: 0.5, send: 0.5 }); bell(98, 0.3, 5); }
     },
     reveal: () => { hiss({ kind: "lowpass", f: 700, to: 2600, dur: 0.24, gain: 0.3, a: 0.06 }); strikeOf("hit", { gain: 0.3, rate: 0.8 }); },
     whisper: (e) => whisper(Math.cos(e.a)),
-    voice: (e) => whisper(Math.cos(e.a), 1.8, 1.1),
+    voice: (e) => whisper(Math.cos(e.a), 1.8, 1.9),
     gutter: () => { hiss({ kind: "lowpass", f: 700, to: 110, dur: 0.8, gain: 0.32, send: 0.3 }); tone({ f: 58, to: 38, dur: 1.8, gain: 0.32, a: 0.08 }); },
     hush: (e) => { hushT = e.dur; },
     "burst-out": () => { hushT = 0; thud(0.8); },
@@ -235,13 +255,16 @@ export function createAudio(settings) {
     path: () => { bell(196, 0.16, 3); bell(294, 0.1, 3); },
     skillready: () => tone({ type: "triangle", f: 523, to: 520, dur: 0.5, gain: 0.05, a: 0.02, send: 0.6 }),
     skill: (e) => {
-      dip(0.2, 0.9); strikeOf("heavy", { gain: 0.6, rate: e.id === "charge" ? 1.3 : 0.95, send: 0.3 });
-      if (e.id === "flare") { hiss({ kind: "lowpass", f: 300, to: 3200, dur: 0.8, gain: 0.45, a: 0.03, send: 0.4 }); bell(196, 0.14, 2.6); }
-      else if (e.id === "charge") { hiss({ f: 260, to: 900, q: 1.2, dur: 0.45, gain: 0.5, a: 0.05 }); thud(0.6); }
-      else { bell(82, 0.3, 5); hiss({ kind: "lowpass", f: 1600, to: 90, dur: 1.1, gain: 0.3, a: 0.02 }); }
+      dip(0.2, 0.9);
+      // Shutters thrown back, and a warm light that opens out like a breath.
+      if (e.id === "flare") { strikeOf("hit", { gain: 0.3, rate: 0.7 }); tone({ f: 98, to: 196, dur: 0.9, gain: 0.3, a: 0.09, send: 0.3 }); tone({ type: "triangle", f: 147, to: 294, dur: 1, gain: 0.12, a: 0.14, send: 0.4 }); hiss({ kind: "lowpass", f: 180, to: 620, dur: 0.8, gain: 0.3, a: 0.16 }); [294, 392, 587].forEach((f, i) => bell(f, 0.05, 1.8, 0, 0.1 + i * 0.08)); }
+      // A shoulder, a coat, and boots.
+      else if (e.id === "charge") { tone({ f: 150, to: 70, dur: 0.4, gain: 0.4, a: 0.01 }); hiss({ kind: "lowpass", f: 240, to: 560, dur: 0.45, gain: 0.35, a: 0.08 }); [0, 0.13, 0.26].forEach((at) => tone({ f: 120, to: 78, dur: 0.1, gain: 0.3, at })); }
+      // One great bell, and then the air goes out of the room.
+      else { bell(98, 0.22, 4.5); tone({ f: 233, to: 82, dur: 1.4, gain: 0.14, a: 0.05, send: 0.5 }); }
     },
-    relight: () => { hiss({ kind: "lowpass", f: 200, to: 2600, dur: 1.1, gain: 0.34, a: 0.4, send: 0.5 }); bell(131, 0.2, 4); },
-    dead: () => { hiss({ kind: "highpass", f: 3000, to: 400, dur: 1.3, gain: 0.3, send: 0.6 }); tone({ f: 82, to: 30, dur: 3.4, gain: 0.42, a: 0.05, send: 0.4 }); sing([155.6, 146.8, 130.8], 2.2, 0.06, 0.96); },
+    relight: () => { hiss({ kind: "lowpass", f: 160, to: 700, dur: 1.1, gain: 0.3, a: 0.4, send: 0.3 }); tone({ f: 131, to: 262, dur: 1.2, gain: 0.2, a: 0.3, send: 0.4 }); bell(131, 0.2, 4); },
+    dead: () => { hiss({ f: 1400, to: 260, q: 0.8, dur: 1.2, gain: 0.35, a: 0.03, send: 0.4 }); tone({ f: 82, to: 30, dur: 3.4, gain: 0.42, a: 0.05, send: 0.4 }); sing([155.6, 146.8, 130.8], 2.2, 0.06, 0.96); },
     won: () => { [0, 1, 2, 3].forEach((i) => bell(174.6, 0.18, 4.5, 0, i * 1.5)); sing([174.6, 207.7, 233, 261.6, 246.9], 1.8, 0.07); },
     ui: () => tone({ type: "triangle", f: 210, to: 150, dur: 0.07, gain: 0.17 }),
   };
