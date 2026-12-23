@@ -1,6 +1,7 @@
 /** Stats, level-up offers, reliquaries and weapon anointing. */
 import { BASE, weapons, evolutions, charms, keepers, omens, chandlery, wares, MAX_WEAPONS, MAX_CHARMS, MAX_LEVEL } from "./data.js";
 import { vows, sworn, heal } from "./vows.js";
+import { boons } from "./boons.js";
 import { relics, rollRelic, rollCurse } from "./relics.js";
 
 const ADD = ["hp", "regen", "speed", "damage", "haste", "area", "light", "pickup", "oilDrain", "xp", "crit", "slots",
@@ -34,6 +35,7 @@ export function recalc(run) {
   s.light *= mult.lightMult;
   s.oilDrain = Math.max(0.6, s.oilDrain) * mult.oilMult;
   s.speed *= mult.speedMult;
+  for (const id of Object.keys(run.boons)) for (const [k, v] of Object.entries(boons[id].mult)) s[k] *= v;
   const p = run.player;
   if (p.maxHp !== undefined && s.hp > p.maxHp) p.hp += s.hp - p.maxHp;
   p.maxHp = s.hp;

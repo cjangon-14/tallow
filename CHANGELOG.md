@@ -3,6 +3,13 @@
 To release a version: add a section here, then change the number in `js/version.js` and `package.json`.
 Fixes raise the last number (1.0.1), new content the middle one (1.1.0), and a big overhaul the first (2.0.0).
 
+## 2.19.0 (23 December 2026)
+
+- Four glowing things to find that make you stronger for a few seconds: 2x damage, 2x speed, 2x XP and half the skill cooldown
+- Whatever you pick up now says what it did, over your head
+- Every charm, relic, weapon and upgrade says plainly what it does, with numbers
+- The pause menu fits on one screen, with tabs for items, pickups, sound and options. Press an item to read about it
+
 ## 2.18.0 (23 December 2026)
 
 - Vows: five ways to make a night harder, for more stubs. Swear to as many as you like

@@ -4,6 +4,7 @@
  */
 import { createRng } from "../engine/rng.js";
 import { TAU, C, canvas, blob, oval, line, finish, melt } from "./draw.js";
+import { boons } from "../engine/boons.js";
 import { panes } from "../engine/data.js";
 import * as F from "./figures.js";
 import { lands, pool, vent } from "./places.js";
@@ -125,6 +126,7 @@ export function buildSprites(scale) {
     warm: soft(256, [[0, "rgba(255,176,84,0.42)"], [0.35, "rgba(224,130,52,0.17)"], [0.75, "rgba(150,70,24,0.05)"], [1, "rgba(0,0,0,0)"]]),
     // Plain glass keeps the browner edge it has always had. The rest are their own colour all the way out.
     glass: Object.fromEntries(Object.entries(panes).filter(([id]) => id !== "amber").map(([id, { rgb }]) => { const deep = rgb.map((v) => Math.round(v * 0.62)); return [id, soft(256, [[0, `rgba(${rgb},0.46)`], [0.35, `rgba(${rgb},0.2)`], [0.75, `rgba(${deep},0.09)`], [1, "rgba(0,0,0,0)"]])]; })),
+    glow: Object.fromEntries(Object.entries(boons).map(([id, { rgb }]) => [id, soft(128, [[0, `rgba(${rgb},0.75)`], [0.4, `rgba(${rgb},0.32)`], [1, `rgba(${rgb},0)`]])])),
     spark: soft(64, [[0, "rgba(255,226,160,1)"], [0.3, "rgba(255,160,64,0.5)"], [1, "rgba(120,40,0,0)"]]),
     eye: soft(32, [[0, "rgba(255,240,196,1)"], [0.22, "rgba(236,196,120,0.9)"], [0.5, "rgba(170,90,40,0.25)"], [1, "rgba(0,0,0,0)"]]),
     shadow: soft(64, [[0, "rgba(0,0,0,0.72)"], [0.5, "rgba(0,0,0,0.42)"], [1, "rgba(0,0,0,0)"]]),

@@ -3,6 +3,8 @@
  * then a low-resolution sheet of darkness with holes burned in it, then the
  * few things that show through the dark (eyes, telegraphs, the watcher).
  */
+import { boons } from "../engine/boons.js";
+import { pickups } from "../text.js";
 import { weaponStats } from "../engine/upgrades.js";
 import { struck } from "./sprites.js";
 import { featuresIn, grate, inPool } from "../engine/places.js";
@@ -69,7 +71,34 @@ export function createRenderer(canvas, sprites, settings, look = {}) {
   }
   resize();
 
-  function reset() { parts = []; stains = []; fx = []; effigies = new Map(); corpseLights = []; dead = []; fallen = 0; shake = hurt = dawn = faceT = 0; watcher = null; zoom = 0; }
+  let notes = [];
+  /** Says what something did, over the keeper's head. Newer ones push older ones up. */
+  function note([title, line, rgb]) { notes = [{ title: title.replaceAll("0", "O"), line, rgb, t: 0 }, ...notes].slice(0, W < 680 || H < 480 ? 1 : 3); }
+  /** Outlined, so it can be read over anything. */
+  function words(s, x, y, font, fill, edge) { g.font = font; g.lineJoin = "round"; g.lineWidth = edge; g.strokeStyle = "rgba(8,4,2,.9)"; g.strokeText(s, x, y); g.fillStyle = fill; g.fillText(s, x, y); }
+  const loose = (d) => boons[d.kind] || ["oil", "broth", "lure", "passing"].includes(d.kind);
+  function signs(run, px, py, dt) {
+    g.textAlign = "center"; g.textBaseline = "alphabetic";
+    if (run.status !== "dead") for (const d of run.drops) {
+      if (!loose(d)) continue;
+      const far = Math.hypot(d.x - px, d.y - py), k = boons[d.kind] ? 1 : clamp((190 - far) / 50, 0, 1);
+      if (!k) continue;
+      g.globalAlpha = k * 0.95; words(pickups[d.kind][0].replaceAll("0", "O"), toX(d.x), toY(d.y) + 24, '20px "Pirata One"', boons[d.kind] ? `rgb(${boons[d.kind].rgb})` : "#f0dca6", 4);
+    }
+    const x = clamp(toX(px), Math.min(W / 2, 170), Math.max(W / 2, W - 170));
+    let y = Math.max(toY(py) - 62 * zoom, H < 480 ? 166 : 0);
+    for (const n of notes) {
+      n.t += dt;
+      const up = Math.min(1, n.t * 7), out = clamp((2.6 - n.t) * 2.5, 0, 1);
+      g.globalAlpha = up * out;
+      words(n.line, x, y - n.t * 5, 'italic 19px "Fell"', "#f6e8c2", 4);
+      words(n.title, x, y - 21 - n.t * 5, `${Math.round(24 + 8 * up)}px "Pirata One"`, `rgb(${n.rgb})`, 6);
+      y -= 56;
+    }
+    notes = notes.filter((n) => n.t < 2.6); g.globalAlpha = 1;
+  }
+
+  function reset() { notes = []; parts = []; stains = []; fx = []; effigies = new Map(); corpseLights = []; dead = []; fallen = 0; shake = hurt = dawn = faceT = 0; watcher = null; zoom = 0; }
 
   function puff(x, y, n, color, speed, size = 2, life = 0.6, up = 0) {
     if (parts.length > 420) return;
@@ -290,9 +319,12 @@ export function createRenderer(canvas, sprites, settings, look = {}) {
 
     for (const it of run.drops) {
       const x = mix(it.px, it.x, a), y = mix(it.py, it.y, a);
+      if (boons[it.kind]) { const r = (46 + Math.sin(time * 4) * 6) * zoom; g.drawImage(sprites.glow[it.kind], toX(x) - r, toY(y - 12) - r, r * 2, r * 2); }
       const s = sprites.items[it.kind === "tallow" ? (it.v >= 5 ? "tallowBig" : "tallow") : it.kind];
       sprite(s.img, s, x, y - (it.kind === "tallow" ? 0 : 2 + Math.sin(time * 3 + x) * 2));
     }
+    // Whatever is making them stronger can be seen on the ground they stand on.
+    if (playing) Object.keys(run.boons).forEach((id, i) => { const left = run.boons[id], r = (50 + i * 9) * zoom; g.globalAlpha = left < 3 ? 0.35 + 0.3 * Math.sin(time * 9) ** 2 : 0.75; g.drawImage(sprites.glow[id], toX(px) - r, toY(py) - r * 0.6, r * 2, r * 1.2); }); g.globalAlpha = 1;
     for (const v of visible) body(run, v, px, py);
     // A keeper lost in the press still shows through it.
     if (playing) { g.globalAlpha = 0.38; const s = sprites.keepers[run.keeper], strip = run.player.moving ? s.sets.walk : s.sets.idle; sprite(strip[Math.floor(time * (run.player.moving ? 13 : 3.5)) % strip.length], s, px, py + 9, body.face ?? 1); g.globalAlpha = 1; }
@@ -300,6 +332,7 @@ export function createRenderer(canvas, sprites, settings, look = {}) {
     darkness(run, px, py, a, dt);
     beyond(run, px, py, a, dt);
     if (run.status !== "dead" && run.status !== "won" && !settings.map) pointers(run);
+    signs(run, px, py, dt);
     overlays(run, dt);
   }
 
@@ -716,5 +749,5 @@ export function createRenderer(canvas, sprites, settings, look = {}) {
     watch.before = avg; watch.last = quality; quality -= 0.2; resize();
   }
 
-  return { resize, reset, handle, draw, pace, showFace, nightfall, info: () => ({ W, H, dpr, quality, zoom, drawn: visible.length, parts: parts.length }) };
+  return { resize, reset, note, handle, draw, pace, showFace, nightfall, info: () => ({ W, H, dpr, quality, zoom, drawn: visible.length, parts: parts.length }) };
 }

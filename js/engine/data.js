@@ -23,7 +23,7 @@ export const BASE = {
 export const weapons = {
   embers: {
     name: "Thrown Embers", charm: "bellows", evo: "cinderchoir",
-    blurb: "Hot coals, thrown at whatever is closest.",
+    blurb: "Throws hot coals at the closest enemy.",
     levels: [
       { cd: 0.95, dmg: 11, count: 1, speed: 340, pierce: 0 },
       { cd: 0.95, dmg: 12, count: 2, speed: 340, pierce: 0 },
@@ -35,7 +35,7 @@ export const weapons = {
   },
   bell: {
     name: "Handbell", charm: "rope", evo: "funeraltoll",
-    blurb: "One low note that shoves everything back.",
+    blurb: "Rings out around you, hurting everything near and pushing it back.",
     levels: [
       { cd: 2.5, dmg: 13, radius: 98, knock: 190 },
       { cd: 2.4, dmg: 18, radius: 108, knock: 200 },
@@ -47,7 +47,7 @@ export const weapons = {
   },
   spade: {
     name: "Sexton's Spade", charm: "whetstone", evo: "sextonsdue",
-    blurb: "A wide, heavy swing at the nearest shape.",
+    blurb: "A wide, heavy swing at the closest enemy.",
     levels: [
       { cd: 1.25, dmg: 24, reach: 86, arc: 1.9, knock: 90 },
       { cd: 1.15, dmg: 31, reach: 92, arc: 2.0, knock: 95 },
@@ -83,7 +83,7 @@ export const weapons = {
   },
   nails: {
     name: "Coffin Nails", charm: "lodestone", evo: "crownofnails",
-    blurb: "Long iron nails, driven the way you are walking.",
+    blurb: "Fires long iron nails the way you are walking.",
     levels: [
       { cd: 1.15, dmg: 15, count: 2, speed: 430, pierce: 3 },
       { cd: 1.1, dmg: 18, count: 3, speed: 440, pierce: 3 },
@@ -95,7 +95,7 @@ export const weapons = {
   },
   moths: {
     name: "Corpse Moths", charm: "rosary", evo: "dustsaint",
-    blurb: "Pale moths that find warm things and chew.",
+    blurb: "Pale moths that chase enemies by themselves and chew.",
     levels: [
       { cd: 1.9, dmg: 10, count: 2, speed: 190, pierce: 2, life: 3.2 },
       { cd: 1.8, dmg: 12, count: 3, speed: 195, pierce: 2, life: 3.4 },
@@ -107,7 +107,7 @@ export const weapons = {
   },
   censer: {
     name: "Swinging Censer", charm: "tin", evo: "thurible",
-    blurb: "Flung out on its chain, and it burns them again on the way back.",
+    blurb: "Flies out on its chain and back, burning everything both ways.",
     levels: [
       { cd: 1.9, dmg: 17, count: 1, speed: 400, size: 17, life: 1.15 },
       { cd: 1.8, dmg: 22, count: 1, speed: 420, size: 20, life: 1.2 },
@@ -119,7 +119,7 @@ export const weapons = {
   },
   traps: {
     name: "Gin Traps", charm: "shroud", evo: "openmouth",
-    blurb: "Iron jaws left in the grass. They hold what they bite.",
+    blurb: "Leaves iron jaws on the ground. They hurt and hold what steps in.",
     levels: [
       { cd: 2.2, dmg: 44, radius: 46, count: 1, hold: 0.8, life: 11, bites: 1 },
       { cd: 2.0, dmg: 58, radius: 50, count: 1, hold: 0.9, life: 12, bites: 1 },
@@ -131,7 +131,7 @@ export const weapons = {
   },
   thread: {
     name: "Red Thread", charm: "eye", evo: "longstitch",
-    blurb: "A needle that sews one body to the next.",
+    blurb: "A needle that jumps from one enemy to the next.",
     levels: [
       { cd: 1.5, dmg: 19, hops: 3, range: 200, hop: 105 },
       { cd: 1.4, dmg: 23, hops: 4, range: 210, hop: 110 },
@@ -155,7 +155,7 @@ export const weapons = {
   },
   birds: {
     name: "Paper Birds", charm: "chalk", evo: "wholeclass",
-    blurb: "Folded from the register. They fly out, turn, and hit harder on the way home for every body they passed.",
+    blurb: "They fly out, turn and come back, hitting harder for every enemy they passed.",
     levels: [
       { cd: 1.4, dmg: 11, count: 2, speed: 330, out: 0.55 },
       { cd: 1.3, dmg: 12, count: 3, speed: 335, out: 0.55 },
@@ -183,23 +183,28 @@ export const evolutions = {
   judgement: { name: "Judgement", from: "lens", blurb: "Four beams. Nothing in the parish is hidden from them.", stats: { count: 4, dmg: 25, len: 265, width: 25, spin: 1.5, light: 25 } },
 };
 
+/** The ones that only throw things have no reach to make longer. Everything else has. */
+export const NO_REACH = ["embers", "nails", "moths"];
+/** Fills in a line about something carried `n` times. A number in braces is for one, and adds up. */
+export const tell = (line, n = 1, was = 0) => line.replace(/\{([\d.]+)\}/g, (_, v) => (was ? `${Math.round(v * was * 10) / 10} → ` : "") + Math.round(v * n * 10) / 10);
+
 /* Charms (passives) ------------------------------------------------------ */
 export const charms = {
-  bellows: { name: "Bellows", stat: "haste", step: 0.1, text: "Weapons fire 10% faster" },
-  rope: { name: "Bell Rope", stat: "area", step: 0.1, text: "Areas are 10% larger" },
-  whetstone: { name: "Whetstone", stat: "damage", step: 0.12, text: "12% more damage" },
-  wick: { name: "Long Wick", stat: "light", step: 20, text: "Your light reaches further" },
-  boots: { name: "Dead Man's Boots", stat: "speed", step: 11, text: "You walk faster" },
-  lodestone: { name: "Lodestone", stat: "pickup", step: 24, text: "Tallow comes to you from further away" },
-  rosary: { name: "Knuckle Rosary", stat: "hp", step: 16, regen: 0.25, text: "More health, and it slowly comes back" },
-  tin: { name: "Tallow Tin", stat: "oilDrain", step: -0.19, text: "The lamp burns 9% slower" },
-  shroud: { name: "Burial Shroud", stat: "taken", step: -0.06, text: "You take 6% less damage" },
-  eye: { name: "Glass Eye", stat: "crit", step: 0.08, text: "8% chance to do double damage" },
-  prayer: { name: "Skin Psalter", stat: "xp", step: 0.08, text: "8% more experience" },
-  chalk: { name: "Finger of Chalk", stat: "quick", step: 0.06, text: "Your skill is ready 6% sooner" },
+  bellows: { name: "Bellows", stat: "haste", step: 0.1, text: "Weapons attack {10}% faster" },
+  rope: { name: "Bell Rope", stat: "area", step: 0.1, text: "Weapons reach {10}% further and hit a wider area" },
+  whetstone: { name: "Whetstone", stat: "damage", step: 0.12, text: "+{12}% damage" },
+  wick: { name: "Long Wick", stat: "light", step: 20, text: "+{10}% light, so you see further" },
+  boots: { name: "Dead Man's Boots", stat: "speed", step: 11, text: "+{8}% walking speed" },
+  lodestone: { name: "Lodestone", stat: "pickup", step: 24, text: "Tallow (your XP) flies to you from {29}% further away" },
+  rosary: { name: "Knuckle Rosary", stat: "hp", step: 16, regen: 0.25, text: "+{16} max health, and heals {15} health a minute" },
+  tin: { name: "Tallow Tin", stat: "oilDrain", step: -0.19, text: "The lamp uses oil {9}% slower, so your light lasts longer" },
+  shroud: { name: "Burial Shroud", stat: "taken", step: -0.06, text: "You take {6}% less damage" },
+  eye: { name: "Glass Eye", stat: "crit", step: 0.08, text: "+{8}% chance to hit for double damage" },
+  prayer: { name: "Skin Psalter", stat: "xp", step: 0.08, text: "+{8}% XP" },
+  chalk: { name: "Finger of Chalk", stat: "quick", step: 0.06, text: "{6}% shorter skill cooldown" },
   // Offered only once their goal is done. They anoint nothing.
-  penny: { name: "Grave Penny", stat: "luck", step: 0.25, lock: true, text: "Chests hold better things" },
-  knife: { name: "Mercy Knife", stat: "cull", step: 0.03, lock: true, text: "Anything but a boss dies at once below 3% health" },
+  penny: { name: "Grave Penny", stat: "luck", step: 0.25, lock: true, text: "+{25}% luck: chests give rarer relics" },
+  knife: { name: "Mercy Knife", stat: "cull", step: 0.03, lock: true, text: "Enemies below {3}% health die at once. Not bosses" },
 };
 
 /* Enemies ---------------------------------------------------------------- */
@@ -254,7 +259,7 @@ export const keepers = {
   isolde: {
     name: "Isolde Penn", role: "Bell-ringer", weapon: "bell", cost: 220, mods: { hp: -20, area: 0.15, speed: 10 },
     bio: "Deaf since the spring. It is the only reason she is still here.",
-    perk: "Larger areas and quick feet. Less health.",
+    perk: "Weapons reach 15% further, and she walks faster. Less health.",
     skill: { id: "silence", name: "Ring of Silence", cd: 36, text: "For four seconds nothing but a boss can enter the circle you stand in" },
     paths: [
       { id: "follow", name: "The Quiet Follows", text: "The circle moves with you instead of staying where you drew it" },
@@ -265,7 +270,7 @@ export const keepers = {
   ashe: {
     name: "Winifred Ashe", role: "Schoolmistress", weapon: "birds", goal: "letters", mods: { hp: -30, xp: 0.12 },
     bio: "Read to eleven children until the candle went out. She still has the register.",
-    perk: "12% more experience. Much less health.",
+    perk: "12% more XP. Much less health.",
     skill: { id: "rollcall", name: "Roll Call", cd: 28, text: "Eight of the dead nearby answer to their names, fight for you for six seconds, and then lie down" },
     paths: [
       { id: "row", name: "The Whole Row", text: "Fourteen of them answer, and they hit twice as hard" },
@@ -298,13 +303,13 @@ export const keepers = {
 /* Omens: one per run after the first night, chosen from three ------------- */
 export const omens = {
   thinblood: { name: "Thin Blood", text: "30% more damage. 30% less health.", mods: { damage: 0.3, hpMult: 0.7 } },
-  longdark: { name: "The Long Dark", text: "35% more experience. Your light is 15% smaller.", mods: { xp: 0.35, lightMult: 0.85 } },
-  fatseason: { name: "Fat Season", text: "Lamp burns 40% slower. More of them come.", mods: { oilMult: 0.6, swarm: 1.2 } },
-  wetrope: { name: "Wet Rope", text: "Areas 25% larger. Weapons 10% slower.", mods: { area: 0.25, haste: -0.1 } },
+  longdark: { name: "The Long Dark", text: "35% more XP. Your light is 15% smaller.", mods: { xp: 0.35, lightMult: 0.85 } },
+  fatseason: { name: "Fat Season", text: "The lamp uses oil 40% slower. 20% more enemies come.", mods: { oilMult: 0.6, swarm: 1.2 } },
+  wetrope: { name: "Wet Rope", text: "Weapons reach 25% further. They attack 10% slower.", mods: { area: 0.25, haste: -0.1 } },
   hollowbones: { name: "Hollow Bones", text: "Walk 18% faster. Take 20% more damage.", mods: { speedMult: 1.18, taken: 1.2 } },
-  fever: { name: "Fever", text: "Weapons 20% faster. Health drains until it reaches half.", mods: { haste: 0.2, fever: 0.7 } },
-  borrowed: { name: "Borrowed Time", text: "Start with a second weapon. Experience is 10% slower.", mods: { extraWeapon: 1, xp: -0.1 } },
-  coldhands: { name: "Cold Hands", text: "Health returns slowly. 10% less damage.", mods: { regen: 0.7, damage: -0.1 } },
+  fever: { name: "Fever", text: "Weapons attack 20% faster. Health drains until it reaches half.", mods: { haste: 0.2, fever: 0.7 } },
+  borrowed: { name: "Borrowed Time", text: "Start with a second weapon. 10% less XP.", mods: { extraWeapon: 1, xp: -0.1 } },
+  coldhands: { name: "Cold Hands", text: "Heals 42 health a minute. 10% less damage.", mods: { regen: 0.7, damage: -0.1 } },
 };
 
 /* Nights: difficulty, each unlocked by surviving the one before ----------- */
@@ -318,32 +323,32 @@ export const nights = [
 export const shelves = { body: "For your back", lamp: "For the lamp", hands: "For your hands", luck: "Odds and ends" };
 // Bought once and kept for good. Saves are written by these ids, so an id is never renamed or taken away.
 export const chandlery = {
-  coat: { shelf: "body", icon: "cape", name: "Waxed Coat", text: "+8 health", max: 5, cost: 25, mods: { hp: 8 } },
+  coat: { shelf: "body", icon: "cape", name: "Waxed Coat", text: "+8 max health", max: 5, cost: 25, mods: { hp: 8 } },
   coals: { shelf: "hands", icon: "embers", name: "Better Coals", text: "+5% damage", max: 5, cost: 30, mods: { damage: 0.05 } },
-  glass: { shelf: "lamp", icon: "lens", name: "Clean Glass", text: "+8 light radius", max: 4, cost: 25, mods: { light: 8 } },
-  reservoir: { shelf: "lamp", icon: "oil", name: "Deep Reservoir", text: "Lamp burns 7% slower", max: 4, cost: 20, mods: { oilDrain: -0.12 } },
-  soles: { shelf: "body", icon: "boots", name: "New Soles", text: "+4 walking speed", max: 4, cost: 25, mods: { speed: 4 } },
-  ledger: { shelf: "luck", icon: "prayer", name: "Parish Ledger", text: "+5% experience", max: 4, cost: 35, mods: { xp: 0.05 } },
-  dice: { shelf: "luck", icon: "dice", name: "Bone Dice", text: "+1 redraw each run", max: 3, cost: 40, mods: { rerolls: 1 } },
-  hook: { shelf: "lamp", icon: "hook", name: "Shepherd's Hook", text: "Tallow comes from a little further away", max: 4, cost: 20, mods: { pickup: 10 } },
-  bandage: { shelf: "body", icon: "shroud", name: "Boiled Linen", text: "Health slowly comes back", max: 4, cost: 35, mods: { regen: 0.12 } },
-  needle: { shelf: "hands", icon: "thread", name: "Surgeon's Needle", text: "+2% chance of double damage", max: 4, cost: 35, mods: { crit: 0.02 } },
+  glass: { shelf: "lamp", icon: "lens", name: "Clean Glass", text: "+4% light, so you see further", max: 4, cost: 25, mods: { light: 8 } },
+  reservoir: { shelf: "lamp", icon: "oil", name: "Deep Reservoir", text: "The lamp uses oil 6% slower", max: 4, cost: 20, mods: { oilDrain: -0.12 } },
+  soles: { shelf: "body", icon: "boots", name: "New Soles", text: "+3% walking speed", max: 4, cost: 25, mods: { speed: 4 } },
+  ledger: { shelf: "luck", icon: "prayer", name: "Parish Ledger", text: "+5% XP", max: 4, cost: 35, mods: { xp: 0.05 } },
+  dice: { shelf: "luck", icon: "dice", name: "Bone Dice", text: "+1 redraw a night, when you level up", max: 3, cost: 40, mods: { rerolls: 1 } },
+  hook: { shelf: "lamp", icon: "hook", name: "Shepherd's Hook", text: "Tallow (your XP) flies to you from 12% further away", max: 4, cost: 20, mods: { pickup: 10 } },
+  bandage: { shelf: "body", icon: "shroud", name: "Boiled Linen", text: "Heals 7 health a minute", max: 4, cost: 35, mods: { regen: 0.12 } },
+  needle: { shelf: "hands", icon: "thread", name: "Surgeon's Needle", text: "+2% chance to hit for double damage", max: 4, cost: 35, mods: { crit: 0.02 } },
   drawer: { shelf: "luck", icon: "drawer", name: "Second Drawer", text: "Carry one more charm", max: 1, cost: 160, mods: { slots: 1 } },
-  relight: { shelf: "body", icon: "heart", name: "Relight", text: "Once per run, get back up", max: 1, cost: 180, mods: { revives: 1 } },
+  relight: { shelf: "body", icon: "heart", name: "Relight", text: "Get back up once a night when you die", max: 1, cost: 180, mods: { revives: 1 } },
   oilskin: { shelf: "body", icon: "seal", name: "Oilskin Cape", text: "You take 3% less damage", max: 4, cost: 35, mods: { taken: 0.97 } },
-  kindling: { shelf: "hands", icon: "bellows", name: "Dry Kindling", text: "Weapons fire 3% faster", max: 4, cost: 35, mods: { haste: 0.03 } },
-  yardstick: { shelf: "hands", icon: "whetstone", name: "Brass Yardstick", text: "Areas are 4% larger", max: 4, cost: 35, mods: { area: 0.04 } },
-  practice: { shelf: "hands", icon: "chalk", name: "Practised Hand", text: "Your skill is ready 5% sooner", max: 4, cost: 40, mods: { quick: 0.05 } },
-  foot: { shelf: "luck", icon: "toe", name: "Hare's Foot", text: "Chests hold slightly better things", max: 4, cost: 45, mods: { luck: 0.1 } },
+  kindling: { shelf: "hands", icon: "bellows", name: "Dry Kindling", text: "Weapons attack 3% faster", max: 4, cost: 35, mods: { haste: 0.03 } },
+  yardstick: { shelf: "hands", icon: "whetstone", name: "Brass Yardstick", text: "Weapons reach 4% further and hit a wider area", max: 4, cost: 35, mods: { area: 0.04 } },
+  practice: { shelf: "hands", icon: "chalk", name: "Practised Hand", text: "5% shorter skill cooldown", max: 4, cost: 40, mods: { quick: 0.05 } },
+  foot: { shelf: "luck", icon: "toe", name: "Hare's Foot", text: "+10% luck: chests give rarer relics", max: 4, cost: 45, mods: { luck: 0.1 } },
   tinbox: { shelf: "luck", icon: "purse", name: "Collecting Tin", text: "5% more stubs each night", max: 4, cost: 30, mods: { stubs: 0.05 } },
 };
 // Packed for one night and gone after it. Never allowed on a daily night.
 export const wares = {
-  loaf: { icon: "loaf", name: "Warm Loaf", text: "40 more health tonight", cost: 15, mods: { hp: 40 } },
-  flask: { icon: "tin", name: "Full Flask", text: "The lamp burns a quarter slower tonight", cost: 15, mods: { oilMult: 0.75 } },
-  supper: { icon: "bell", name: "Supper Bell", text: "A third more of them come, and the night pays 60% more stubs", cost: 25, mods: { swarm: 1.33, stubs: 0.6 } },
+  loaf: { icon: "loaf", name: "Warm Loaf", text: "+40 max health tonight", cost: 15, mods: { hp: 40 } },
+  flask: { icon: "tin", name: "Full Flask", text: "The lamp uses oil 25% slower tonight", cost: 15, mods: { oilMult: 0.75 } },
+  supper: { icon: "bell", name: "Supper Bell", text: "33% more enemies come, and the night pays 60% more stubs", cost: 25, mods: { swarm: 1.33, stubs: 0.6 } },
   key: { icon: "key", name: "Sexton's Key", text: "Go out already carrying a relic", cost: 30, mods: {} },
-  scales: { icon: "scales", name: "Thumb on the Scales", text: "Chests hold much better things tonight", cost: 35, mods: { luck: 0.6 } },
+  scales: { icon: "scales", name: "Thumb on the Scales", text: "+60% luck tonight: chests give much rarer relics", cost: 35, mods: { luck: 0.6 } },
   sack: { icon: "sack", name: "Something in a Sack", text: "Go out with a second weapon. He will not say which", cost: 40, mods: {} },
   blessed: { icon: "wick", name: "Blessed Candle", text: "Get back up one more time tonight", cost: 60, mods: { revives: 1 } },
 };

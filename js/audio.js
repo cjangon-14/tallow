@@ -3,6 +3,7 @@
  * It should sound like wood, wax, bone and bells: low and warm. Bare noise reads as static, so it is kept dark and quiet.
  * Ambience follows the director's tension; cues are panned to where they come from.
  */
+import { boons } from "./engine/boons.js";
 import { cookAll, climb, marks } from "./impacts.js";
 
 /** How loud the mood is next to the fighting. Set by measuring both, not by ear. */
@@ -181,6 +182,7 @@ export function createAudio(settings) {
         return strikeOf("drip", { gain: 0.13 / (1 + Math.max(0, row.drip - 10) * 0.05), rate: climb(row.drip), vary: 0.004 });
       }
       if (e.kind === "leaf") { [0, 0.07, 0.16].forEach((at) => hiss({ kind: "highpass", f: 2600, to: 5200, dur: 0.09, gain: 0.3, a: 0.02, at })); bell(294, 0.06, 1.6); }
+      else if (boons[e.kind]) { thud(0.28, 0, 0.14); [0, 0.08, 0.17].forEach((at, i) => tone({ type: "triangle", f: [262, 330, 392][i], to: [262, 330, 392][i], dur: 0.42, gain: 0.13, a: 0.015, at, send: 0.4 })); bell(523, 0.06, 1.8, 0, 0.2); }
       else if (e.kind === "oil") { hiss({ kind: "lowpass", f: 400, to: 1700, dur: 0.7, gain: 0.2, a: 0.25 }); } else if (e.kind !== "reliquary") [0, 0.09, 0.2].forEach((at) => tone({ f: 330 - at * 500, to: 200, dur: 0.12, gain: 0.12, at }));
     },
     hurt: () => { strikeOf("heavy", { gain: 0.5, rate: 1.7 }); dip(0.35, 0.35); hiss({ f: 1300, to: 500, q: 2, dur: 0.22, gain: 0.17 }); },
@@ -254,6 +256,7 @@ export function createAudio(settings) {
     left: () => hiss({ kind: "lowpass", f: 500, to: 120, dur: 0.9, gain: 0.2, a: 0.2, send: 0.5 }),
     hap: (e) => { bell(e.id === "funeral" ? 98 : 110, 0.24, 5); if (e.id === "feast") shriek(0.16, 1.2); else hiss({ kind: "lowpass", f: 260, to: 900, dur: 2.4, gain: 0.3, a: 1, send: 0.5 }); if (e.id === "funeral") sing([196, 175, 165], 2.4, 0.04); },
     path: () => { bell(196, 0.16, 3); bell(294, 0.1, 3); },
+    boonend: () => tone({ type: "triangle", f: 330, to: 208, dur: 0.45, gain: 0.07, a: 0.03, send: 0.4 }),
     skillready: () => tone({ type: "triangle", f: 523, to: 520, dur: 0.5, gain: 0.05, a: 0.02, send: 0.6 }),
     skill: (e) => {
       dip(0.2, 0.9);

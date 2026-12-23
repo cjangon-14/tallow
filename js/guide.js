@@ -2,6 +2,7 @@
  * One hint at a time, each the first time it matters, and gone as soon as it has been done.
  * Knows nothing about the page: step() is given the night and says what to show.
  */
+import { boons } from "./engine/boons.js";
 import { keepers, weapons, charms, MAX_LEVEL } from "./engine/data.js";
 
 const near = (run, list, r) => list.some((o) => Math.hypot(o.x - run.player.x, o.y - run.player.y) < r);
@@ -16,6 +17,7 @@ export const lessons = {
   tallow: { tell: true, when: (r) => near(r, r.drops.filter((d) => d.kind === "tallow"), 240), did: (e) => e.t === "take" && e.kind === "tallow", say: () => "Walk near the tallow they leave behind. It fills your lamp, and enough of it gives you a level." },
   skill: { when: (r) => r.skillT <= 0 && (r.t > 45 || r.enemies.filter((e) => Math.hypot(e.x - r.player.x, e.y - r.player.y) < 130).length > 5), did: (e) => e.t === "skill", say: (r, o) => { const k = keepers[r.keeper].skill; return `${o.touch ? "Tap the round button" : "Press Space"} for ${k.name}. ${k.text}.`; } },
   lamp: { tell: true, when: (r) => r.oil < r.stats.oilMax * 0.45, did: (e) => e.t === "take" && e.kind === "oil", say: () => "Your lamp is running low. The light shrinks, and they are faster in the dark. Gather tallow or find oil." },
+  boon: { when: (r) => near(r, r.drops.filter((d) => boons[d.kind]), 340), did: (e) => e.t === "take" && !!boons[e.kind], say: () => "Something is glowing nearby. Walk into it, and it makes you stronger for a few seconds." },
   box: { when: (r) => r.t > 60 && r.drops.some((d) => d.kind === "poorbox"), did: (e) => e.t === "take" && e.kind === "poorbox", say: (r, o) => (o.map ? "The small chests on the map are poor boxes. Walk into one to open it." : "The arrows at the edge point to poor boxes. Walk into one to open it.") },
   crown: { when: (r) => r.enemies.some((e) => e.elite), say: () => "The big one crowned with candles is carrying a chest. Put it down to get it." },
   anoint: { when: (r) => !!ripe(r), say: (r) => { const w = weapons[ripe(r)?.id ?? r.weapons[0].id]; return `${w.name} is at its highest level. Find its charm, ${charms[w.charm].name}, to make it far stronger.`; } },

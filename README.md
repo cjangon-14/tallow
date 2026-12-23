@@ -27,6 +27,7 @@ A night lasts eight minutes, with the place's own boss in the middle and the sam
 - **20 torn pages** that tell what happened, found in the dark or carried by the great ones
 - **A daily night**, the same for everyone, with one scored try and a result to share
 - **A parish register** to fill with everything you meet and find
+- **4 short-lived blessings**: 2x damage, 2x speed, 2x XP and half the skill cooldown
 - **Night events**: fog, a hungry minute, falling tallow, and a funeral you can rob
 - **6 keepers**, each with a skill of their own that turns into one of two things, 8 omens that bend the rules of a run, 5 vows that make it harder for more stubs, 3 nights of rising difficulty, and permanent upgrades bought between runs
 - Every enemy winds up before it attacks, and stopping it in time calls the blow off

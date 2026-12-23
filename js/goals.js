@@ -19,7 +19,7 @@ export const goals = {
   parishes: { name: "Three Parishes", text: "See the dawn in all three places", gives: { stubs: 100 }, done: (r, s) => placeIds.every((p) => s.dawns.includes(p)) },
   crowd: { name: "A Full House", text: "Put down 5,000 in one night", gives: { stubs: 60 }, done: (r) => r.kills >= 5000 },
   untouched: { name: "Untouched", text: "Go 2 minutes without being hurt", gives: { stubs: 60 }, done: (r) => r.deeds.unhurt >= 120 },
-  oils: { name: "Holy Orders", text: "Carry three anointed weapons at once", gives: { stubs: 60 }, done: (r) => r.weapons.filter((w) => w.evolved).length >= 3 },
+  oils: { name: "Holy Orders", text: "Carry three evolved weapons at once", gives: { stubs: 60 }, done: (r) => r.weapons.filter((w) => w.evolved).length >= 3 },
   third: { name: "Nobody Left to Tell", text: "See the dawn on the third night", gives: { stubs: 150 }, done: (r) => dawn(r) && r.nightIndex === 2 },
 };
 goals.letters = { name: "Dear Ellen", text: "Find all five letters in the Sunken Fen", gives: { keeper: "ashe" }, done: (r, s) => lettersRead(s) === 5 };

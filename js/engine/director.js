@@ -4,6 +4,7 @@
  */
 import { soon, later, stepLater } from "./later.js";
 import { BOSS_TIME, NIGHT_LENGTH, enemies } from "./data.js";
+import { boonIds, boons as BOONS } from "./boons.js";
 import { sworn } from "./vows.js";
 import { places } from "./places.js";
 import { spawnEnemy, drop, past } from "./combat.js";
@@ -26,7 +27,7 @@ export function planNight(rng, place = "yard") {
 
 export function createDirector() {
   return {
-    spawnT: 0, nextScare: 34, last: null, faces: 0, lastFace: -999, giftT: 14, boxT: 100, boxed: false, calm: 0,
+    spawnT: 0, nextScare: 34, last: null, faces: 0, lastFace: -999, giftT: 14, boonT: 24, boonBag: [], boxT: 100, boxed: false, calm: 0,
     pending: [], tension: 0, curseT: 75, bossT: 0, eliteT: 0, midBoss: false, render: false, seen: {},
   };
 }
@@ -150,6 +151,7 @@ export function stepDirector(run, dt) {
 
   spawn(run, dt);
   gifts(run, dt);
+  blessings(run, dt);
   poorBoxes(run, dt);
   cursedBox(run, dt);
 
@@ -286,11 +288,27 @@ export function wakeGuards(run, x, y) {
   run.events.push({ t: "guards" });
 }
 
+/** One of the short-lived ones, a walk away. All four turn up before any of them does again. */
+function blessings(run, dt) {
+  const d = run.director, p = run.player;
+  if ((d.boonT -= dt) > 0) return;
+  d.boonT = run.rng.range(38, 50);
+  const lying = run.drops.filter((x) => BOONS[x.kind]);
+  if (lying.length >= 2) {
+    const far = lying.find((x) => Math.hypot(x.x - p.x, x.y - p.y) > 700);
+    if (!far) return;
+    run.drops.splice(run.drops.indexOf(far), 1);
+  }
+  if (!d.boonBag.length) d.boonBag = run.rng.shuffle([...boonIds]);
+  const a = run.rng.next() * TAU, r = run.rng.range(230, 330);
+  run.drops.push(drop(d.boonBag.shift(), p.x + Math.cos(a) * r, p.y + Math.sin(a) * r));
+}
+
 function gifts(run, dt) {
   const d = run.director, p = run.player;
   if ((d.giftT -= dt) > 0) return;
   d.giftT = run.rng.range(15, 22);
-  const loose = run.drops.filter((x) => x.kind !== "tallow" && x.kind !== "reliquary" && x.kind !== "poorbox" && x.kind !== "cursebox" && x.kind !== "leaf");
+  const loose = run.drops.filter((x) => x.kind !== "tallow" && x.kind !== "reliquary" && x.kind !== "poorbox" && x.kind !== "cursebox" && x.kind !== "leaf" && !BOONS[x.kind]);
   if (loose.length >= 4) {
     const far = loose.find((x) => Math.hypot(x.x - p.x, x.y - p.y) > 900);
     if (!far) return;

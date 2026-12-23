@@ -1,4 +1,5 @@
 /** A map on a scrap of skin. Whatever is walking shows up on it as blood; whatever is worth having, as gold. */
+import { boons } from "../engine/boons.js";
 import { grate } from "../engine/places.js";
 import { createRng } from "../engine/rng.js";
 
@@ -72,6 +73,7 @@ export function createMinimap(canvas, sprites, settings) {
       if (d.kind === "tallow") continue;
       const q = plot(d.x - p.x, d.y - p.y), chest = d.kind === "poorbox" || d.kind === "reliquary" || d.kind === "cursebox" || d.kind === "leaf";
       if (chest) item(d.kind, q, q.out ? 18 : 25, time);
+      else if (boons[d.kind]) { const s = 4 + Math.sin(time * 5) * 0.7; g.fillStyle = "#1a0b04"; g.beginPath(); g.arc(q.x, q.y, s + 1.6, 0, TAU); g.fill(); g.fillStyle = `rgb(${boons[d.kind].rgb})`; g.beginPath(); g.arc(q.x, q.y, s, 0, TAU); g.fill(); }
       else if (!q.out) { g.fillStyle = "#1a0b04"; g.fillRect(q.x - 3.2, q.y - 3.2, 6.4, 6.4); g.fillStyle = "#f3cf7a"; g.fillRect(q.x - 2, q.y - 2, 4, 4); }
     }
     for (const s of run.sites) if (!s.used) { const q = plot(s.x - p.x, s.y - p.y); item(s.kind, q, q.out ? 19 : 27, time); }

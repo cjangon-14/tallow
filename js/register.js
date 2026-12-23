@@ -52,7 +52,7 @@ export const pages = [
   { id: "great", title: "The great ones", lines: great, count: (n) => `Put down ${n === 1 ? "once" : `${n} times`}` },
   { id: "places", title: "Places", lines: ground, count: (n) => `${n} ${n === 1 ? "night" : "nights"} spent here` },
   { id: "relics", title: "Relics", lines: found, count: (n) => `Found ${n === 1 ? "once" : `${n} times`}` },
-  { id: "anointed", title: "Anointed weapons", lines: Object.fromEntries(Object.entries(evolutions).map(([id, e]) => [id, e.blurb])), count: (n) => `Carried on ${n} ${n === 1 ? "night" : "nights"}` },
+  { id: "anointed", title: "Evolved weapons", lines: Object.fromEntries(Object.entries(evolutions).map(([id, e]) => [id, e.blurb])), count: (n) => `Carried on ${n} ${n === 1 ? "night" : "nights"}` },
 ];
 export const TOTAL = pages.reduce((n, p) => n + Object.keys(p.lines).length, 0);
 export const foundIn = (seen, page) => Object.keys(page.lines).filter((id) => seen[id] > 0).length;

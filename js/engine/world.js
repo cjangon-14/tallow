@@ -7,6 +7,7 @@
 import { createRng } from "./rng.js";
 import { createGrid } from "./grid.js";
 import { keepers, nights, omens, weapons, PATH_LEVEL } from "./data.js";
+import { boons, blessed } from "./boons.js";
 import { heal, vowPay } from "./vows.js";
 import { rollRelic } from "./relics.js";
 import { recalc, drawOffers, applyUpgrade, openReliquary, openPoorBox, offerCurse, answer, xpNeed } from "./upgrades.js";
@@ -25,7 +26,7 @@ export const STEP = 1 / 60;
 export function createRun({ seed = 1, keeper = "maud", night = 0, meta = {}, omen = null, unlocked = [], tonight = [], vows = [], gentle = false, leaves = [], place = placeIds[(seed >>> 0) % placeIds.length] } = {}) {
   const rng = createRng(seed);
   const run = {
-    seed, rng, keeper, place, near: [], nearT: 0, beat: 0, wading: false, snag: 0, pull: null, skillT: 0, skillMax: 1, path: null, second: 0, glow: null, alight: 0, pit: null, sun: null, smoulderT: 0, tonight, vows: [...vows], hap: null, haps: [], hapAt: 125, lastHap: null, unlocked, gentle, sites: [], bargain: null, endless: false, dawnAt: 0, hurtAt: 0,
+    seed, rng, keeper, place, near: [], nearT: 0, beat: 0, wading: false, snag: 0, pull: null, skillT: 0, skillMax: 1, path: null, second: 0, glow: null, alight: 0, pit: null, sun: null, smoulderT: 0, tonight, vows: [...vows], boons: {}, hap: null, haps: [], hapAt: 125, lastHap: null, unlocked, gentle, sites: [], bargain: null, endless: false, dawnAt: 0, hurtAt: 0,
     deeds: { boxes: 0, curses: 0, grave: 0, bell: 0, shrine: 0, unhurt: 0 }, dash: null, ward: null, tally: {}, floods: [], stoke: -99, nightIndex: night, night: nights[night], meta, omen,
     status: "play", t: 0, clock: 0, kills: 0, level: 1, xp: 0, need: xpNeed(1), nextId: 0,
     player: { x: 0, y: 0, px: 0, py: 0, r: 11, fx: 1, fy: 0, mx: 0, my: 0, hurtT: 0, hp: undefined, maxHp: undefined, moving: false },
@@ -50,8 +51,9 @@ export function step(run, dt, input = { x: 0, y: 0 }) {
   if (run.status !== "play") return;
   run.clock += dt;
   run.t += dt;
-  if (run.skillT > 0 && (run.skillT -= dt) <= 0) { run.skillT = 0; run.events.push({ t: "skillready" }); }
+  if (run.skillT > 0 && (run.skillT -= dt * (blessed(run, "rush") ? 2 : 1)) <= 0) { run.skillT = 0; run.events.push({ t: "skillready" }); }
   if (input.skill) useSkill(run);
+  stepBoons(run, dt);
   movePlayer(run, dt, input);
   stepLamp(run, dt);
   run.grid.rebuild(run.enemies);
@@ -109,6 +111,11 @@ function movePlayer(run, dt, input) {
   if (p.hurtT > 0) p.hurtT -= dt;
   heal(run, s.regen * dt);
   if (s.fever && p.hp > p.maxHp / 2) p.hp -= s.fever * dt;
+}
+
+/** Each runs out by itself. The stats are worked out again when one does. */
+function stepBoons(run, dt) {
+  for (const id of Object.keys(run.boons)) if ((run.boons[id] -= dt) <= 0) { delete run.boons[id]; recalc(run); run.events.push({ t: "boonend", id }); }
 }
 
 function stepLamp(run, dt) {
@@ -199,13 +206,16 @@ function stepDrops(run, dt) {
 
 function take(run, d) {
   const p = run.player;
-  run.events.push({ t: "take", kind: d.kind, v: d.v });
+  const told = { t: "take", kind: d.kind, v: d.v }, before = p.hp;
+  run.events.push(told);
   if (d.kind === "tallow") {
     run.xp += d.v * run.stats.xp * (2 - ease(run, 0.4)) * (now(run, "feast") ? 1.6 : 1);
     // Fat burns worse as the night goes on, so a big crowd never means free light.
     run.oil = Math.min(run.stats.oilMax, run.oil + (1.5 * d.v) / (1 + Math.pow(run.t / 65, 1.35)));
   } else if (d.kind === "oil") run.oil = run.stats.oilMax;
-  else if (d.kind === "broth") heal(run, 28);
+  else if (d.kind === "broth") { heal(run, 28); told.got = Math.round(p.hp - before); }
+  // A second one starts the time again. It does not add up.
+  else if (boons[d.kind]) { run.boons[d.kind] = boons[d.kind].lasts; recalc(run); }
   else if (d.kind === "lure") { for (const o of run.drops) if (o.kind === "tallow") o.pull = 260; }
   else if (d.kind === "passing") {
     run.events.push({ t: "toll", x: p.x, y: p.y, r: 460, big: true });

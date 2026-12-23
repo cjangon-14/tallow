@@ -269,8 +269,9 @@ function act(name, value, el) {
   else if (name === "reteach") { store.taught.length = 0; store.settings.hints = true; save(store); el.textContent = "They will be back tonight"; el.disabled = true; }
   else if (name === "carry") ui.screens.carry(toCode(store));
   else if (name.endsWith("code")) carry(name);
+  else if (["tab", "item", "page"].includes(name)) { if (mode === "paused") { ui.screens.pause(run, { [name]: value }); refocus(`${name}:${value}`); } }
   else if (name === "resume") resume();
-  else if (name === "abandon") { run.status = "dead"; run.by = "fever"; finish(); }
+  else if (name === "abandon") { if (!el.dataset.sure) { el.dataset.sure = "1"; el.textContent = "Sure? Press again"; return; } run.status = "dead"; run.by = "fever"; finish(); }
   else if (name === "choose") { if (performance.now() - shownAt < 260) return; if (choose(run, Number(value))) { audio.play({ t: "ui" }); after(); } }
   else if (name === "reroll") { if (reroll(run)) ui.screens.levelup(run); }
   else if (name === "spin") audio.play({ t: "spin" });
@@ -462,6 +463,7 @@ function present(e) {
   if (store.settings.hints) guide.hear(e);
   if (e.t === "face" && !store.settings.scares) return audio.play({ t: "scream" }, run);
   audio.play(e, run);
+  if (e.t === "take") { const said = text.picked(e, run); if (said) { view.note(said); buzz(18); } }
   if (BUZZ[e.t]) buzz(BUZZ[e.t]);
   const say = (l, ms) => store.settings.captions && ui.caption(l, ms);
   if (e.t === "face") view.showFace();

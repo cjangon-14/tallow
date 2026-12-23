@@ -1,3 +1,4 @@
+import { boons } from "./engine/boons.js";
 /** Everything the parish says. Kept apart from the code so it can be edited as writing. */
 export const voices = [
   "You left one of them outside.", "It was warm when we made it.", "Who did you think the candles were?",
@@ -120,3 +121,25 @@ export const chandler = {
   judith: ["You have a look of somebody. No, do not tell me. It will come.", "I keep putting out a second cup. I could not tell you why.", "There is earth on your sleeve, miss. My girl was always the same."],
   yesterday: ["Now you are a fine piece of work. Who dipped you?", "Careful by the shelves. You are running a little, on the left."],
 };
+
+/** Everything that can be lying on the ground, and what walking into it does. */
+export const pickups = {
+  ...Object.fromEntries(Object.entries(boons).map(([id, b]) => [id, [b.name, `${b.text} for ${b.lasts} seconds`]])),
+  oil: ["Lamp Oil", "Fills your lamp to the top"],
+  broth: ["Bone Broth", "Heals 28 health"],
+  lure: ["Candle Hand", "Pulls in all the XP on the ground"],
+  passing: ["Passing Bell", "Kills everything near you. Hurts the big ones"],
+  tallow: ["Tallow", "XP, and a little oil for your lamp"],
+  poorbox: ["Poor Box", "A chest. Gives you one relic"],
+  reliquary: ["Reliquary", "A chest with upgrades and a better relic"],
+  cursebox: ["Cursed Box", "A strong relic with a price"],
+};
+/** What to write over somebody's head when they have just walked into something: [title, line, colour]. Chests speak for themselves. */
+export function picked(e, run) {
+  if (boons[e.kind]) return [boons[e.kind].name, `for ${boons[e.kind].lasts} seconds`, boons[e.kind].rgb];
+  if (e.kind === "oil") return ["Lamp filled", "Your light is at its widest", "255, 190, 96"];
+  if (e.kind === "broth") return e.got > 0 ? [`+${e.got} health`, "Bone Broth", "240, 104, 84"] : ["Bone Broth", run.vows.includes("bread") ? "You swore to No Bread, so it does nothing" : "You were already at full health", "214, 196, 150"];
+  if (e.kind === "lure") return ["Tallow magnet", "All the XP on the ground comes to you", "255, 222, 140"];
+  if (e.kind === "passing") return ["Passing Bell", "Everything near you is struck down", "232, 190, 92"];
+  return null;
+}
