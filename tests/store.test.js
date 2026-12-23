@@ -9,7 +9,7 @@ test("a damaged save falls back to safe values", () => {
   for (const bad of [null, 5, "x", [], { settings: { volume: "loud", shake: 40 }, stubs: -3, nights: 99, keepers: ["nobody"], best: [null, { t: "a" }] }]) {
     const s = mergeSave(bad);
     assert.ok(s.settings.volume <= 1 && s.settings.shake <= 1);
-    assert.ok(s.stubs === 0 && s.nights <= 2 && s.best.length === 0);
+    assert.ok(s.stubs === 0 && s.nights <= 9 && s.best.length === 0);
     assert.deepEqual(s.keepers, ["maud"]);
   }
 });

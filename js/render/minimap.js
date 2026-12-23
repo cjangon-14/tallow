@@ -1,6 +1,6 @@
 /** A map on a scrap of skin. Whatever is walking shows up on it as blood; whatever is worth having, as gold. */
 import { boons } from "../engine/boons.js";
-import { grate } from "../engine/places.js";
+import { grate, turning } from "../engine/places.js";
 import { HALF, DOOR, wallAt } from "../engine/climb.js";
 import { createRng } from "../engine/rng.js";
 
@@ -59,6 +59,7 @@ export function createMinimap(canvas, sprites, settings) {
     // Deep water, and grates.
     for (const f of run.near) {
       const q = plot(f.x - p.x, f.y - p.y); if (q.out) continue;
+      if (f.kind === "round") { const { warn, speed } = turning(f, run.clock); g.strokeStyle = speed ? "#e0452a" : warn ? "#ffc46a" : "rgba(40,16,8,.75)"; g.lineWidth = speed || warn ? 2.4 : 1.6; g.beginPath(); g.arc(q.x, q.y, (f.r * R) / RANGE, 0, TAU); g.moveTo(q.x - 3, q.y); g.lineTo(q.x + 3, q.y); g.moveTo(q.x, q.y - 3); g.lineTo(q.x, q.y + 3); g.stroke(); continue; }
       if (f.kind === "chalk") { if (run.chalk[f.key] > run.clock) continue; g.strokeStyle = "#fbf6e0"; g.lineWidth = 1.6; g.beginPath(); g.arc(q.x, q.y, (f.r * R) / RANGE, 0, TAU); g.stroke(); continue; }
       g.fillStyle = f.kind === "pool" ? "rgba(18,44,42,.55)" : grate(f, run.clock).glow ? "#e0601c" : "rgba(40,16,8,.6)"; g.beginPath(); g.ellipse(q.x, q.y, (f.r * R) / RANGE, (f.r * R * (f.kind === "pool" ? 0.62 : 0.8)) / RANGE, 0, 0, TAU); g.fill();
     }

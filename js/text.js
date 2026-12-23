@@ -30,14 +30,18 @@ export const arrivals = {
   usher: ["Ushers", "Two strokes of the cane, crossed. Step back, or step between."],
   dunce: ["Dunces", "Harmless until they turn round. Then get out of the way."],
   cloak: ["Lost Coats", "Do not let one drop over your head. It slows you."],
+  barker: ["Barkers", "When one shouts, everybody near him hurries. Get him first."],
+  galloper: ["Gallopers", "They cannot stop and they cannot turn quickly. Let them go by."],
+  juggler: ["Jugglers", "The clubs come down in a line, one after another. Step off the line."],
 };
 
-export const rages = { headmaster: "He is starting the register again, from the beginning", ferryman: "The others in the boat have started to row", overseer: "He has stopped shouting. The pipes are doing it for him", morning: "It has started to remember that it was people" };
+export const rages = { deacon: "He has found more arms to reach with", showman: "He has stopped smiling with all but one of them", headmaster: "He is starting the register again, from the beginning", ferryman: "The others in the boat have started to row", overseer: "He has stopped shouting. The pipes are doing it for him", morning: "It has started to remember that it was people" };
 export const bossCards = {
   deacon: ["The Long Deacon", "He would like a word with you."],
   ferryman: ["The Ferryman", "There is room for one more."],
   overseer: ["The Overseer", "He would like to know why the fires are low."],
   headmaster: ["The Headmaster", "He has marked you absent."],
+  showman: ["The Showman", "Everybody gets a turn."],
   render: ["Mother Render", "Every candle in this parish was somebody."],
   morning: ["The Morning", "It is everyone who climbed up before you."],
 };
@@ -67,6 +71,7 @@ export const openings = {
   fen: [...every, "They used the water when the churchyard was full. It was never deep enough."],
   works: [...every, "This is where the candles were made. The fires were never put out."],
   school: [...every, "The bell still rings at four o'clock. Nobody has ever been let out."],
+  fair: [...every, "The fair came for a week, and that was a long time ago. All the lamps are still lit."],
   chimney: ["You have read all of it now. You know what the ladder is for.", "Four floors, and a hatch at the top of each. They open when they are ready.", "The vat is boiling over, down there. It has been waiting for you to come in."],
 };
 
@@ -94,6 +99,10 @@ const killers = {
   dunce: "The Dunce turned round.",
   cloak: "The Lost Coat fitted you perfectly.",
   headmaster: "The Headmaster has kept you in.",
+  barker: "The Barker had been calling you for some time.",
+  galloper: "The Galloper did not see you. It does not have to.",
+  juggler: "You were the one he dropped.",
+  showman: "The Showman thanks you for coming. Please leave by the way you came in.",
   before: "The One Before wanted its lamp back.",
   wax: "The wax caught up with you. It was as warm as a bath.",
   morning: "Morning came, and then you were part of it.",
@@ -187,6 +196,9 @@ export const bestiary = [
   ["usher", "Ushers", "They bring the cane down twice, in a cross. There is a gap between the strokes.", "school"],
   ["dunce", "Dunces", "They come at you backwards, slowly. When one turns round, it runs in a straight line.", "school"],
   ["cloak", "Lost Coats", "They drift, and drop over your head. While one is on you, you are slow.", "school"],
+  ["barker", "Barkers", "They hang back and shout. It hurts in a line, and hurries everybody standing near them.", "fair"],
+  ["galloper", "Gallopers", "They run straight past you and come round again. They can only hurt you by touching you.", "fair"],
+  ["juggler", "Jugglers", "They throw four clubs that land one after another, along a line that goes through you.", "fair"],
   ["sweep", "Sweeps", "They jump up out of sight and come down where you were going. Watch for the shadow.", "chimney"],
   ["taper", "Wicks", "They burn down as they walk, and get faster. They throw their fire in a line.", "chimney"],
   ["dipped", "The Dipped", "They come up out of the wax, which heals them. They fall on whoever is in front.", "chimney"],
@@ -203,7 +215,9 @@ export const siteLines = { grave: "Stand still to dig", bell: "Stand still to ri
 export const called = "They heard it. All of them";
 export const occupied = "It was not empty";
 export const refused = "You do not have enough health to pay";
-export const beyond = ["Past Dawn", "Nobody is coming to end this one."];
+/** Each time she is put down again. */
+export const parish = (n) => [["", "", "A second dawn", "A third dawn", "A fourth dawn", "A fifth dawn"][n] ?? "Another dawn", "It is over in a few seconds. Take what she left you, and hold on to the lamp."];
+export const nextLeg = (name, first) => [name, first ? "This is where you light the lamp again. Eight more minutes." : "Eight more minutes. They have all got stronger."];
 
 /** Amos Candler, behind his counter. Nobody has told him about his daughter. */
 export const chandler = {
@@ -215,6 +229,8 @@ export const chandler = {
   pack: ["Wrapped and ready. It will not keep past morning.", "For tonight, then. Use it while it is warm.", "I will leave it by the door for you."],
   unpack: ["Changed your mind? No harm done."],
   pane: ["Hold still, the lead is hot. There. Does everything look different?", "There. It suits you."],
+  coat: ["Lift your arms. There. It hangs better on you than it did on him.", "I will take it up at the hem. You would only trip on it."],
+  trail: ["It will come off you a bit at a time. You will not feel it.", "Mind the step on your way out. No, leave it. I like to see who has been."],
   back: ["All of it? Well. It can go back on the shelf. Here are your stubs, every last one."],
   // Once she has been home.
   home1: ["There she is. Sit down a minute, your cup is poured.", "I have taken your mother down, love. She is by the window now, where it is light.", "Mind how you go. I would say be home by dark, but there we are."],

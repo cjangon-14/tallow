@@ -1,7 +1,7 @@
 /** One night a day, the same for everyone, worked out from the date alone. Only the first try counts. */
 import { createRng } from "./engine/rng.js";
 import { keepers, omens, NIGHT_LENGTH } from "./engine/data.js";
-import { places, placeIds, oldPlaces } from "./engine/places.js";
+import { places, placeIds, oldPlaces, firstFour } from "./engine/places.js";
 import { RUSH_BOSSES } from "./engine/bossnight.js";
 import { vows, vowIds } from "./engine/vows.js";
 
@@ -19,10 +19,11 @@ export const hoursLeft = (now = new Date()) => (new Date(now.getFullYear(), now.
 
 export function dailyNight(day) {
   const seed = (Math.imul(day, 2654435761) ^ 0x7a110) >>> 0, r = createRng(seed);
-  // Each place once in every few days, in an order that changes. The school opened on the seventh.
-  const [list, from] = day < 7 ? [oldPlaces, 1] : [placeIds, 7], order = createRng(Math.floor((day - from) / list.length) * 977 + (from === 1 ? 5 : 41)).shuffle([...list]);
+  // Each place once in every few days, in an order that changes. The school opened on the seventh, and the fair on the fifteenth.
+  const [list, from] = day < 7 ? [oldPlaces, 1] : day < 15 ? [firstFour, 7] : [placeIds, 15], order = createRng(Math.floor((day - from) / list.length) * 977 + (from === 1 ? 5 : 41)).shuffle([...list]);
   // The schoolmistress came on the third day. The nights before her stay as they were.
-  return { day, seed, place: order[(day - from) % list.length], keeper: r.pick(Object.keys(keepers).slice(0, day > 2 ? 4 : 3)), omen: r.pick(Object.keys(omens)) };
+  // Bosses learned something new in 3.5.0. The nights that were already being played are left as they were.
+  return { day, seed, tame: day < 4, place: order[(day - from) % list.length], keeper: r.pick(Object.keys(keepers).slice(0, day > 2 ? 4 : 3)), omen: r.pick(Object.keys(omens)) };
 }
 
 /** The weekly challenge sits on the same board as the daily nights, far above any day there will ever be. */
@@ -43,13 +44,13 @@ const PAIRS = vowIds.flatMap((a, i) => vowIds.slice(i + 1).map((b) => [a, b]));
 export function weeklyNight(key) {
   const n = key - WEEKLY, seed = (Math.imul(n, 1597334677) ^ 0x5e7e2) >>> 0, r = createRng(seed), turn = (list, salt) => createRng(Math.floor((n - 1) / list.length) * 613 + salt).shuffle([...list])[(n - 1) % list.length];
   // Only the four that everybody can get to, so that nothing hard-earned is given away.
-  return { key, n, seed, place: n < 2 ? turn(oldPlaces, 11) : turn(placeIds, 11), keeper: turn(Object.keys(keepers).slice(0, 4), 29), omen: r.pick(Object.keys(omens)), vows: turn(PAIRS, 47) };
+  return { key, n, seed, tame: n < 2, place: n < 2 ? turn(oldPlaces, 11) : n < 5 ? turn(firstFour, 11) : turn(placeIds, 11), keeper: turn(Object.keys(keepers).slice(0, 4), 29), omen: r.pick(Object.keys(omens)), vows: turn(PAIRS, 47) };
 }
 /** Boss Night: the same six in the same order for everybody, all week. Who goes is up to you, out of the four anybody can use. */
 export const rushKeepers = Object.keys(keepers).slice(0, 4);
 export function rushNight(key, keeper = "maud") {
   const n = weekNumber(key), seed = (Math.imul(n, 2246822519) ^ 0xb055) >>> 0;
-  return { key, n, seed, rush: true, keeper: rushKeepers.includes(keeper) ? keeper : "maud", omen: null, vows: [] };
+  return { key, n, seed, rush: true, tame: n < 2, keeper: rushKeepers.includes(keeper) ? keeper : "maud", omen: null, vows: [] };
 }
 /** The great ones there are to put down. Under one of the vows, neither of them comes alone. */
 export const greatOnes = (key) => (isRush(key) ? RUSH_BOSSES : isWeek(key) && weeklyNight(key).vows.includes("two") ? 4 : 2);

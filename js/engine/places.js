@@ -11,16 +11,25 @@ export const places = {
   fen: { name: "The Sunken Fen", text: "Deep water slows you. The Drowned like it.", boss: "ferryman", own: ["drowned", "stilt"], feature: "pool", chunk: 330, share: 0.38, r: [54, 98] },
   works: { name: "The Rendering House", text: "Stay off the grates when they glow.", boss: "overseer", own: ["stoker", "melted"], feature: "vent", chunk: 350, share: 0.7, r: [42, 56] },
   school: { name: "The Board School", text: "Nothing will cross a chalk ring while it lasts.", boss: "headmaster", own: ["usher", "dunce", "cloak"], feature: "chalk", chunk: 400, share: 0.6, r: [62, 74] },
+  fair: { name: "The Martinmas Fair", text: "The roundabouts start by themselves. They throw off whatever is on them.", boss: "showman", own: ["barker", "galloper", "juggler"], feature: "round", chunk: 440, share: 0.55, r: [80, 102] },
   // Kept apart from the rest: nobody ends up in here by chance, and no daily night is held here. See climb.js.
   chimney: { name: "The Chimney", text: "Climb. The wax is coming up behind you.", boss: "render", last: "morning", own: ["sweep", "taper", "dipped"] },
 };
 /** The places a night can turn out to be in. */
-export const placeIds = ["yard", "fen", "works", "school"];
+/** What there was before the fair came. */
+export const firstFour = ["yard", "fen", "works", "school"];
+export const placeIds = ["yard", "fen", "works", "school", "fair"];
 /** The first three. The earliest daily nights, the locked ladder and one of the goals only know about these. */
 export const oldPlaces = placeIds.slice(0, 3);
 const RING = 4, WORN = 24;                   // how long a chalk ring holds, and how long until there is another
 
 const TAU = Math.PI * 2;
+const TURN = 11, CREAK = 5.6, OFF = 7.2, FAST = 2.7;   // a roundabout: standing, then creaking, then going round
+/** How a roundabout is doing. `warn` climbs to 1 before it goes, `speed` is how fast it is turning, `a` how far round it has got. */
+export function turning(f, clock) {
+  const all = clock + f.off, u = all % TURN, k = u < OFF ? 0 : (u - OFF) / (TURN - OFF), whole = (FAST * (TURN - OFF) * 2) / Math.PI;
+  return { u, warn: u < CREAK || k ? 0 : (u - CREAK) / (OFF - CREAK), speed: FAST * Math.sin(Math.PI * k), a: Math.floor(all / TURN) * whole + (whole / 2) * (1 - Math.cos(Math.PI * k)) };
+}
 export const WADE = 0.72;                    // how fast anything moves in deep water
 const FLAT = 0.62;                           // pools are drawn, and measured, lying down
 const CYCLE = 8, GLOW = 5, BURN = 6.6;       // a grate: cold, then glowing, then alight
@@ -67,6 +76,24 @@ function chalk(run, dt) {
   eachInCircle(run, g.x, g.y, g.r, (e, dx, dy) => { if (e.boss) return; const l = Math.hypot(dx, dy) || 1, k = g.r + e.r + 1; e.x = g.x + (dx / l) * k; e.y = g.y + (dy / l) * k; if (e.state === "wind" || e.state === "hit") { e.state = "walk"; e.cd = 1; run.strikes = run.strikes.filter((s) => s.src !== e); } });
 }
 
+/** It carries you round and does you no harm. Everybody else on it is thrown off, except for the ones who came with it. */
+function roundabouts(run, dt) {
+  const p = run.player, bite = run.beat % 15 === 0;
+  for (const f of run.near) {
+    const { u, speed } = turning(f, run.clock);
+    if (!speed) continue;
+    if (u - dt < OFF) run.events.push({ t: "roundabout", x: f.x, y: f.y, r: f.r });
+    const c = Math.cos(speed * dt), s = Math.sin(speed * dt), round = (o, out) => { const dx = o.x - f.x, dy = o.y - f.y, l = Math.hypot(dx, dy) || 1, k = 1 + (out * dt) / l; o.x = f.x + (dx * c - dy * s) * k; o.y = f.y + (dx * s + dy * c) * k; };
+    if (!run.dash && Math.hypot(p.x - f.x, p.y - f.y) < f.r) round(p, 12);
+    eachInCircle(run, f.x, f.y, f.r, (e, dx, dy) => {
+      if (e.boss || e.hidden || places.fair.own.includes(e.type)) return;
+      round(e, 60 * speed); const l = Math.hypot(dx, dy) || 1;
+      if (l > f.r * 0.8) { e.kx += (dx / l) * 90 * speed * dt * 10; e.ky += (dy / l) * 90 * speed * dt * 10; }
+      if (bite) hurtEnemy(run, e, 3 * enemyScale(run), dx, dy);
+    });
+  }
+}
+
 export function stepPlace(run, dt) {
   const at = places[run.place], p = run.player;
   if (run.climb) return stepClimb(run, dt);
@@ -75,6 +102,7 @@ export function stepPlace(run, dt) {
   if ((run.nearT -= dt) <= 0) { run.nearT = 0.4; run.near = featuresIn(run, p.x - 760, p.y - 760, p.x + 760, p.y + 760); }
   run.beat++;
   if (at.feature === "chalk") return chalk(run, dt);
+  if (at.feature === "round") return roundabouts(run, dt);
   if (at.feature === "pool") {
     const was = run.wading;
     run.wading = run.near.some((f) => inPool(f, p.x, p.y));

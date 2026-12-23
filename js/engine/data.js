@@ -301,6 +301,10 @@ export const enemies = {
   usher: { name: "Usher", hp: 68, speed: 50, dmg: 13, r: 14, xp: 4, mass: 1.8 },
   dunce: { name: "Dunce", hp: 58, speed: 32, dmg: 14, r: 14, xp: 3, mass: 1.6 },
   cloak: { name: "Lost Coat", hp: 42, speed: 84, dmg: 8, r: 13, xp: 3, mass: 0.8 },
+  barker: { name: "Barker", hp: 62, speed: 44, dmg: 12, r: 14, xp: 4, mass: 1.7 },
+  galloper: { name: "Galloper", hp: 70, speed: 118, dmg: 12, r: 16, xp: 4, mass: 2.4 },
+  juggler: { name: "Juggler", hp: 54, speed: 54, dmg: 12, r: 13, xp: 4, mass: 1.3 },
+  showman: { name: "The Showman", hp: 5600, speed: 52, dmg: 22, r: 36, xp: 60, mass: 100, boss: true },
   deacon: { name: "The Long Deacon", hp: 5000, speed: 96, dmg: 22, r: 26, xp: 60, mass: 60, boss: true },
   ferryman: { name: "The Ferryman", hp: 5200, speed: 50, dmg: 22, r: 34, xp: 60, mass: 90, boss: true },
   overseer: { name: "The Overseer", hp: 6000, speed: 46, dmg: 22, r: 40, xp: 60, mass: 120, boss: true },
@@ -400,7 +404,18 @@ export const nights = [
   { name: "The First Night", text: "Hold the light until dawn.", hp: 1, dmg: 1, speed: 1, swarm: 1, stubs: 1 },
   { name: "The Second Night", text: "They are quicker, and they remember you.", hp: 1.6, dmg: 1.35, speed: 1.08, swarm: 1.12, stubs: 1.5 },
   { name: "The Third Night", text: "There was never a dawn. Hold anyway.", hp: 2.7, dmg: 1.85, speed: 1.14, swarm: 1.2, stubs: 2.2 },
+  // From here on each night keeps the rules of the ones before it and adds one of its own.
+  { name: "The Fourth Night", text: "Crowned enemies come in twos. Only one of them has a chest.", rule: "crowns", hp: 3.2, dmg: 1.95, speed: 1.15, swarm: 1.2, stubs: 2.6 },
+  { name: "The Fifth Night", text: "The One Before comes sooner, comes back sooner, and walks faster.", rule: "hunted", hp: 3.7, dmg: 2.05, speed: 1.16, swarm: 1.22, stubs: 3 },
+  { name: "The Sixth Night", text: "Every boss is already angry when it gets here.", rule: "angry", hp: 4.3, dmg: 2.15, speed: 1.17, swarm: 1.22, stubs: 3.5 },
+  { name: "The Seventh Night", text: "Every poor box is being watched.", rule: "watched", hp: 5, dmg: 2.25, speed: 1.18, swarm: 1.24, stubs: 4 },
+  { name: "The Eighth Night", text: "Enemies attack with less warning.", rule: "sudden", hp: 5.8, dmg: 2.35, speed: 1.19, swarm: 1.24, stubs: 4.6 },
+  { name: "The Ninth Night", text: "Another boss comes, two minutes before the end.", rule: "third", hp: 6.7, dmg: 2.45, speed: 1.2, swarm: 1.26, stubs: 5.3 },
+  { name: "The Tenth Night", text: "Mother Render does not come alone.", rule: "mothers", hp: 7.8, dmg: 2.6, speed: 1.2, swarm: 1.28, stubs: 6.2 },
 ];
+nights.forEach((n, i) => { n.rules = nights.slice(0, i + 1).map((x) => x.rule).filter(Boolean); });
+/** Whether tonight has one of those rules. */
+export const bent = (run, rule) => run.night.rules.includes(rule);
 
 /* The Chandlery: everything candle stubs can buy --------------------------- */
 export const shelves = { body: "For your back", lamp: "For the lamp", hands: "For your hands", luck: "Odds and ends" };
@@ -445,6 +460,30 @@ export const panes = {
   bone: { name: "Bone Glass", text: "Moonlight, or near enough", cost: 160, rgb: [214, 214, 196] },
   martyr: { name: "Martyr's Glass", text: "Five words were scratched in it. All of them were kept", goal: "five", rgb: [255, 132, 156] },
   morning: { name: "Morning Glass", text: "There is a day in it. Hold it up and look", goal: "both", rgb: [255, 240, 206] },
+};
+/** What the cloth of whoever is carrying the lamp is dyed. Looks, and nothing else. */
+export const coats = {
+  own: { name: "Their Own Coat", text: "What they came in", cost: 0 },
+  mourning: { name: "Mourning Black", text: "He sells a great deal of this", cost: 150, rgb: [74, 70, 80] },
+  fen: { name: "Fen Green", text: "Dyed with something off the water", cost: 200, rgb: [92, 138, 84] },
+  choir: { name: "Choir Red", text: "The hem has been let down eleven times", cost: 250, rgb: [186, 52, 42] },
+  vestry: { name: "Vestry Purple", text: "Only for the forty days. It has been longer", cost: 350, rgb: [132, 80, 168] },
+  ferry: { name: "Ferryman's Blue", text: "Never quite dry", cost: 450, rgb: [70, 118, 168] },
+  shroud: { name: "Shroud White", text: "Worn once", cost: 700, rgb: [226, 220, 202] },
+  altar: { name: "Altar Gold", text: "It was meant to hang behind the cross", cost: 1200, rgb: [232, 176, 70] },
+  hire: { name: "Fairground Teal", text: "There is a price chalked on the back", goal: "fairday", rgb: [64, 158, 148] },
+  ember: { name: "The Burnt Coat", text: "Whoever had it last did not take it off in time", goal: "tenth", rgb: [226, 92, 34] },
+};
+/** What is left behind on the ground by walking. Looks, and nothing else. */
+export const trails = {
+  none: { name: "Nothing", text: "Only footprints", cost: 0 },
+  wax: { name: "Drips", text: "A little of the candle at every step", cost: 200, rgb: [240, 226, 184], colors: ["#f2e4bc", "#d9c390"], size: 2.8, life: 0.9, up: -20, n: 2 },
+  ash: { name: "Ash", text: "You have been standing too near the works", cost: 300, rgb: [150, 146, 150], colors: ["#8f8b90", "#5f5b62", "#b8b3b6"], size: 2.6, life: 1.3, up: 10, n: 2 },
+  petals: { name: "Funeral Flowers", text: "They were not for you", cost: 400, rgb: [214, 96, 116], colors: ["#d8667a", "#f0d8d4", "#a8384e"], size: 3.4, life: 1.4, up: 30, n: 2 },
+  feet: { name: "Bare Feet", text: "Somebody is walking close behind you", cost: 550, rgb: [140, 40, 30], print: "#a3281a" },
+  sparks: { name: "Sparks", text: "Off the hem, mostly", cost: 800, rgb: [255, 150, 60], colors: ["#ffb25a", "#ff7a2a", "#ffe6a8"], size: 2.2, life: 0.8, up: 90, n: 3 },
+  tickets: { name: "Torn Tickets", text: "Good for one ride", goal: "alldawns", rgb: [205, 189, 146], colors: ["#cdbd92", "#a8392a", "#477671"], size: 3.6, life: 1.6, up: 50, n: 2 },
+  stars: { name: "Small Hours", text: "They go out one at a time", goal: "twice", rgb: [176, 200, 255], colors: ["#dfe9ff", "#a9c0ff", "#fff6d8"], size: 2, life: 1.8, up: 26, n: 2 },
 };
 /** What everything bought so far cost, and so what he will give for it. */
 export const spentOn = (meta) => Object.entries(meta).reduce((a, [id, n]) => { for (let i = 0; i < n; i++) a += upgradeCost(id, i); return a; }, 0);

@@ -110,7 +110,7 @@ const steps = {
 };
 
 /** Not while one of the great ones is here, or about to be. */
-const clear = (run) => !run.bosses.length && (run.endless ? run.director.bossT > 25 : Math.abs(run.t - BOSS_TIME + 16) > 18 && run.t < NIGHT_LENGTH - 34);
+const clear = (run) => !run.bosses.length && (!run.rest && Math.abs(run.t - run.legAt - BOSS_TIME + 16) > 18 && run.t - run.legAt < NIGHT_LENGTH - 34);
 
 export function stepHappenings(run, dt) {
   const h = run.hap;

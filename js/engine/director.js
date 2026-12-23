@@ -3,7 +3,7 @@
  * and it spends fear carefully: quiet, a cue, the thing itself, then room to breathe.
  */
 import { soon, later, stepLater } from "./later.js";
-import { BOSS_TIME, NIGHT_LENGTH, enemies, lastOf } from "./data.js";
+import { BOSS_TIME, NIGHT_LENGTH, enemies, lastOf, bent } from "./data.js";
 import { boonsFor, boons as BOONS } from "./boons.js";
 import { sworn } from "./vows.js";
 import { places, placeIds } from "./places.js";
@@ -32,7 +32,7 @@ export function planNight(rng, place = "yard") {
 export function createDirector() {
   return {
     spawnT: 0, nextScare: 34, last: null, faces: 0, lastFace: -999, giftT: 14, boonT: 24, boonBag: [], boxT: 100, boxed: false, calm: 0,
-    pending: [], tension: 0, curseT: 75, bossT: 0, eliteT: 0, midBoss: false, render: false, seen: {},
+    pending: [], tension: 0, curseT: 75, midBoss: false, render: false, extra: false, seen: {},
   };
 }
 
@@ -45,12 +45,12 @@ export const ease = (run, least) => (run.gentle ? Math.min(1, least + (1 - least
 export const swarmTarget = (run) => {
   if (run.rush) return rushCrowd(run);
   const m = Math.min(run.t, 520) / 60;
-  return (12 + 21 * m + 1.9 * m * m) * (1 + 0.1 * past(run)) * ease(run, 0.85) * run.night.swarm * run.stats.swarm;
+  return (12 + 21 * m + 1.9 * m * m) * (1 + 0.03 * past(run)) * ease(run, 0.85) * run.night.swarm * run.stats.swarm;
 };
 
 function pickType(run) {
   const bag = [["kneeler", 10], ["chorister", run.t > 32 ? 6 + run.t / 60 : 0]];
-  const weight = { snuffer: 2.2, handmaid: 2.4, weeper: 1.6, still: 1.8, tub: 0.8, bearer: 1.2, wife: 0.6, blister: 2, under: 1, saint: 0.7, drowned: 1.9, stilt: 1.4, stoker: 1.9, melted: 2.1, sweep: 1.4, taper: 1.9, dipped: 1.8, usher: 1.9, dunce: 1.6, cloak: 1.6 };
+  const weight = { snuffer: 2.2, handmaid: 2.4, weeper: 1.6, still: 1.8, tub: 0.8, bearer: 1.2, wife: 0.6, blister: 2, under: 1, saint: 0.7, drowned: 1.9, stilt: 1.4, stoker: 1.9, melted: 2.1, sweep: 1.4, taper: 1.9, dipped: 1.8, usher: 1.9, dunce: 1.6, cloak: 1.6, barker: 1.3, galloper: 1.5, juggler: 1.7 };
   for (const j of run.plan.joins) if (run.t >= j.at) bag.push([j.type, weight[j.type]]);
   let r = run.rng.next() * bag.reduce((a, b) => a + b[1], 0);
   for (const [type, w] of bag) if ((r -= w) <= 0) return type;
@@ -155,22 +155,26 @@ export function stepDirector(run, dt) {
 
   if (run.rush) { stepRush(run, dt, bossIn); if (!run.bosses.length) d.calm = 0; spawn(run, dt); gifts(run, dt); blessings(run, dt); return; }
 
+  // Between one place and the next nothing comes.
+  if (run.rest) return;
+  const now = run.t - run.legAt;
   // New arrivals get one line, the first time.
   for (const j of run.plan.joins) if (!d.seen[j.type] && run.t >= j.at) { d.seen[j.type] = true; run.events.push({ t: "arrive", type: j.type }); spawnFew(run, j.type, 3); }
-  const hour = Math.floor(run.t / 60);
+  const hour = Math.floor(now / 60);
   if (hour > run.plan.hour && hour < 8) { run.plan.hour = hour; run.events.push({ t: "hour", n: hour }); }
 
-  if (!d.midBoss && run.t >= BOSS_TIME) { d.midBoss = true; bossIn(run, places[run.place].boss); company(run, places[run.place].boss); }
-  if (!d.render && run.t >= NIGHT_LENGTH) { d.render = true; bossIn(run, lastOf(run)); company(run, lastOf(run)); }
+  if (!d.midBoss && now >= BOSS_TIME) { d.midBoss = true; bossIn(run, places[run.place].boss); company(run, places[run.place].boss); }
+  if (!d.extra && now >= THIRD && bent(run, "third")) { d.extra = true; bossIn(run, run.rng.pick(GREAT.filter((id) => id !== places[run.place].boss))); }
+  if (!d.render && now >= NIGHT_LENGTH) { d.render = true; bossIn(run, lastOf(run)); company(run, lastOf(run)); if (bent(run, "mothers") && !sworn(run, "two")) later(run, 14, "another", { type: run.rng.pick(GREAT) }); }
   while (run.plan.elites.length && run.t >= run.plan.elites[0]) {
     run.plan.elites.shift();
     const types = ["kneeler", "chorister", ...run.plan.joins.filter((j) => run.t >= j.at && !["tub", "still", "blister", "under", "sweep"].includes(j.type)).map((j) => j.type)];
     const type = run.rng.pick(types);
-    spawnEnemy(run, type, ...outside(run, run.rng.next() * TAU, type), { elite: true });
-    run.events.push({ t: "elite", type });
+    const a = run.rng.next() * TAU;
+    spawnEnemy(run, type, ...outside(run, a, type), { elite: true });
+    if (bent(run, "crowns")) spawnEnemy(run, type, ...outside(run, a + 0.5, type), { elite: true, bare: true });
+    run.events.push({ t: "elite", type, two: bent(run, "crowns") });
   }
-
-  if (run.endless) afterDawn(run, dt);
 
   spawn(run, dt);
   gifts(run, dt);
@@ -195,26 +199,8 @@ export function stepDirector(run, dt) {
   d.nextScare = spent + (id === "voice" || id === "watcher" ? run.rng.range(10, 17) : run.rng.range(19, 31));
 }
 
-/** Nothing is held back any more: one of the great ones every two minutes, and crowns every forty seconds. */
-const GREAT = placeIds.map((id) => places[id].boss);
-function afterDawn(run, dt) {
-  const d = run.director;
-  if ((d.bossT -= dt) <= 0) { d.bossT = 120; bossIn(run, run.rng.pick(GREAT.filter((id) => id !== d.great))); d.great = run.bosses.at(-1).type; }
-  if ((d.eliteT -= dt) <= 0) { d.eliteT = 40; const type = pickType(run); spawnEnemy(run, ["tub", "still", "blister", "under"].includes(type) ? "kneeler" : type, ...outside(run, run.rng.next() * TAU), { elite: true }); run.events.push({ t: "elite", type }); }
-}
-
-/** The night starts again on the far side of the dawn, with everything that lives in the parish in it. */
-export function stayOut(run) {
-  if (run.status !== "won" || run.endless) return false;
-  const d = run.director;
-  run.endless = true; run.dawnAt = run.t; run.status = "play";
-  run.enemies = []; run.bosses = []; run.hostile = []; run.strikes = []; run.zones = []; run.floods = []; run.pull = null;
-  run.gutter = run.hush = run.frenzy = 0; d.pending = []; run.hap = run.ward = run.glow = null; run.hapAt = run.t + 80;
-  d.bossT = 60; d.eliteT = 25; d.calm = 4; d.nextScare = 20;
-  const here = run.plan.joins.map((j) => j.type);
-  run.rng.shuffle(Object.keys(enemies).filter((id) => !enemies[id].boss && !["kneeler", "chorister", ...places.chimney.own, ...here].includes(id))).forEach((type, i) => run.plan.joins.push({ type, at: run.t + 15 + i * 25 }));
-  return true;
-}
+/** Everyone who can turn up halfway through a night. */
+const GREAT = placeIds.map((id) => places[id].boss), THIRD = 360;
 
 function spawnFew(run, type, n) {
   const a = run.rng.next() * TAU;
@@ -222,7 +208,7 @@ function spawnFew(run, type, n) {
 }
 
 /** Under a vow, another of the great ones is a few steps behind. */
-function company(run, type) { if (sworn(run, "two")) later(run, 6, "another", { type: run.rng.pick(GREAT.filter((id) => id !== type)) }); }
+function company(run, type) { if (sworn(run, "two")) later(run, 6, "another", { type: run.rng.pick(GREAT.filter((id) => id !== type && !(run.tame && id === "showman"))) }); }
 soon.another = (run, { type }) => { bossIn(run, type); const b = run.bosses.at(-1); b.hp *= 1.7; b.maxHp = b.hp; b.dmg *= 1.2; b.second = true; };
 
 function bossIn(run, type) {

@@ -2,6 +2,7 @@
  * The six who carry the lamp. Feet at 0, facing right, about sixty tall.
  * Each has a build, a walk and an outline of their own, so that they can be told apart by shape alone.
  */
+import { coats } from "../engine/data.js";
 import { TAU, C, blob, poly, oval, line, curve, limb, hand } from "./draw.js";
 
 /** Cloth lit from the right, dark at the back. */
@@ -199,7 +200,32 @@ const draw = {
 };
 
 export const keeperIds = Object.keys(draw);
-export const keeper = (id) => (g, { p, idle }) => {
+/** What of each of them is cloth, and so can be another colour. Yesterday has none, and takes the dye itself. */
+const cloth = {
+  maud: "24170f 583a25 8f6640 1b110b 472e1d 7a5434 523522 7d5636 2c1c12 64432a 95693f 1c120b 4d3220 8a6040 1f140d 2a1b11",
+  crake: "191d16 3d4433 6f775a 10130d 2c3225 5d654c 171b13 363d2d 6a7255 14170f 79815f",
+  isolde: "2a100f 6a2c29 a5584a 1b0c0b 4a201d 7d3a32 280f0e 5f2825 994d40 240d0c 1d0c0b 96483c",
+  ashe: "10151b 2f3a47 667786 0a0e13 1f2832 506070 141b22 121820 303c49 6b7d8d 0c1116 6d7f8f 35414e",
+  judith: "59564a a19b84 dcd5b8 3f3b30 7c7662 5d5847 4a4536 7d765f 9d9679 6d6856 b8b196 e8e1c4 4c4636 8e866c",
+  yesterday: "7a5520 c1903f e9c578 a87a31 80591f b98a3c e0b562 94692a c89744 6d461a a4742c d9ac58 c18f3f f3d38a b5853a e3bd6c e6bd6a",
+};
+/** The same drawing board, with some of the paints swapped. Light stays light and dark stays dark. */
+function dyed(g, id, rgb) {
+  const part = new Set(cloth[id].split(" ")), all = [...part].map(bright), top = Math.max(...all);
+  const dye = (c) => { if (typeof c !== "string" || !part.has(c.slice(1))) return c; const k = 0.1 + 0.98 * Math.pow(bright(c.slice(1)) / top, 0.9); return `rgb(${rgb.map((v) => Math.round(Math.min(255, v * k))).join(",")})`; };
+  return new Proxy(g, {
+    get(o, key) {
+      const v = o[key];
+      if (key === "createLinearGradient") return (...at) => { const f = o.createLinearGradient(...at), add = f.addColorStop.bind(f); f.addColorStop = (k, c) => add(k, dye(c)); return f; };
+      return typeof v === "function" ? v.bind(o) : v;
+    },
+    set(o, key, v) { o[key] = key === "fillStyle" || key === "strokeStyle" ? dye(v) : v; return true; },
+  });
+}
+const bright = (hex) => { const n = parseInt(hex, 16); return 0.3 * (n >> 16) + 0.59 * ((n >> 8) & 255) + 0.11 * (n & 255); };
+
+export const keeper = (id, coat = "own") => (g, q) => paint(id)(coats[coat]?.rgb ? dyed(g, id, coats[coat].rgb) : g, q);
+const paint = (id) => (g, { p, idle }) => {
   const s = idle ? 0 : Math.sin(p), c = idle ? 0 : Math.cos(p);
   // Crake lands heavily. Isolde hardly lands at all.
   g.translate(0, -(idle ? Math.sin(p) * 0.5 + 0.5 : Math.abs(c) * { crake: 1.2, isolde: 2.8, ashe: 0.7, yesterday: 0.8 }[id] || (idle ? 0 : Math.abs(c) * 1.8)));

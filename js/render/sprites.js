@@ -9,6 +9,7 @@ import { panes } from "../engine/data.js";
 import * as F from "./figures.js";
 import * as U from "./climbers.js";
 import * as Z from "./school.js";
+import * as J from "./fair.js";
 import { arms, bits } from "./arms.js";
 import { lands, pool, vent } from "./places.js";
 import { keeper, keeperIds } from "./keepers.js";
@@ -98,7 +99,7 @@ export function buildSprites(scale) {
     ...lands[id], own: Object.assign(enemies, keeps[id]?.()),
     props: map(lands[id].props ?? props, 150, 156, 24, 0.48, lands[id].shade), flats: map(lands[id].flats ?? flats, 116, 84, 42, 0.42, lands[id].shade),
     ground: groundTile(512, lands[id].look),
-    pool: id === "fen" ? one(236, 170, 82, pool) : null, vent: id === "works" ? one(112, 82, 41, vent) : null,
+    pool: id === "fen" ? one(236, 170, 82, pool) : null, vent: id === "works" ? one(112, 82, 41, vent) : null, round: id === "fair" ? one(216, 206, 103, J.deck) : null,
     brick: id === "chimney" ? U.brickTile(256) : null, wax: id === "chimney" ? U.waxTile(320) : null,
   });
   const a = (w, h, foot, draw, o) => actor(scale, w, h, foot, draw, o);
@@ -111,6 +112,10 @@ export function buildSprites(scale) {
       usher: a(150, 126, 8, Z.usher), dunce: a(110, 124, 8, Z.dunce), cloak: a(124, 110, 8, Z.cloak),
       headmaster: a(300, 262, 16, Z.headmaster, { rough: 2, extra: { call: [Z.headmaster, [0.4, 0.8, 1].map((m, i) => ({ m, p: i }))], ring: [Z.headmaster, beats(4, { m: 1 })], write: [Z.headmaster, beats(4, { n: 1 })] } }),
     }),
+    fair: () => ({
+      barker: a(140, 122, 8, J.barker), galloper: a(136, 116, 12, J.galloper, { wind: false }), juggler: a(120, 128, 8, J.juggler),
+      showman: a(330, 262, 16, J.showman, { rough: 2, extra: { call: [J.showman, [0.4, 0.8, 1].map((m, i) => ({ m, p: i }))], throw: [J.showman, [{ w: 1 }, { w: 0.4, a: 0.4 }, { a: 1 }, { a: 0.5 }]], waltz: [J.showman, beats(8, { s: 1, m: 1 })] } }),
+    }),
     chimney: () => ({
       sweep: a(92, 92, 10, U.sweep, { rough: 0.9 }), taper: a(104, 128, 8, U.wick, { rough: 0.8 }), dipped: a(136, 124, 10, U.dipped),
       morning: a(330, 350, 18, U.morning, { rough: 2, walk: 6, extra: { reach: [U.morning, beats(4, { m: 1 })], sing: [U.morning, [0.4, 0.8, 1].map((m, i) => ({ m, p: i }))], noon: [U.morning, [0, 0.3, 0.6, 0.85, 1].map((o, i) => ({ o, p: i * 0.6 }))] } }),
@@ -118,10 +123,12 @@ export function buildSprites(scale) {
   };
   land("yard");
   // Sixteen weapons, four looks and some with two frames. Each is drawn when it is first carried or offered.
-  const forged = {}, arm = (id, t = 0, f = 0) => (forged[id + t + f] ??= one(100, 100, 50, (g) => (bits[id] ?? arms[id])(g, t, f), 0.6));
+  const worn = {}, tried = {}, forged = {}, arm = (id, t = 0, f = 0) => (forged[id + t + f] ??= one(100, 100, 50, (g) => (bits[id] ?? arms[id])(g, t, f), 0.6));
   return {
     scale, arm,
-    keepers: Object.fromEntries(keeperIds.map((id) => { const s = a(88, 102, 8, keeper(id), { rough: 0.6, wind: false, extra: { idle: [keeper(id), beats(4, { idle: true })] } }); return [id, s]; })),
+    /** Somebody in a coat of the right colour. Made the first time it is worn. */
+    dressed: (id, coat = "own") => { const draw = keeper(id, coat); return (worn[id + coat] ??= a(88, 102, 8, draw, { rough: 0.6, wind: false, extra: { idle: [draw, beats(4, { idle: true })] } })); },
+    fitting: (id, coat) => (tried[id + coat] ??= one(88, 102, 8, (g) => keeper(id, coat)(g, { p: 0.6, idle: true }))),
     enemies: Object.assign(enemies, {
       kneeler: a(104, 96, 8, F.kneeler), chorister: a(92, 68, 8, F.chorister, { rough: 0.7 }), snuffer: a(118, 112, 8, F.snuffer), handmaid: a(130, 84, 10, F.handmaid),
       still: a(92, 100, 8, F.still, { wind: false, extra: { held: [F.still, [0, 1, 2, 3].map((held) => ({ held }))] } }),

@@ -62,7 +62,7 @@ test("each keeper keeps their hardest mark, saves clean them, and the goals pay 
   const s = mergeSave({ runs: 3, wins: 1 }), night = (keeper, v, n = 0) => { const r = createRun({ keeper, vows: v, night: n }); r.status = "won"; return r; };
   assert.equal(mark(s, night("maud", [])), false); assert.ok(mark(s, night("maud", ["wick"]))); assert.ok(!mark(s, night("maud", ["wick"]))); assert.ok(mark(s, night("maud", ["wick"], 1))); assert.ok(mark(s, night("maud", ["wick", "two"]))); assert.ok(!mark(s, night("maud", ["bread"], 2)));
   assert.deepEqual(s.marks.maud, { vows: ["wick", "two"], night: 0 }); assert.deepEqual(fromCode(toCode(s)).marks, s.marks);
-  assert.deepEqual(mergeSave({ marks: { maud: { vows: ["x", "wick"], night: 99 }, crake: { vows: [] }, nobody: { vows: ["wick"] }, isolde: 4 } }).marks, { maud: { vows: ["wick"], night: 2 } });
+  assert.deepEqual(mergeSave({ marks: { maud: { vows: ["x", "wick"], night: 99 }, crake: { vows: [] }, nobody: { vows: ["wick"] }, isolde: 4 } }).marks, { maud: { vows: ["wick"], night: 9 } });
   const all = night("maud", vowIds), got = reach(s, all); assert.ok(["oath", "oaths", "five"].every((id) => got.includes(id))); assert.ok(s.panes.includes("martyr")); assert.ok(!reach(s, all).includes("five"));
   assert.ok(mergeSave(s).panes.includes("martyr")); assert.ok(!mergeSave({ panes: ["martyr"] }).panes.includes("martyr"), "not earned"); assert.ok(!goals.everyone.done(all, s)); for (const id of Object.keys(keepers)) mark(s, night(id, ["many"])); assert.ok(goals.everyone.done(all, s));
 });

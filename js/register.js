@@ -28,6 +28,9 @@ const dead = {
   usher: "He taught the little ones to sit up straight. He kept count of how many times.",
   dunce: "He was told to face the wall until he was sorry. He is not sorry.",
   cloak: "There is a name sewn into the collar, and a mitten on a string through each sleeve.",
+  barker: "He was paid to shout until everybody had come in. Nobody has told him that they all have.",
+  galloper: "Carved in Lynn from a single block. The teeth were added later, and not by the carver.",
+  juggler: "He learned with apples, then knives, then fire. He says fire is the only one that wants to be caught.",
   dipped: "Forty coats, and between each one and the next she let them have a little rest.",
 };
 const great = {
@@ -35,6 +38,7 @@ const great = {
   ferryman: "Everyone paid. Nobody was told there was no other side.",
   overseer: "His last order was to keep the fires burning at any cost. They looked around for something to burn.",
   headmaster: "He knew every child by name, and what each of them would fetch.",
+  showman: "He promised that nobody would go home disappointed. Nobody has gone home.",
   render: "She only ever wanted there to be enough light for everybody.",
   morning: "Three hundred and six lamplighters. You know some of the hands.",
 };
@@ -54,6 +58,7 @@ const ground = {
   fen: "The path was marked with white posts. Somebody has been moving them.",
   works: "It closed in the spring, after the inspection. The inspector is still here.",
   school: "There are eleven coats in the cloakroom, and a twelfth peg with nothing on it.",
+  fair: "It came for one week, in November. The grass under the stalls has gone on growing round the wheels.",
   chimney: "It was built a good deal taller than the plans, and nobody remembers adding to it.",
 };
 
@@ -74,7 +79,7 @@ export const foundAll = (seen) => pages.reduce((n, p) => n + foundIn(seen, p), 0
 export function record(seen, run, noted = {}) {
   const fresh = [], add = (id, n = 1) => { const more = n - (noted[id] ?? 0); if (more <= 0) return; noted[id] = n; if (!seen[id]) fresh.push(id); seen[id] = (seen[id] ?? 0) + more; };
   // On Boss Night they are only passing through.
-  if (!run.rush) add(run.place);
+  if (!run.rush) for (const id of new Set([...(run.dawned ?? []), run.place])) add(id);
   for (const [id, n] of Object.entries(run.tally)) if (dead[id] || great[id]) add(id, n);
   for (const r of run.relics) add(r.id, r.n);
   for (const w of run.weapons) if (w.evolved) add(w.evolved);

@@ -11,22 +11,23 @@ const MAX_DROPS = 260;
 const UNEVEN = ["tub", "blister", "under", "melted", "sweep"];
 
 /** Minutes spent out after a dawn that should have been the end of it. */
+const WORSE = 1.32;                          // how much stronger they get with each of them
 export const past = (run) => (run.endless ? (run.t - run.dawnAt) / 60 : 0);
 
 export function enemyScale(run) {
   const m = Math.min(run.t, 600) / 60;
-  return (1 + 0.28 * m + 0.068 * m * m + 0.015 * m * m * m) * run.night.hp * Math.pow(1.45, past(run));
+  return (1 + 0.28 * m + 0.068 * m * m + 0.015 * m * m * m) * run.night.hp * Math.pow(WORSE, past(run));
 }
 
 export function spawnEnemy(run, type, x, y, extra = {}) {
   const def = DEFS[type];
   if (!def.boss && !extra.elite && run.enemies.length >= MAX_ENEMIES) return null;
   const k = extra.elite ? 1.5 : 1;
-  const hp = def.boss ? def.hp * run.night.hp * (run.endless ? 2 * Math.pow(1.45, past(run)) : 1) : def.hp * enemyScale(run) * (extra.elite ? 14 : 1);
+  const hp = def.boss ? def.hp * run.night.hp * (run.endless ? 2 * Math.pow(WORSE, past(run)) : 1) : def.hp * enemyScale(run) * (extra.elite ? 14 : 1);
   const e = {
     id: ++run.nextId, type, x, y, px: x, py: y, hp, maxHp: hp,
-    speed: def.speed * run.night.speed * Math.min(1.45, 1 + 0.05 * past(run)) * run.rng.range(0.9, 1.1) * (extra.elite ? 0.95 : 1),
-    dmg: def.dmg * run.night.dmg * (1 + 0.05 * Math.min(10, run.t / 60)) * Math.pow(1.45, past(run)) * (extra.elite ? 1.4 : 1), r: def.r * k,
+    speed: def.speed * run.night.speed * Math.min(1.4, 1 + 0.02 * past(run)) * run.rng.range(0.9, 1.1) * (extra.elite ? 0.95 : 1),
+    dmg: def.dmg * run.night.dmg * (1 + 0.05 * Math.min(10, run.t / 60)) * Math.pow(1.11, past(run)) * (extra.elite ? 1.4 : 1), r: def.r * k,
     mass: def.mass * (extra.elite ? 6 : 1), kx: 0, ky: 0, stun: 0, slow: 0, flash: 0, age: 0,
     state: "walk", st: 0, face: 1, burnT: 0, phase: run.rng.next() * 10, boss: !!def.boss,
     lit: false, dead: false, ...extra,
@@ -111,7 +112,7 @@ function killEnemy(run, e) {
   const def = DEFS[e.type];
   run.events.push({ t: "die", type: e.type, x: e.x, y: e.y, r: e.r, face: e.face, elite: !!e.elite, boss: e.boss });
   if (def.xp && !e.risen && !e.again) dropTallow(run, e.x, e.y, def.xp * (e.elite ? 6 : 1));
-  if (e.elite || (e.boss && e.type !== lastOf(run) && !e.second)) run.drops.push(drop("reliquary", e.x, e.y, e.boss ? 1 : 0));
+  if ((e.elite && !e.bare) || (e.boss && e.type !== lastOf(run) && !e.second)) run.drops.push(drop("reliquary", e.x, e.y, e.boss ? 1 : 0));
   if (run.boons.thirst > 0) heal(run, 0.5);
   relicDeaths(run, e);
   // Judith's own. It stands up where it fell, and does not stand up twice.

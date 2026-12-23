@@ -11,7 +11,9 @@ export const LAST = "leaf-last";
 export const leafIds = [...PLACES.flatMap(lying), ...["deacon", "ferryman", "overseer", "render"].map(carried), LAST];
 /** Found later, at the school. Nothing depends on these. */
 export const schoolIds = [...lying("school"), carried("headmaster")];
-export const allLeaves = [...leafIds, ...schoolIds];
+/** And at the fair. */
+export const fairIds = [...lying("fair"), carried("showman")];
+export const allLeaves = [...leafIds, ...schoolIds, ...fairIds];
 
 const FIRST = 40, AGAIN = 130, MOST = 2;
 

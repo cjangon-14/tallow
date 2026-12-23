@@ -13,7 +13,8 @@ import { HALF, DOOR, THICK, TALL, wallAt, floorOf } from "../engine/climb.js";
 import { burnt } from "../engine/ai.js";
 import { dread } from "../engine/hunter.js";
 import { LANTERN, WAITS } from "../engine/pals.js";
-import { featuresIn, grate, inPool, ringLeft } from "../engine/places.js";
+import { trails } from "../engine/data.js";
+import { featuresIn, grate, inPool, ringLeft, turning } from "../engine/places.js";
 
 const TAU = Math.PI * 2;
 const mix = (a, b, t) => a + (b - a) * t;
@@ -29,10 +30,11 @@ const EYES = {
   ferryman: [[37, -157, 9, 1], [48, -155, 9, 1]], overseer: [[19, -170, 8, 1], [29, -169, 8, 1], [16, -80, 44, 0.45]],
   saint: [[3, -76, 6, 0.8], [8, -76, 6, 0.8]], drowned: [[18, -65, 6, 0.8], [23, -64, 6, 0.8]], stilt: [[33, -98, 7, 1]], stoker: [[8, -69, 8, 1], [14, -68, 8, 1], [4, -34, 18, 0.5]], melted: [[4, -72, 13, 0.8]],
   sweep: [[8, -44, 6, 1], [15, -44, 6, 1]], taper: [[3, -92, 24, 0.7]], dipped: [[2, -62, 6, 0.8], [8, -62, 6, 0.8]], morning: [[-12, -203, 13, 0.8], [26, -203, 13, 0.8]],
+  barker: [[3, -80, 6, 0.8]], galloper: [[35, -72, 7, 1]], juggler: [[0, -82, 6, 0.8], [7, -82, 6, 0.8]], showman: [[4, -146, 10, 1], [18, -146, 10, 1], [8, -202, 34, 0.4]],
   usher: [[9, -86, 6, 0.8], [14, -86, 6, 0.8]], cloak: [[-3, -60, 6, 1], [4, -60, 6, 1]], headmaster: [[7, -170, 10, 1], [19, -170, 10, 1]],
 };
-const TOP = { kneeler: 74, chorister: 38, snuffer: 86, handmaid: 42, still: 82, weeper: 70, tub: 102, bearer: 98, wife: 98, saint: 100, drowned: 78, stilt: 112, stoker: 82, melted: 76, sweep: 60, taper: 106, dipped: 92, usher: 100, dunce: 114, cloak: 82 };
-const GAIT = { chorister: 18, snuffer: 9, handmaid: 15, weeper: 7, tub: 6, deacon: 9, render: 4, bearer: 9, wife: 6, blister: 15, saint: 4, drowned: 9, stilt: 8, stoker: 8, melted: 7, ferryman: 6, overseer: 8, sweep: 13, taper: 9, dipped: 6, morning: 4, usher: 8, dunce: 6, cloak: 6, headmaster: 6 }; // frames a second
+const TOP = { kneeler: 74, chorister: 38, snuffer: 86, handmaid: 42, still: 82, weeper: 70, tub: 102, bearer: 98, wife: 98, saint: 100, drowned: 78, stilt: 112, stoker: 82, melted: 76, sweep: 60, taper: 106, dipped: 92, usher: 100, dunce: 114, cloak: 82, barker: 98, galloper: 92, juggler: 100 };
+const GAIT = { chorister: 18, snuffer: 9, handmaid: 15, weeper: 7, tub: 6, deacon: 9, render: 4, bearer: 9, wife: 6, blister: 15, saint: 4, drowned: 9, stilt: 8, stoker: 8, melted: 7, ferryman: 6, overseer: 8, sweep: 13, taper: 9, dipped: 6, morning: 4, usher: 8, dunce: 6, cloak: 6, headmaster: 6, barker: 8, galloper: 13, juggler: 9, showman: 6 }; // frames a second
 const at = (list, k) => list[clamp(Math.floor(k * list.length), 0, list.length - 1)];
 
 /** Which drawing something is, right now. */
@@ -46,6 +48,7 @@ function pose(e, s, time, frozen) {
   }
   if ((e.type === "ferryman" || e.type === "overseer") && S[e.state] && !/walk|wind|hit/.test(e.state)) return e.state === "charge" ? S.charge[Math.floor(time * 13) % 6] : at(S[e.state], k);
   if (e.type === "morning" && S[e.state] && !/walk|wind|hit/.test(e.state)) return e.state === "reach" ? S.reach[Math.floor(time * 6) % 4] : at(S[e.state], k);
+  if (e.type === "showman" && S[e.state] && !/walk|wind|hit/.test(e.state)) return e.state === "call" ? at(S.call, k) : S[e.state][Math.floor(time * (e.state === "waltz" ? 11 : 9)) % S[e.state].length];
   if (e.type === "headmaster" && S[e.state] && !/walk|wind|hit/.test(e.state)) return e.state === "call" ? at(S.call, k) : S[e.state][Math.floor(time * 8) % 4];
   if (e.type === "under") {
     // Up through the ground, a while in the open, and down again.
@@ -64,7 +67,7 @@ function pose(e, s, time, frozen) {
 export function createRenderer(canvas, sprites, settings, look = {}) {
   const g = canvas.getContext("2d", { alpha: false });
   const dark = document.createElement("canvas"), d = dark.getContext("2d");
-  let land = sprites.land("yard"), features = [];
+  let land = sprites.land("yard"), features = [], stepped = null, foot = 1, prints = [];
   let W = 1, H = 1, dpr = 1, quality = 1, zoom = 1, time = 0;
   let shake = 0, hurt = 0, dawn = 0, faceT = 0, faceKind = 0, watcher = null;
   let parts = [], stains = [], fx = [], effigies = new Map(), corpseLights = [], dead = [], fallen = 0;
@@ -121,6 +124,8 @@ export function createRenderer(canvas, sprites, settings, look = {}) {
   function handle(e, run) {
     const p = run.player;
     if (e.t === "hit") { if (e.crit) puff(e.x, e.y, 5, "#f5c46a", 130, 2.8, 0.4, 30); else if (Math.random() < 0.5) puff(e.x, e.y, 1, "#d9b469", 50, 1.8, 0.35); }
+    // A whole crowd lying down at once.
+    else if (e.t === "laid") { dead.push({ x: e.x, y: e.y + e.r * 0.6, type: e.type, face: e.face ?? 1, k: 1, t: 0, burn: 0.6 + Math.random() * 1.2 }); if (dead.length > 90) dead.shift(); }
     else if (e.t === "die") {
       puff(e.x, e.y, e.boss ? 60 : e.elite ? 24 : 5, Math.random() < 0.5 ? "#c9b377" : "#5e1712", e.boss ? 190 : 85, e.elite || e.boss ? 4 : 2.4, 0.7);
       dead.push({ x: e.x, y: e.y + e.r * 0.6, type: e.type, face: e.face ?? 1, k: e.elite ? 1.5 : 1, t: 0, burn: e.boss ? 1.8 : 0.55 });
@@ -181,7 +186,7 @@ export function createRenderer(canvas, sprites, settings, look = {}) {
     else if (e.t === "bite") puff(e.x, e.y, 4, "#8d1a10", 90, 2.4, 0.4, 30);
     else if (e.t === "palhurt" || e.t === "paldown") puff(e.x, e.y, e.t === "paldown" ? 14 : 5, "#96200f", 90, 2.6, 0.5, 30);
     else if (e.t === "palup") { corpseLights.push({ x: e.x, y: e.y, t: 0.8, r: 150 }); puff(e.x, e.y, 14, "#ffd58a", 110, 2.4, 0.6, 50); }
-    else if (e.t === "elsewhere") { stains = []; dead = []; effigies = new Map(); corpseLights = []; }
+    else if (e.t === "elsewhere") { stains = []; dead = []; prints = []; effigies = new Map(); corpseLights = []; }
     else if (e.t === "work") puff(e.x, e.y + 4, 6, e.kind === "grave" ? "#5d452b" : e.kind === "bell" ? "#c79a45" : "#d8c48a", 80, 2.8, 0.5, 40);
     else if (e.t === "offering") { hurt = 0.7; puff(p.x, p.y, 18, "#96200f", 130, 3, 0.7, 60); }
     else if (e.t === "sworn") { shake = Math.max(shake, 10); puff(p.x, p.y, 22, "#96200f", 180, 3, 0.7, 40); }
@@ -200,6 +205,7 @@ export function createRenderer(canvas, sprites, settings, look = {}) {
 
   /** Deep water, and grates in every state from cold to alight. Both lie under everything else. */
   function floorwork(run) {
+    if (prints.length) footprints();
     for (const f of features) {
       if (f.kind === "pool") {
         const s = land.pool; sprite(s.img, s, f.x, f.y, f.turn ? 1 : -1, f.r / 100);
@@ -208,12 +214,22 @@ export function createRenderer(canvas, sprites, settings, look = {}) {
         continue;
       }
       if (f.kind === "chalk") { chalkRing(run, f); continue; }
+      if (f.kind === "round") { roundabout(run, f); continue; }
       const s = land.vent, { glow, burn } = grate(f, run.clock), r = f.r * zoom; sprite(s.img, s, f.x, f.y, 1, f.r / 46);
       if (!glow) continue;
       g.globalAlpha = 0.25 + glow * 0.6; g.drawImage(sprites.spark, toX(f.x) - r, toY(f.y) - r * 0.65, r * 2, r * 1.3);
       if (!burn) { g.strokeStyle = "#e0452a"; g.lineWidth = (1.5 + glow * 2) * zoom; g.globalAlpha = 0.35 + glow * 0.6; g.beginPath(); g.ellipse(toX(f.x), toY(f.y), r * 1.02, r * 0.68, 0, -Math.PI / 2, -Math.PI / 2 + glow * TAU); g.stroke(); }
       g.globalAlpha = 1;
     }
+  }
+
+  /** It shakes before it goes, and there is a ring round it that fills. */
+  function roundabout(run, f) {
+    const s = land.round, r = f.r * zoom, { a, warn, speed } = turning(f, run.clock), j = warn ? Math.sin(time * 46) * 1.4 * warn * zoom : 0, x = toX(f.x) + j, y = toY(f.y); if (x < -r * 1.3 || x > W + r * 1.3 || y < -r * 1.3 || y > H + r * 1.3) return;
+    const n = r / 102; g.save(); g.translate(x, y); g.scale(1, 0.92); g.rotate(a); g.drawImage(s.img, (-s.w / 2) * n, (-(s.h - s.foot)) * n, s.w * n, s.h * n); g.restore();
+    if (warn) { g.strokeStyle = "#ffc46a"; g.globalAlpha = 0.35 + warn * 0.6; g.lineWidth = (2 + warn * 2) * zoom; g.beginPath(); g.ellipse(x, y, r * 1.03, r * 0.95, 0, -Math.PI / 2, -Math.PI / 2 + warn * TAU); g.stroke(); }
+    if (speed) { g.strokeStyle = "#e0452a"; g.lineWidth = 3 * zoom; for (let i = 0; i < 4; i++) { const q = a + (i / 4) * TAU; g.globalAlpha = 0.5 * Math.min(1, speed); g.beginPath(); g.ellipse(x, y, r * 1.05, r * 0.97, 0, q, q + 0.9); g.stroke(); } }
+    g.globalAlpha = 1;
   }
 
   /** Drawn right round and gone over twice, with every name in the class on the outside. */
@@ -398,10 +414,10 @@ export function createRenderer(canvas, sprites, settings, look = {}) {
     if (playing) Object.keys(run.boons).forEach((id, i) => { const left = run.boons[id], r = (50 + i * 9) * zoom; g.globalAlpha = left < 3 ? 0.35 + 0.3 * Math.sin(time * 9) ** 2 : 0.75; g.drawImage(sprites.glow[id], toX(px) - r, toY(py) - r * 0.6, r * 2, r * 1.2); }); g.globalAlpha = 1;
     // Rime under everything that has been stopped.
     if (run.boons.freeze > 0) { g.globalAlpha = Math.min(0.85, run.boons.freeze); for (const v of visible) { const e = v.e; if (!e || e.boss) continue; const r = (e.r ?? 14) * 2.1 * zoom; g.drawImage(sprites.glow.freeze, toX(v.x) - r, toY(v.y) - r * 0.62, r * 2, r * 1.24); } g.globalAlpha = 1; }
-    for (const v of visible) if (v.act) sprite(v.act.img, v.act, v.x, v.y, v.face ?? 1); else if (v.pal) friend(v.pal, v.x, v.y); else if (v.hunter) stalk(v, px, py); else if (v.double) { const s = sprites.keepers[run.keeper], q = v.double; g.globalAlpha = Math.min(1, q.age * 1.2, q.left * 1.5) * 0.9; sprite(s.sets.idle[0], s, q.x, q.y + 9, q.face); g.globalAlpha = 1; } else body(run, v, px, py);
+    for (const v of visible) if (v.act) sprite(v.act.img, v.act, v.x, v.y, v.face ?? 1); else if (v.pal) friend(v.pal, v.x, v.y); else if (v.hunter) stalk(v, px, py); else if (v.double) { const s = sprites.dressed(run.keeper, look.coat), q = v.double; g.globalAlpha = Math.min(1, q.age * 1.2, q.left * 1.5) * 0.9; sprite(s.sets.idle[0], s, q.x, q.y + 9, q.face); g.globalAlpha = 1; } else body(run, v, px, py);
     if (playing && run.boons.shield > 0) guard(run, px, py);
     // A keeper lost in the press still shows through it.
-    if (playing) { g.globalAlpha = 0.38; const s = sprites.keepers[run.keeper], strip = run.player.moving ? s.sets.walk : s.sets.idle; sprite(strip[Math.floor(time * (run.player.moving ? 13 : 3.5)) % strip.length], s, px, py + 9, body.face ?? 1); g.globalAlpha = 1; }
+    if (playing) { g.globalAlpha = 0.38; const s = sprites.dressed(run.keeper, look.coat), strip = run.player.moving ? s.sets.walk : s.sets.idle; sprite(strip[Math.floor(time * (run.player.moving ? 13 : 3.5)) % strip.length], s, px, py + 9, body.face ?? 1); g.globalAlpha = 1; }
     air(run, px, py, a, dt);
     darkness(run, px, py, a, dt);
     beyond(run, px, py, a, dt);
@@ -483,9 +499,25 @@ export function createRenderer(canvas, sprites, settings, look = {}) {
     g.globalAlpha = 1;
   }
 
+  /** Something falls off you every few steps, if you have paid for it to. */
+  function shed(run, px, py) {
+    const t = trails[look.trail], p = run.player;
+    if (!t || t.cost === 0 || !p.moving || run.status !== "play") return (stepped = null);
+    stepped ??= [px, py];
+    if (Math.hypot(px - stepped[0], py - stepped[1]) < (t.print ? 24 : 15)) return;
+    stepped = [px, py];
+    if (t.print) { foot = -foot; const a = Math.atan2(p.fy, p.fx); prints.push({ x: px - Math.cos(a) * 14 - Math.sin(a) * 6 * foot, y: py + 8 - Math.sin(a) * 14 + Math.cos(a) * 5 * foot, a, col: t.print, t: 0 }); if (prints.length > 40) prints.shift(); return; }
+    for (let i = 0; i < t.n; i++) puff(px - p.fx * 8, py + 4, 1, t.colors[Math.floor(Math.random() * t.colors.length)], 34, t.size, t.life, t.up);
+  }
+  function footprints() {
+    for (const q of prints) { q.t += 1 / 60; g.save(); g.globalAlpha = Math.max(0, 0.75 * (1 - q.t / 4)); g.fillStyle = q.col; g.translate(toX(q.x), toY(q.y)); g.rotate(q.a); g.beginPath(); g.ellipse(-2 * zoom, 0, 4.6 * zoom, 2.5 * zoom, 0, 0, TAU); g.fill(); for (let i = 0; i < 4; i++) { g.beginPath(); g.arc((4.2 - Math.abs(i - 1) * 0.6) * zoom, (-2.2 + i * 1.5) * zoom, 0.95 * zoom, 0, TAU); g.fill(); } g.restore(); }
+    prints = prints.filter((q) => q.t < 4); g.globalAlpha = 1;
+  }
+
   function body(run, v, px, py) {
     if (v.hero) {
-      const s = sprites.keepers[run.keeper], p = run.player;
+      shed(run, px, py);
+      const s = sprites.dressed(run.keeper, look.coat), p = run.player;
       if (run.status === "dead") { fallen += 1 / 60; return sprite(at(s.sets.die, fallen / 1.5), s, px, py + 9, body.face ?? 1); }
       if (p.hurtT > 0 && Math.floor(time * 16) % 2 && settings.flashes) g.globalAlpha = 0.55;
       const strip = p.moving ? s.sets.walk : s.sets.idle, f = Math.floor(time * (p.moving ? 13 : 3.5)) % strip.length;

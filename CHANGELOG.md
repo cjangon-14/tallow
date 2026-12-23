@@ -3,6 +3,18 @@
 To release a version: add a section here, then change the number in `js/version.js` and `package.json`. Players read this in the game, so run `npm run offline` afterwards.
 Fixes raise the last number (1.0.1), new content the middle one (1.1.0), and a big overhaul the first (2.0.0).
 
+## 3.5.0 (24 December 2026)
+
+- Seven more nights, so there are ten. Each one opens the next, pays more stubs, and adds a rule that stays: crowned enemies in twos, bosses that arrive angry, less warning before an attack, and worse
+- The Martinmas Fair: a new place, with Barkers, Gallopers and Jugglers, the Showman, six torn pages, and roundabouts that carry you round and throw your enemies off
+- Every boss has a new attack for the second half of the fight
+- Staying out after dawn is a journey now. The lamp goes out, and you wake up somewhere else with everything you were carrying and another eight minutes to get through, as many times as you can
+- Because those nights are much longer, enemies killed after the first dawn pay fewer stubs each
+- Looks, in the Chandlery: nine coats for your keeper and seven things to leave behind you as you walk. They change nothing else, and some have to be earned
+- Five new goals
+- The title screen shows the highest night you have opened
+- Daily nights, weekly challenges and Boss Nights that had already begun keep the old bosses. The new attacks start with the daily night on 26 December and with next week's challenges, and the fair joins the daily nights on 6 January
+
 ## 3.4.0 (24 December 2026)
 
 - Weapon pairs can grow. Evolve both halves and the pair turns into something stronger, with a new name: The Bell Below becomes All Who Heard It, and Burning Moths become A Cloud of Fire

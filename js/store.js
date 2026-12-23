@@ -1,5 +1,5 @@
 /** Everything kept between visits. Survives missing, blocked or damaged storage. */
-import { chandlery, keepers, wares, panes, weapons } from "./engine/data.js";
+import { chandlery, keepers, wares, panes, coats, trails, nights, weapons } from "./engine/data.js";
 import { cleanSeen } from "./register.js";
 import { lessonIds, basics } from "./guide.js";
 import { isName } from "./names.js";
@@ -17,7 +17,7 @@ const coarse = typeof matchMedia === "function" && matchMedia("(pointer: coarse)
 
 const fresh = () => ({
   settings: { volume: 0.8, ambience: 0.9, effects: 0.85, shake: calm ? 0 : 0.8, flashes: !calm, scares: true, captions: true, hints: true, map: true, stick: "dynamic", lefty: false, full: coarse, buzz: true, spin: true },
-  news: "", stubs: 0, meta: {}, tonight: [], panes: ["amber"], pane: "amber", keepers: ["maud"], keeper: "maud", nights: 0, best: [], runs: 0, wins: 0, seen: {}, taught: [], goals: [], dawns: [], marks: {}, endless: { t: 0, kills: 0 }, endings: [], home: 0, daily: { streak: 0, best: 0, nights: [] }, weekly: { nights: [] }, rush: { nights: [] }, mastery: {}, pal: "", board: { id: "", name: "", tag: 0, sent: 0, week: 0, rush: 0, auto: false }, cloud: { words: "", rev: 0, at: 0, mark: "" },
+  news: "", stubs: 0, meta: {}, tonight: [], panes: ["amber"], pane: "amber", coats: ["own"], coat: "own", trails: ["none"], trail: "none", keepers: ["maud"], keeper: "maud", nights: 0, best: [], runs: 0, wins: 0, seen: {}, taught: [], goals: [], dawns: [], marks: {}, endless: { t: 0, kills: 0, dawns: 0 }, endings: [], home: 0, daily: { streak: 0, best: 0, nights: [] }, weekly: { nights: [] }, rush: { nights: [] }, mastery: {}, pal: "", board: { id: "", name: "", tag: 0, sent: 0, week: 0, rush: 0, auto: false }, cloud: { words: "", rev: 0, at: 0, mark: "" },
 });
 
 export function mergeSave(raw) {
@@ -29,7 +29,7 @@ export function mergeSave(raw) {
   for (const k of ["stubs", "nights", "runs", "wins"]) out[k] = Math.floor(num(raw[k], 0));
   // The last version whose notes were read.
   if (/^\d+\.\d+\.\d+$/.test(raw.news ?? "")) out.news = raw.news;
-  out.nights = Math.min(out.nights, 2);
+  out.nights = Math.min(out.nights, nights.length - 1);
   if (raw.meta && typeof raw.meta === "object") for (const [k, v] of Object.entries(raw.meta)) if (Object.hasOwn(chandlery, k) && num(v, 0)) out.meta[k] = Math.min(chandlery[k].max, Math.floor(v));
   if (Array.isArray(raw.keepers)) out.keepers = [...new Set(["maud", ...raw.keepers.filter((k) => Object.hasOwn(keepers, k))])];
   if (Array.isArray(raw.best)) out.best = raw.best.filter((b) => b && Number.isFinite(b.t) && Number.isFinite(b.kills)).slice(0, 5);
@@ -43,13 +43,16 @@ export function mergeSave(raw) {
   for (const id of out.goals) { const who = goals[id].gives.keeper; if (who && !out.keepers.includes(who)) out.keepers.push(who); }
   if (out.keepers.includes(raw.keeper)) out.keeper = raw.keeper;
   if (Array.isArray(raw.tonight)) out.tonight = Object.keys(wares).filter((id) => raw.tonight.includes(id));
-  if (Array.isArray(raw.panes)) out.panes = Object.keys(panes).filter((id) => id === "amber" || (raw.panes.includes(id) && (!panes[id].goal || out.goals.includes(panes[id].goal))));
-  if (out.panes.includes(raw.pane)) out.pane = raw.pane;
+  // Looks: the first of each kind is everybody's, and the ones that are earned have to have been.
+  for (const [all, one, list] of [["panes", "pane", panes], ["coats", "coat", coats], ["trails", "trail", trails]]) {
+    if (Array.isArray(raw[all])) out[all] = Object.keys(list).filter((id, i) => !i || (raw[all].includes(id) && (!list[id].goal || out.goals.includes(list[id].goal))));
+    if (out[all].includes(raw[one])) out[one] = raw[one];
+  }
   if (Array.isArray(raw.dawns)) out.dawns = placeIds.filter((id) => raw.dawns.includes(id));
   // In the order they were last chosen. The title screen remembers the latest.
   if (Array.isArray(raw.endings)) out.endings = [...new Set(raw.endings.filter((id) => endingIds.includes(id)))];
-  if (raw.marks && typeof raw.marks === "object") for (const id of Object.keys(keepers)) { const m = raw.marks[id], kept = Array.isArray(m?.vows) ? vowIds.filter((v) => m.vows.includes(v)) : []; if (kept.length) out.marks[id] = { vows: kept, night: Math.min(2, Math.floor(num(m.night, 0))) }; }
-  if (raw.endless) out.endless = { t: num(raw.endless.t, 0), kills: Math.floor(num(raw.endless.kills, 0)) };
+  if (raw.marks && typeof raw.marks === "object") for (const id of Object.keys(keepers)) { const m = raw.marks[id], kept = Array.isArray(m?.vows) ? vowIds.filter((v) => m.vows.includes(v)) : []; if (kept.length) out.marks[id] = { vows: kept, night: Math.min(nights.length - 1, Math.floor(num(m.night, 0))) }; }
+  if (raw.endless) out.endless = { t: num(raw.endless.t, 0), kills: Math.floor(num(raw.endless.kills, 0)), dawns: Math.floor(num(raw.endless.dawns, 0)) };
   if (raw.daily && Array.isArray(raw.daily.nights)) {
     const whole = (n) => Number.isInteger(n) && n >= 0;
     out.daily.nights = raw.daily.nights.filter((n) => n && [n.day, n.score, n.t, n.kills, n.bosses].every(whole)).map(({ day, score, t, kills, bosses, won }) => ({ day, score, t, kills, bosses, won: !!won })).sort((a, b) => b.day - a.day).slice(0, 14);

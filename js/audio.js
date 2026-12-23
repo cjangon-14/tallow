@@ -249,7 +249,7 @@ export function createAudio(settings) {
     arrive: () => { tone({ type: "sawtooth", f: 92, to: 87, dur: 2.4, gain: 0.06, a: 0.8, send: 0.7 }); tone({ type: "sawtooth", f: 130, to: 123, dur: 2.4, gain: 0.05, a: 0.8, send: 0.7 }); },
     elite: () => bell(116, 0.12, 3.4),
     hour: () => bell(87, 0.2, 5),
-    boss: (e) => { bell(65, 0.32, 6); shriek(0.34, 2); sing(e.type === "render" ? [233, 220, 233, 207] : e.type === "ferryman" ? [130.8, 146.8, 123.5] : e.type === "overseer" ? [98, 92.5, 98, 87.3] : e.type === "headmaster" ? [196, 164.8, 174.6, 130.8] : e.type === "morning" ? [261.6, 329.6, 311.1, 392, 370] : [174.6, 164.8, 155.6], 2.2, 0.08, 0.97); },
+    boss: (e) => { bell(65, 0.32, 6); shriek(0.34, 2); sing(e.type === "render" ? [233, 220, 233, 207] : e.type === "ferryman" ? [130.8, 146.8, 123.5] : e.type === "overseer" ? [98, 92.5, 98, 87.3] : e.type === "headmaster" ? [196, 164.8, 174.6, 130.8] : e.type === "showman" ? [196, 246.9, 293.7, 246.9, 185] : e.type === "morning" ? [261.6, 329.6, 311.1, 392, 370] : [174.6, 164.8, 155.6], 2.2, 0.08, 0.97); },
     phase2: () => shriek(0.75, 1.8), rage: () => shriek(0.55, 1.6),
     net: (e, pan) => hiss({ f: 900, to: 260, q: 2, dur: 0.35, gain: 0.4, pan }),
     flood: () => { hiss({ kind: "lowpass", f: 240, to: 900, dur: 1.6, gain: 0.45, a: 0.5, send: 0.4 }); thud(0.4); },
@@ -315,6 +315,12 @@ export function createAudio(settings) {
     pair: () => { dip(0.1, 1.2); strikeOf("heavy", { gain: 0.45, rate: 1.1, send: 0.4 }); bell(294, 0.1, 2.6, -0.5); bell(297, 0.1, 2.6, 0.5); [392, 494].forEach((f, i) => bell(f, 0.09, 2.8, 0, 0.32 + i * 0.12)); },
     ringed: () => { hiss({ f: 1300, to: 900, q: 2, dur: 0.5, gain: 0.16, a: 0.08 }); bell(330, 0.07, 1.4); },
     rubbed: () => hiss({ kind: "lowpass", f: 900, to: 300, dur: 0.4, gain: 0.2, a: 0.05 }),
+    // The organ, a little flat.
+    rollup: () => [392, 494, 587, 494, 370].forEach((f, i) => tone({ type: "triangle", f, to: f * 0.985, dur: 0.24, gain: 0.07, a: 0.02, at: i * 0.17, send: 0.4 })),
+    knives: (e, pan) => hiss({ f: 3000, to: 1500, q: 2, dur: 0.16, gain: 0.12, a: 0.004, pan, send: 0.2 }),
+    hail: (e, pan) => every("hail", 0.4) && [330, 294].forEach((f, i) => tone({ type: "triangle", f, to: f * 0.8, dur: 0.22, gain: 0.08, a: 0.02, at: i * 0.16, pan, send: 0.5 })),
+    roundabout: (e, pan) => every("roundabout", 0.8) && [0, 0.2, 0.42].forEach((at, i) => tone({ type: "triangle", f: 170 + i * 30, to: 240 + i * 36, dur: 0.3, gain: 0.05, a: 0.05, at, pan, send: 0.4 })),
+    parish: () => [131, 196, 262, 330].forEach((f, i) => tone({ f, to: f, dur: 4 - i * 0.5, gain: 0.08, a: 0.8 + i * 0.3, send: 0.6 })),
     schoolbell: () => [0, 0.17, 0.34, 0.51, 0.68].forEach((at, i) => bell(i % 2 ? 349 : 392, 0.11, 0.9, 0, at)),
     crouch: (e, pan) => every("crouch", 0.15) && hiss({ kind: "lowpass", f: 260, to: 620, dur: 0.6, gain: 0.24, a: 0.3, pan }),
     // Button, and Wren.
@@ -379,6 +385,8 @@ export function createAudio(settings) {
       else if (run.climb) [0, rnd(0.3, 0.6)].forEach((at) => tone({ f: rnd(90, 130), to: rnd(190, 260), dur: 0.16, gain: 0.09, a: 0.02, at, pan, send: 0.4, bus: mood }));
       // Chalk, or a desk lid, in a room with nobody in it.
       else if (run.place === "school") Math.random() < 0.5 ? [0, 0.16, 0.3, 0.52].forEach((at) => hiss({ f: rnd(1100, 1500), to: 900, q: 3, dur: 0.1, gain: 0.05, a: 0.03, at, pan, send: 0.6, bus: mood })) : tone({ f: 150, to: 80, dur: 0.12, gain: 0.12, a: 0.004, pan, send: 0.7, bus: mood });
+      // Three notes out of an organ that nobody is turning.
+      else if (run.place === "fair") [392, 330, 370].slice(0, 1 + Math.floor(Math.random() * 3)).forEach((f, i) => tone({ type: "triangle", f, to: f * 0.96, dur: 0.4, gain: 0.035, a: 0.05, at: i * 0.32, pan, send: 0.8, bus: mood }));
       else if (run.place === "works") [0, 0.11, 0.27].forEach((at) => tone({ type: "triangle", f: rnd(900, 1500), to: 700, dur: 0.12, gain: 0.03, at, pan, send: 0.7, bus: mood }));
     }
     if ((hymn -= dt) <= 0) { hymn = rnd(26, 44); if (!quiet) sing([[196, 233, 220, 185], [174.6, 207.7, 196, 164.8], [220, 207.7, 174.6, 185]][Math.floor(Math.random() * 3)], 3, 0.028, 0.985); }

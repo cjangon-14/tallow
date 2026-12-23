@@ -3,7 +3,7 @@ import { relics, RANKS } from "./engine/relics.js";
 import { VERSION } from "./version.js";
 import { keepRelics } from "./engine/upgrades.js";
 import { createRun, step, choose, reroll, closeReliquary, answer, stayOut, choosePath, stubsEarned, STEP } from "./engine/world.js";
-import { omens, keepers, chandlery, wares, panes, spentOn, upgradeCost, nights } from "./engine/data.js";
+import { omens, keepers, chandlery, wares, panes, coats, trails, spentOn, upgradeCost, nights } from "./engine/data.js";
 import { places, placeIds } from "./engine/places.js";
 import { lying } from "./engine/leaves.js";
 import { happenings } from "./engine/happenings.js";
@@ -189,7 +189,7 @@ function settle() {
   }
   const fresh = record(store.seen, run, paid.noted); store.stubs += fresh.length * REWARD; paid.fresh.push(...fresh);
   paid.goals.push(...reach(store, run));
-  if (run.endless && run.t - run.dawnAt > store.endless.t) { paid.further = true; store.endless = { t: Math.floor(run.t - run.dawnAt), kills: run.kills }; }
+  if (run.endless && run.t - run.dawnAt > store.endless.t) { paid.further = true; store.endless = { t: Math.floor(run.t - run.dawnAt), kills: run.kills, dawns: Math.max(store.endless.dawns, run.dawned.length) }; }
   if (run.week && run.status !== "play" && !paid.week) { paid.week = keepWeekly(store, resultOf(run, run.week)); if (paid.week.first) store.stubs += PRIZE; }
   if (run.counts) settleDaily(store, resultOf(run, run.daily));
   if (run.status !== "play" && !paid.listed && !run.rush) { paid.listed = true; paid.rank = addBest(store, { t: run.t, kills: run.kills, level: run.level, won, night: run.nightIndex, keeper: run.keeper, vows: run.vows.length }); }
@@ -227,7 +227,7 @@ function stay() {
   if (!stayOut(run)) return;
   // Everything in the parish comes out now, so all of it has to be drawn.
   for (const id of placeIds) sprites.land(id);
-  view.nightfall(); input.clear(); ui.hide(); ui.showHud(true); ui.card(text.beyond, 4200);
+  view.nightfall(); input.clear(); ui.hide(); ui.showHud(true);
   mode = "play"; left = 0; last = performance.now();
 }
 
@@ -246,6 +246,8 @@ document.addEventListener("visibilitychange", () => { if (document.hidden) keep(
 function pause() { if (mode !== "play") return; mode = "paused"; ui.hint(null); input.clear(); pad.clear(); ui.screens.pause(run); audio.play({ t: "ui" }); }
 function resume() { fill(true); sides(); ui.hide(); mode = "play"; left = 0; input.clear(); }
 
+/** Things that change how it looks, and nothing else. */
+const LOOKS = { pane: ["panes", panes], coat: ["coats", coats], trail: ["trails", trails] };
 /** Across the counter. Every price is paid here and nowhere else. */
 function trade(name, value, el) {
   const pay = (cost) => store.stubs >= cost && ((store.stubs -= cost), true);
@@ -257,8 +259,9 @@ function trade(name, value, el) {
   } else if (name === "pack") {
     if (store.tonight.includes(value)) { store.tonight = store.tonight.filter((id) => id !== value); store.stubs += wares[value].cost; said = "unpack"; }
     else if (pay(wares[value].cost)) { store.tonight.push(value); said = "pack"; }
-  } else if (name === "pane") {
-    if (store.panes.includes(value) || pay(panes[value].cost)) { if (!store.panes.includes(value)) store.panes.push(value); store.pane = value; said = "pane"; }
+  } else if (LOOKS[name]) {
+    const [all, list] = LOOKS[name];
+    if (store[all].includes(value) || (!list[value].goal && pay(list[value].cost))) { if (!store[all].includes(value)) store[all].push(value); store[name] = value; said = name; }
   } else {
     if (!el.dataset.sure) { el.dataset.sure = "1"; el.textContent = "Press again to return everything"; return; }
     store.stubs += spentOn(store.meta); store.meta = {}; said = "back";
@@ -303,7 +306,7 @@ function homecoming(value) {
 /** Everything a button can ask for. */
 function act(name, value, el) {
   audio.start();
-  if (name !== "set" && name !== "choose" && !["spin", "tick", "land", "reveal", "relic", "buy", "pack", "pane", "vow"].includes(name)) audio.play({ t: "ui" });
+  if (name !== "set" && name !== "choose" && !["spin", "tick", "land", "reveal", "relic", "buy", "pack", "pane", "coat", "trail", "vow"].includes(name)) audio.play({ t: "ui" });
   if (name === "accept" || name === "title") home();
   else if (name === "carryon") carryOn();
   else if (name === "putdown") { keep(); home(); }
@@ -345,7 +348,7 @@ function act(name, value, el) {
   else if (name === "safe") { ui.screens.safe(); }
   else if (["startsafe", "loadwords", "copywords", "savenow", "stopsafe", "forget", "keep", "later"].includes(name)) safe(name, value, el);
   else if (name === "share") share(Number(value));
-  else if (["buy", "pack", "pane", "counter", "giveback"].includes(name)) trade(name, value, el);
+  else if (["buy", "pack", "pane", "coat", "trail", "counter", "giveback"].includes(name)) trade(name, value, el);
   else if (name === "toggle") { store.settings[value] = !store.settings[value]; el.setAttribute("aria-pressed", store.settings[value]); el.textContent = store.settings[value] ? "On" : "Off"; save(store); }
   else if (name === "stick") { store.settings.stick = store.settings.stick === "locked" ? "dynamic" : "locked"; el.textContent = store.settings.stick === "locked" ? "Locked" : "Dynamic"; save(store); }
   else if (name === "set") { store.settings[value] = Number(el.value); audio.mix(); if (value === "effects" || value === "volume") audio.play({ t: "hit" }); save(store); }
@@ -574,7 +577,8 @@ function present(e) {
   else if (e.t === "bound") ui.card([pairs[e.id].full.name, `${pairs[e.id].name}, grown. ${pairs[e.id].full.text}.`], 5200);
   else if (e.t === "pair") ui.card([pairs[e.id].name, `${pairs[e.id].text}.`], 4600);
   else if (e.t === "rest") ui.card(text.rush.rest(e.n, e.of, text.bossCards[e.next][0]), 4600);
-  else if (e.t === "elsewhere") ui.caption(places[e.place].name, 3000);
+  else if (e.t === "elsewhere") e.leg ? ui.card(text.nextLeg(places[e.place].name, e.leg === 1), 4400) : ui.caption(places[e.place].name, 3000);
+  else if (e.t === "parish") { ui.card(text.parish(e.n), 4600); settle(); }
   else if (e.t === "pallost") ui.caption(text.lost[e.id], 5000);
   else if (e.t === "hush") say("Everything has stopped", 3800);
   else if (e.t === "knock") say(`Three knocks, ${text.side(e.a)}`);
@@ -588,7 +592,7 @@ function present(e) {
   else if (e.t === "hap") ui.card([happenings[e.id].name, happenings[e.id].text], 4200);
   else if (e.t === "called" || e.t === "occupied" || e.t === "refused") ui.caption(text[e.t], 3000);
   else if (e.t === "guards") ui.caption(text.guards[run.kills % text.guards.length], 3000);
-  else if (e.t === "elite") ui.caption("One of them is wearing a crown of candles", 3400);
+  else if (e.t === "elite") ui.caption(e.two ? "Two of them are wearing crowns of candles. Only one has the chest" : "One of them is wearing a crown of candles", 3400);
   else if (e.t === "boss") ui.card(text.bossCards[e.type], 4200);
   else if (e.t === "hatch") { ui.card(text.hatches[e.n - 1], 4600); if (e.n === 1) ui.caption(text.upstairs.hint, 5000); }
   else if (e.t === "opens") ui.caption(text.upstairs.opens, 2800);

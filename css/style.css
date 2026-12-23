@@ -421,3 +421,10 @@ h2 small { font: italic 19px/1 var(--serif); color: var(--dim); }
 
 /* Sideways on a phone, the line under a title stops short of the lamp button. */
 @media (max-height: 480px) and (orientation: landscape) { #card p, #card span { max-width: 56vw; margin-inline: auto; } }
+
+/* The ten nights, the coats and what falls off them */
+.tennights { display: grid; grid-template-columns: repeat(10, 1fr); gap: 8px; margin: 10px 0 12px; } .tennights .pick { min-height: 58px; padding: 6px 2px 8px; display: grid; place-items: center; font-size: 28px; line-height: 1; } .tonight2 b { font-size: 24px; } .tonight2 p { margin: 4px 0; }
+.ware canvas { width: 74px; height: 86px; margin-top: 2px; } .spoor { width: 56px; height: 70px; margin-top: 4px; background: radial-gradient(circle at 24% 78%, rgb(var(--c)) 0 5px, transparent 6px), radial-gradient(circle at 48% 58%, rgb(var(--c)) 0 4px, transparent 5px), radial-gradient(circle at 40% 88%, rgb(var(--c)) 0 3px, transparent 4px), radial-gradient(circle at 68% 34%, rgb(var(--c)) 0 4px, transparent 5px), radial-gradient(circle at 82% 16%, rgb(var(--c)) 0 3px, transparent 4px), radial-gradient(ellipse at 50% 60%, rgba(var(--c), .22), transparent 68%); }
+@media (max-width: 680px) { .tennights { grid-template-columns: repeat(5, 1fr); gap: 6px; } .tennights .pick { min-height: 50px; font-size: 25px; } }
+.high { display: block; } @media (min-width: 700px) { .high { display: inline; } .high::before { content: ". "; } }
+.tennights .pick[aria-pressed="true"] { translate: 0 -3px; filter: brightness(1.12); color: #7d160c; } .tennights .pick[aria-pressed="true"]::after { width: 17px; height: 16px; right: 3px; top: 2px; }

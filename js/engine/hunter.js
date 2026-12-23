@@ -5,6 +5,7 @@
  */
 import { drop } from "./combat.js";
 import { ease } from "./director.js";
+import { bent } from "./data.js";
 
 const TAU = Math.PI * 2;
 export const FIRST = 285, STAYS = 32, REACH = 30;
@@ -27,12 +28,12 @@ export function stepHunter(run, dt) {
   if (Math.abs(dx) > 3) h.face = dx > 0 ? 1 : -1;
   // One of the great ones coming, or the end of its patience.
   if ((h.left -= dt) <= 0 || run.bosses.length) {
-    run.hunter = null; run.huntT = run.endless ? 80 : 105; run.events.push({ t: "unhunted", x: h.x, y: h.y });
+    run.hunter = null; run.huntT = bent(run, "hunted") ? 60 : run.endless ? 80 : 105; run.events.push({ t: "unhunted", x: h.x, y: h.y });
     if (!run.bosses.length) { run.deeds.outwalked = (run.deeds.outwalked ?? 0) + 1; run.drops.push(drop("oil", h.x, h.y)); }
     return;
   }
   // A little slower than anybody in good shoes. Quicker in the dark, and it never falls far behind.
-  const v = (92 + Math.min(20, h.age * 0.7)) * (run.gutter > 0 ? 1.3 : 1) * (d > 430 ? 2.6 : 1);
+  const v = (bent(run, "hunted") ? 1.12 : 1) * (92 + Math.min(20, h.age * 0.7)) * (run.gutter > 0 ? 1.3 : 1) * (d > 430 ? 2.6 : 1);
   h.x += (dx / d) * Math.min(d, v * dt); h.y += (dy / d) * Math.min(d, v * dt);
   if ((h.foot -= dt) <= 0) { h.foot = 0.62 - dread(run) * 0.16; run.events.push({ t: "tread", x: h.x, y: h.y, near: dread(run) }); }
   // They know who it is. They would rather not.

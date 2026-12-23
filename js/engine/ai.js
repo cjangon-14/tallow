@@ -3,7 +3,8 @@ import { stepCalled } from "./skills.js";
 import { soon, later } from "./later.js";
 import { now } from "./happenings.js";
 import { spawnEnemy, dropTallow, hurtEnemy, spillWax, eachInCircle, enemyScale } from "./combat.js";
-import { WADE } from "./places.js";
+import { WADE, places } from "./places.js";
+import { bent } from "./data.js";
 import { LANTERN } from "./pals.js";
 import { HALF, THICK, wallAt } from "./climb.js";
 
@@ -33,11 +34,15 @@ export const blows = {
   taper: { near: 132, wind: 0.6, hit: 0.35, rest: [2.4, 3.6] },                // lays its whole head down in a line
   dipped: { near: 84, wind: 0.75, hit: 0.35, rest: [2.6, 3.8] },              // falls on you
   usher: { near: 142, wind: 0.68, hit: 0.35, rest: [2.4, 3.6] },               // two strokes of the cane, crossed
+  barker: { near: 205, wind: 0.8, hit: 0.45, rest: [3.6, 5], free: true },    // shouts in a line, and everybody near him hurries
+  juggler: { near: 270, wind: 0.75, hit: 1, rest: [2.8, 4.2], free: true },   // four clubs, landing one after another
   dunce: { near: 230, wind: 0.95, hit: 0.72, rest: [2.6, 4], free: true },     // turns round, and runs
   cloak: { near: 64, wind: 0.55, hit: 0.35, rest: [2.6, 4] },                  // drops over your head
 };
 const CROWD = 4; // how many of the small ones may wind up at once
 
+/** Seconds between one of a juggler's clubs landing and the next. */
+const CLUB = 0.26;
 const strike = (run, e, o) => run.strikes.push({ src: e, ox: 0, oy: 0, x: e.x, y: e.y, t: e.st, max: e.st, by: e.type, ...o });
 
 const windUp = {
@@ -64,6 +69,9 @@ const windUp = {
   dipped(run, e) { strike(run, e, { ox: e.ax * 46, oy: e.ay * 46, r: 38, dmg: e.dmg, ev: "slam" }); },
   usher(run, e) { for (const o of [-0.3, 0.3]) strike(run, e, { a: Math.atan2(e.ay, e.ax) + o, len: 156, w: 10, dmg: e.dmg, ev: "stab" }); },
   dunce(run, e) { strike(run, e, { a: Math.atan2(e.ay, e.ax), len: 285, w: 17, dmg: 0 }); run.events.push({ t: "crouch", x: e.x, y: e.y }); },
+  barker(run, e) { for (const o of [-0.16, 0.16]) strike(run, e, { a: Math.atan2(e.ay, e.ax) + o, len: 178, w: 13, dmg: e.dmg, ev: "breath" }); run.events.push({ t: "hail", x: e.x, y: e.y }); },
+  // Out along a line that goes through you and a little past.
+  juggler(run, e, d) { for (let i = 0; i < 4; i++) { const k = d * (0.5 + i * 0.22), t = e.st + i * CLUB, o = (i % 2 ? 1 : -1) * 14; strike(run, e, { ox: e.ax * k - e.ay * o, oy: e.ay * k + e.ax * o, r: 31, dmg: e.dmg, ev: "slam", t, max: t }); } },
   cloak(run, e) { strike(run, e, { ox: e.ax * 34, oy: e.ay * 34, r: 32, dmg: e.dmg, ev: "clamp" }); },
 };
 const letGo = {
@@ -89,6 +97,7 @@ const letGo = {
       if (spawnEnemy(run, "kneeler", x, y)) run.events.push({ t: "raise", x, y });
     }
   },
+  barker(run, e) { eachInCircle(run, e.x, e.y, 180, (o) => { if (o !== e && !o.boss) o.keen = 3; }); },
   blister(run, e) { e.popped = true; hurtEnemy(run, e, 1e9); },
   chorister(run, e) { run.events.push({ t: "snap", x: e.x, y: e.y }); },
 };
@@ -111,7 +120,7 @@ function attack(run, e, ux, uy, d, dt) {
   e.cd = (e.cd ?? run.rng.range(0, 0.8)) - dt;
   if (e.state !== "walk" || e.cd > 0 || d > b.near * (e.elite ? 1.2 : 1) || (!b.free && run.winding >= CROWD)) return false;
   if (!b.free) run.winding++;
-  e.state = "wind"; e.st = e.max = b.wind; e.ax = ux; e.ay = uy;
+  e.state = "wind"; e.st = e.max = b.wind * (bent(run, "sudden") ? 0.8 : 1); e.ax = ux; e.ay = uy;
   windUp[e.type](run, e, d);
   return true;
 }
@@ -165,6 +174,15 @@ const mind = {
     walk(e, ux, uy, v, dt);
   },
   handmaid(run, e, ux, uy, d, v, dt) { walk(e, ux, uy, v, dt); },
+  barker(run, e, ux, uy, d, v, dt) { const dir = d > 170 ? 1 : d < 95 ? -0.8 : 0; walk(e, ux * dir - uy * 0.35, uy * dir + ux * 0.35, v, dt); },
+  juggler(run, e, ux, uy, d, v, dt) { const dir = d > 215 ? 1 : d < 150 ? -1 : 0, w = e.phase > 5 ? 1 : -1; walk(e, ux * dir - uy * 0.5 * w, uy * dir + ux * 0.5 * w, v, dt); },
+  // It cannot stop and it cannot turn quickly. It goes by, comes round, and goes by again.
+  galloper(run, e, ux, uy, d, v, dt) {
+    const want = Math.atan2(uy, ux); e.dir ??= want;
+    let q = (want - e.dir) % TAU; if (q > Math.PI) q -= TAU; else if (q < -Math.PI) q += TAU;
+    const most = (d > 90 ? 1.5 : 0.25) * dt; e.dir += Math.max(-most, Math.min(most, q));
+    e.face = Math.cos(e.dir) > 0 ? 1 : -1; walk(e, Math.cos(e.dir), Math.sin(e.dir), v, dt);
+  },
   usher(run, e, ux, uy, d, v, dt) { walk(e, ux, uy, v, dt); },
   // It backs towards you with its face to the wall.
   dunce(run, e, ux, uy, d, v, dt) { walk(e, ux, uy, v, dt); },
@@ -211,6 +229,7 @@ export function stepEnemies(run, dt) {
     if (e.burnT > 0) e.burnT -= dt;
     if (e.saltT > 0) e.saltT -= dt;
     if (e.slow > 0) e.slow -= dt;
+    if (e.keen > 0) e.keen -= dt;
     if (e.touchT > 0) e.touchT -= dt;
     e.x += e.kx * dt; e.y += e.ky * dt;
     const f = Math.pow(0.004, dt);
@@ -236,7 +255,7 @@ export function stepEnemies(run, dt) {
       continue;
     }
     if (hushed) continue;
-    const v = e.speed * frenzy * (now(run, "fog") ? 0.68 : 1) * (e.slow > 0 ? 0.5 : 1) * (e.wet ? WADE : 1) * (e.lit ? 1 : 1.2) * (e.rush ? 1.3 : 1);
+    const v = e.speed * frenzy * (now(run, "fog") ? 0.68 : 1) * (e.slow > 0 ? 0.5 : 1) * (e.wet ? WADE : 1) * (e.lit ? 1 : 1.2) * (e.rush ? 1.3 : 1) * (e.keen > 0 ? 1.45 : 1);
     if (!attack(run, e, ux, uy, d, dt)) mind[e.type](run, e, ux, uy, d, v, dt);
     touch(run, e, d);
     // Left behind: slip around and come back out of the dark somewhere else.
@@ -281,11 +300,23 @@ const next = (run, e, state, st) => { e.state = state; e.st = st; run.events.pus
 
 /** As next, but remembers how long the beat is, so that the drawing can follow it. */
 const beat = (run, e, state, st) => { e.max = st; next(run, e, state, st); };
+/** Below half health, or from the start on the later nights. */
+const angry = (run, e) => e.hp < e.maxHp * 0.5 || bent(run, "angry");
+/**
+ * What a boss does next. In the second half of the fight there is one more thing in the list, and it is the
+ * first thing that happens. Scored nights that began before there was any such thing are left as they were.
+ */
+function turn(run, e, list, extra, rage) {
+  if (rage && !run.tame) { if (e.fresh) { e.fresh = false; return extra; } list = [...list, extra]; }
+  return list[(e.n = (e.n ?? -1) + 1) % list.length];
+}
+const shot = (run, e, x, y, q, v, life, dmg = 11, r = 7) => run.hostile.push({ x, y, px: x, py: y, vx: Math.cos(q) * v, vy: Math.sin(q) * v, r, dmg: dmg * run.night.dmg, life, by: e.type });
+const ring = (run, e, x, y, r, t, k = 0.9, ev = "slam") => run.strikes.push({ x, y, r, t, max: t, dmg: e.dmg * k, by: e.type, ev });
 function raging(run, e) {
   // Long enough to read the name before the first blow.
   if (e.half === undefined) { e.half = false; e.st = 2.2; }
-  const on = e.hp < e.maxHp * 0.5;
-  if (on && !e.half) { e.half = true; run.events.push({ t: "rage", type: e.type, x: e.x, y: e.y }); }
+  const on = angry(run, e);
+  if (on && !e.half) { e.half = e.fresh = true; run.events.push({ t: "rage", type: e.type, x: e.x, y: e.y }); }
   return on;
 }
 
@@ -293,7 +324,8 @@ const bosses = {
   /** Circles at the edge of the light, reaches in, tires, then leaves through the dark. */
   deacon(run, e, ux, uy, d, dt) {
     e.st -= dt;
-    const rage = e.hp < e.maxHp * 0.5 ? 1.35 : 1;
+    const half = angry(run, e), rage = half ? 1.35 : 1;
+    if (half && !e.half) { e.half = e.fresh = true; if (e.age > 3) run.events.push({ t: "rage", type: e.type, x: e.x, y: e.y }); }
     if (e.state === "walk") next(run, e, "stalk", 2.4);
     else if (e.state === "stalk") {
       const pull = Math.max(-1, Math.min(1, (d - run.light * 0.95) / 40));
@@ -301,9 +333,15 @@ const bosses = {
       if (e.st <= 0) {
         if (d > run.light + 140) return next(run, e, "stalk", 0.8);
         e.n = (e.n ?? 0) + 1;
+        if (half && !run.tame && (e.fresh || e.n % 4 === 0)) {
+          // Arms out of the dark on every side, one pair after another, and all of them meet where you were.
+          e.fresh = false; const p = run.player, q = run.rng.next() * Math.PI;
+          for (let i = 0; i < 4; i++) { const b = q + (i * Math.PI) / 4 + (i % 2 ? Math.PI : 0), t = 0.95 + i * 0.34; run.strikes.push({ x: p.x - Math.cos(b) * 310, y: p.y - Math.sin(b) * 310, a: b, len: 620, w: 17, t, max: t, dmg: e.dmg, by: e.type, ev: "strike" }); }
+          return next(run, e, "embrace", 2.2);
+        }
         if (e.n % 3 === 0) return next(run, e, "sermon", 1.4);
         const a = Math.atan2(uy, ux);
-        const arms = e.hp < e.maxHp * 0.5 ? [-0.32, 0, 0.32] : [0];
+        const arms = half ? [-0.32, 0, 0.32] : [0];
         for (const o of arms) run.strikes.push({ x: e.x, y: e.y, a: a + o, len: 330, w: 19, t: 0.85, max: 0.85, dmg: e.dmg, by: "deacon" });
         e.aim = a;
         next(run, e, "reach", 0.85);
@@ -328,6 +366,8 @@ const bosses = {
         e.hidden = false;
         next(run, e, "stalk", 1.6 / rage);
       }
+    } else if (e.state === "embrace") {
+      if (e.st <= 0) next(run, e, "spent", 1.6);
     } else if (e.state === "sermon" && e.st <= 0) {
       const n = 9;
       for (let i = 0; i < n; i++) {
@@ -345,13 +385,19 @@ const bosses = {
     if (e.state === "walk") {
       walk(e, ux, uy, e.speed * (rage ? 1.3 : 1) * (d > 380 ? 4 : d < 80 ? 0.3 : 1), dt);
       if (e.st > 0 || d > 420) return;
-      e.n = (e.n ?? -1) + 1; e.does = ["pole", "net", "dive", "flood"][e.n % 4];
+      e.does = turn(run, e, ["pole", "net", "dive", "flood"], "tide", rage);
       if (e.does === "pole") {
         for (const o of rage ? [-0.34, 0, 0.34] : [0]) run.strikes.push({ x: e.x, y: e.y, a: a + o, len: 340, w: 19, t: 0.85, max: 0.85, dmg: e.dmg, by: e.type });
         beat(run, e, "wind", 0.85);
       } else if (e.does === "net") {
         run.strikes.push({ x: e.x, y: e.y, a, len: 330, w: 26, t: 0.95, max: 0.95, dmg: e.dmg * 0.4, by: e.type, ev: "net", pull: true });
         beat(run, e, "cast", 0.95);
+      } else if (e.does === "tide") {
+        // Two rows of oars coming across, one behind the other, each with a way through.
+        const q = run.rng.next() * TAU;
+        for (let k = 0; k < 2; k++) { const b = q + k * 1.57, c = Math.cos(b), s = Math.sin(b), way = run.rng.int(9) - 4, far = 340 + k * 130; for (let i = -9; i <= 9; i++) if (Math.abs(i - way) > 1) shot(run, e, p.x - c * far - s * i * 36, p.y - s * far + c * i * 36, b, 128, 6.4); }
+        run.events.push({ t: "flood", x: p.x, y: p.y });
+        beat(run, e, "cast", 1.4);
       } else beat(run, e, e.does === "dive" ? "sink" : "call", e.does === "dive" ? 0.6 : 0.9);
       return;
     }
@@ -393,7 +439,14 @@ const bosses = {
     if (e.state === "walk") {
       walk(e, ux, uy, e.speed * (rage ? 1.35 : 1) * (d > 380 ? 4 : d < 85 ? 0.3 : 1), dt);
       if (e.st > 0 || d > 420) return;
-      e.n = (e.n ?? -1) + 1; e.does = ["cane", "lines", "call", "ring"][e.n % 4];
+      e.does = turn(run, e, ["cane", "lines", "call", "ring"], "kept", rage);
+      if (e.does === "kept") {
+        // Four walls round you. Do not walk into them, and then do not stay in.
+        const h = 118, x = p.x, y = p.y;
+        for (let i = 0; i < 4; i++) { const b = (i * Math.PI) / 2, c = Math.cos(b), s = Math.sin(b); run.strikes.push({ x: x - c * (h + 24) + s * h, y: y - s * (h + 24) - c * h, a: b, len: (h + 24) * 2, w: 15, t: 1.05, max: 1.05, dmg: e.dmg * 0.9, by: e.type, ev: "strike" }); }
+        ring(run, e, x, y, 98, 2.15, 1);
+        return beat(run, e, "write", 1.9);
+      }
       if (e.does === "cane") {
         // The second lot falls between the first.
         const n = rage ? 5 : 3;
@@ -420,6 +473,47 @@ const bosses = {
     beat(run, e, "walk", rage ? 0.9 : 1.6);
   },
 
+  /** Cracks the whip, throws the knives, hides under one of the cups, and brings everybody in. */
+  showman(run, e, ux, uy, d, dt) {
+    const p = run.player, rage = raging(run, e), a = Math.atan2(uy, ux);
+    e.st -= dt;
+    if (e.state === "walk") {
+      walk(e, ux, uy, e.speed * (rage ? 1.35 : 1) * (d > 380 ? 4 : d < 95 ? 0.3 : 1), dt);
+      if (e.st > 0 || d > 420) return;
+      e.does = turn(run, e, ["whip", "knives", "cups", "call"], "waltz", rage);
+      if (e.does === "whip") {
+        // From one side to the other, a crack at a time.
+        const n = rage ? 9 : 7, way = run.rng.chance(0.5) ? 1 : -1;
+        for (let i = 0; i < n; i++) { const t = 0.8 + i * 0.13; run.strikes.push({ x: e.x, y: e.y, a: a + (i - (n - 1) / 2) * 0.24 * way, len: 345, w: 16, t, max: t, dmg: e.dmg * 0.9, by: e.type, ev: "strike" }); }
+        return beat(run, e, "wind", 0.8);
+      }
+      if (e.does === "cups") {
+        // One where you are, then one on every side of it. He is under one of those.
+        const q = run.rng.next() * TAU, n = rage ? 5 : 4; ring(run, e, p.x, p.y, 70, 0.95, 0.9, "clamp");
+        for (let i = 0; i < n; i++) ring(run, e, p.x + Math.cos(q + (i / n) * TAU) * 122, p.y + Math.sin(q + (i / n) * TAU) * 122, 60, 1.75, 0.9, "clamp");
+        e.to = [p.x + Math.cos(q) * 122, p.y + Math.sin(q) * 122]; e.hidden = true;
+        return beat(run, e, "gone", 1.75);
+      }
+      e.k = 0.55; e.spin = a;
+      return beat(run, e, e.does === "knives" ? "throw" : e.does === "waltz" ? "waltz" : "call", e.does === "knives" ? (rage ? 2.3 : 1.7) : e.does === "waltz" ? 3.6 : 0.95);
+    }
+    if (e.state === "throw" && (e.k -= dt) <= 0) {
+      // Every other handful goes on either side of you instead of at you.
+      e.k = 0.42; e.odd = !e.odd; for (const o of e.odd ? [-0.44, -0.22, 0, 0.22, 0.44] : [-0.33, -0.11, 0.11, 0.33]) shot(run, e, e.x, e.y - 20, a + o, 165, 3);
+      run.events.push({ t: "knives", x: e.x, y: e.y });
+    }
+    if (e.state === "waltz" && e.st < 3 && (e.k -= dt) <= 0) { e.k = 0.11; e.spin += 0.29; for (let i = 0; i < 3; i++) shot(run, e, e.x, e.y - 10, e.spin + (i / 3) * TAU, 104, 4.2); }
+    if (e.st > 0) return;
+    if (e.state === "wind") return beat(run, e, "hit", 0.9);
+    if (e.state === "gone") { [e.x, e.y] = e.to; e.px = e.x; e.py = e.y; e.hidden = false; return beat(run, e, "hit", 0.7); }
+    if (e.state === "call") {
+      const q = run.rng.next() * TAU, n = rage ? 8 : 6;
+      for (let i = 0; i < n; i++) { const b = q + (i / n) * TAU, o = spawnEnemy(run, places.fair.own[i % 3], p.x + Math.cos(b) * (run.light + 45), p.y + Math.sin(b) * (run.light + 45)); if (o) o.cd = 0.8 + i * 0.2; }
+      run.events.push({ t: "rollup", x: e.x, y: e.y });
+    }
+    beat(run, e, "walk", rage ? 0.9 : 1.6);
+  },
+
   /** Breathes, stamps, then opens every damper in the house and comes through the middle. */
   overseer(run, e, ux, uy, d, dt) {
     const rage = raging(run, e), a = Math.atan2(uy, ux);
@@ -427,7 +521,13 @@ const bosses = {
     if (e.state === "walk") {
       walk(e, ux, uy, e.speed * (rage ? 1.35 : 1) * (d > 380 ? 4 : d < 90 ? 0.3 : 1), dt);
       if (e.st > 0 || d > 420) return;
-      e.n = (e.n ?? -1) + 1; e.does = ["breath", "stamp", "stoke"][e.n % 3];
+      e.does = turn(run, e, ["breath", "stamp", "stoke"], "coals", rage);
+      if (e.does === "coals") {
+        // He kicks the fire over. Every third one is meant for you.
+        const p = run.player;
+        for (let i = 0; i < 15; i++) { const b = run.rng.next() * TAU, far = i % 3 ? run.rng.range(55, 190) : 0; ring(run, e, p.x + p.mx * i * 9 + Math.cos(b) * far, p.y + p.my * i * 9 + Math.sin(b) * far, 34, 0.85 + i * 0.13, 0.75, "erupt"); }
+        return beat(run, e, "stamp", 1.5);
+      }
       if (e.does === "breath") {
         const n = rage ? 3 : 2;
         for (let i = -n; i <= n; i++) run.strikes.push({ x: e.x, y: e.y, a: a + i * 0.27, len: 262, w: 15, t: 0.95, max: 0.95, dmg: e.dmg * 0.8, by: e.type, ev: "breath" });
@@ -461,7 +561,13 @@ const bosses = {
     if (e.state === "walk") {
       if (d > 120) walk(e, ux, uy, e.speed * (rage ? 1.4 : 1) * (d > 430 ? 4 : 1), dt);
       if (e.st > 0) return;
-      e.n = (e.n ?? -1) + 1; e.does = ["rays", "hands", "noon", "sing"][e.n % 4];
+      e.does = turn(run, e, ["rays", "hands", "noon", "sing"], "wheel", rage);
+      if (e.does === "wheel") {
+        // One ray after another, all the way round, but for a slice of the dark that it leaves out.
+        const n = 22, from = run.rng.int(n), way = run.rng.chance(0.5) ? 1 : -1;
+        for (let i = 0; i < n - 4; i++) { const t = 1.05 + i * 0.085; run.strikes.push({ x: e.x, y: e.y, a: ((from + i * way) / n) * TAU, len: 640, w: 18, t, max: t, dmg: e.dmg, by: e.type, ev: "ray" }); }
+        return beat(run, e, "wind", 2.3);
+      }
       if (e.does === "rays") {
         // Two turns of the wheel. The second falls between the spokes of the first.
         const n = rage ? 9 : 7;
@@ -502,13 +608,18 @@ const bosses = {
   render(run, e, ux, uy, d, dt) {
     e.st -= dt;
     const p = run.player;
-    const half = e.hp < e.maxHp * 0.5;
-    if (half && !e.half) { e.half = true; run.events.push({ t: "phase2", x: e.x, y: e.y }); run.gutter = 1.6; run.events.push({ t: "gutter", dur: 1.6 }); }
+    const half = angry(run, e);
+    if (half && !e.half) { e.half = e.fresh = true; run.events.push({ t: "phase2", x: e.x, y: e.y }); run.gutter = 1.6; run.events.push({ t: "gutter", dur: 1.6 }); }
     if (e.state === "walk") {
       walk(e, ux, uy, e.speed * (half ? 1.45 : 1) * (d > 420 ? 4 : 1), dt);
       if (e.st <= 0) {
-        e.n = ((e.n ?? -1) + 1);
-        next(run, e, ["pour", "sing", "brood", "wind"][e.n % 4], [0.7, 0.9, 0.8, 0.95][e.n % 4]);
+        const does = turn(run, e, ["pour", "sing", "brood", "wind"], "cradle", half);
+        next(run, e, does, { pour: 0.7, sing: 0.9, brood: 0.8, wind: 0.95, cradle: 2.1 }[does]);
+        if (does === "cradle") {
+          // Her hands come down all round you, then closer, then in the middle.
+          const x = p.x, y = p.y, q = run.rng.next() * TAU;
+          for (const [n, far, r, t] of [[12, 205, 44, 0.95], [8, 118, 40, 1.45], [1, 0, 66, 2.1]]) for (let i = 0; i < n; i++) ring(run, e, x + Math.cos(q + (i / n) * TAU) * far, y + Math.sin(q + (i / n) * TAU) * far, r, t);
+        }
         if (e.state === "wind") {
           e.aim = Math.atan2(uy, ux);
           run.strikes.push({ x: e.x, y: e.y, a: e.aim, len: 430, w: 50, t: 0.95, max: 0.95, dmg: 0, by: "render" });

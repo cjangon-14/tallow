@@ -367,7 +367,9 @@ test("the daily night is the same for everyone, changes every day, and counts on
   assert.deepEqual(dailyNight(7), dailyNight(7));
   // The first six nights only knew three places. From the seventh there are four, and nothing before it changes.
   for (const d of [1, 4]) assert.deepEqual(new Set([d, d + 1, d + 2].map((x) => dailyNight(x).place)), new Set(["yard", "fen", "works"]));
-  for (let d = 7; d < 60; d += 4) assert.equal(new Set([d, d + 1, d + 2, d + 3].map((x) => dailyNight(x).place)).size, 4);
+  for (const d of [7, 11]) assert.equal(new Set([d, d + 1, d + 2, d + 3].map((x) => dailyNight(x).place)).size, 4);
+  // The fair came on the fifteenth.
+  for (let d = 15; d < 60; d += 5) assert.equal(new Set([0, 1, 2, 3, 4].map((i) => dailyNight(d + i).place)).size, 5);
   assert.equal(new Set(Array.from({ length: 40 }, (_, i) => dailyNight(i + 1).keeper)).size, 4);
   assert.deepEqual([1, 2].map((d) => dailyNight(d).keeper).filter((k) => k === "ashe"), [], "nights before she came do not change");
   const store = mergeSave({}), day = (n, score) => ({ day: n, score, t: 100, kills: 5, bosses: 0, won: false });
