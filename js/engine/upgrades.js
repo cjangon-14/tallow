@@ -1,7 +1,9 @@
 /** Stats, level-up offers, reliquaries and weapon anointing. */
 import { BASE, weapons, evolutions, charms, keepers, omens, chandlery, MAX_WEAPONS, MAX_CHARMS, MAX_LEVEL } from "./data.js";
+import { relics, rollRelic } from "./relics.js";
 
-const ADD = ["hp", "regen", "speed", "damage", "haste", "area", "light", "pickup", "oilDrain", "xp", "crit", "slots"];
+const ADD = ["hp", "regen", "speed", "damage", "haste", "area", "light", "pickup", "oilDrain", "xp", "crit", "slots",
+  "luck", "stubs", "cull", "thorns", "echo", "fed", "stopped", "drink", "choir", "thumb", "twofold"];
 
 export function recalc(run) {
   const s = { ...BASE, taken: 1, swarm: 1, fever: 0, revives: 0, rerolls: 1 };
@@ -10,7 +12,7 @@ export function recalc(run) {
     for (const [k, v] of Object.entries(mods)) {
       if (ADD.includes(k) || k === "rerolls" || k === "revives" || k === "fever") s[k] += v * n;
       else if (k in mult) mult[k] *= v;
-      else if (k === "taken" || k === "swarm") s[k] *= v;
+      else if (k === "taken" || k === "swarm") s[k] *= v ** n;
     }
   };
   apply(keepers[run.keeper].mods);
@@ -21,10 +23,12 @@ export function recalc(run) {
     s[d.stat] += d.step * c.level;
     if (d.regen) s.regen += d.regen * c.level;
   }
+  for (const r of run.relics) apply(relics[r.id].mods, r.n);
+  s.cull = Math.min(0.35, s.cull);
   for (const w of run.weapons) if (w.evolved) s.light += evolutions[w.evolved].stats.light ?? 0;
   s.hp = Math.round(s.hp * mult.hpMult);
   s.light *= mult.lightMult;
-  s.oilDrain *= mult.oilMult;
+  s.oilDrain = Math.max(0.6, s.oilDrain) * mult.oilMult;
   s.speed *= mult.speedMult;
   const p = run.player;
   if (p.maxHp !== undefined && s.hp > p.maxHp) p.hp += s.hp - p.maxHp;
@@ -89,14 +93,26 @@ export function applyUpgrade(run, offer) {
     const c = run.charms.find((x) => x.id === offer.id);
     if (c) c.level++;
     else run.charms.push({ id: offer.id, level: 1 });
+  } else if (offer.kind === "relic") {
+    const r = run.relics.find((x) => x.id === offer.id);
+    if (r) r.n += offer.n;
+    else run.relics.push({ id: offer.id, n: offer.n });
+    if (offer.id === "heart") run.revives++;
   } else if (offer.id === "broth") run.player.hp = Math.min(run.player.maxHp, run.player.hp + 40);
   else if (offer.id === "oil") run.oil = run.stats.oilMax;
   else if (offer.id === "stubs") run.bonusStubs += 5;
   recalc(run);
 }
 
-/** A reliquary always anoints a weapon if it can, otherwise gives 1 to 3 upgrades. */
-export function openReliquary(run) {
+/** A poor box holds one relic and nothing else. */
+export function openPoorBox(run) {
+  const found = rollRelic(run, "poorbox");
+  applyUpgrade(run, found);
+  return [found];
+}
+
+/** A reliquary always anoints a weapon if it can, otherwise gives 1 to 3 upgrades. There is a relic under them. */
+export function openReliquary(run, source = "crowned") {
   const got = [];
   const ready = run.weapons.find((w) => canEvolve(run, w));
   const n = ready ? 1 : run.rng.chance(0.08) ? 3 : run.rng.chance(0.3) ? 2 : 1;
@@ -105,6 +121,9 @@ export function openReliquary(run) {
     applyUpgrade(run, offer);
     got.push(offer);
   }
+  const found = rollRelic(run, source);
+  applyUpgrade(run, found);
+  got.push(found);
   return got;
 }
 

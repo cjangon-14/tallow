@@ -3,6 +3,18 @@
 To release a version: add a section here, then change the number in `js/version.js` and `package.json`.
 Fixes raise the last number (1.0.1), new content the middle one (1.1.0), and a big overhaul the first (2.0.0).
 
+## 2.2.0 (23 December 2026)
+
+Chests, and what is in them.
+
+- 25 relics in four rarities: common, rare, epic and legendary. They stack, take up no charm slot and last until the night ends
+- Poor boxes appear out in the dark. Listen for the rattle, or follow the map. Some of them are watched
+- Reliquaries now hold a relic too, and the one from the Long Deacon is always epic or legendary
+- Opening a chest has its own animation and sounds
+- A map in the corner shows the dead, chests, supplies and bosses around you. It can be turned off in Settings, which puts a small mark at the edge of the screen for chests instead
+- The pause and end screens list your relics
+- The dead are a little tougher late in the night, to match
+
 ## 2.1.0 (23 December 2026)
 
 More of everything.

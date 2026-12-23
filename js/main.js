@@ -1,4 +1,5 @@
 /** Ties the pure engine to the canvas, the speakers, the menus and the clock. */
+import { relics, RANKS } from "./engine/relics.js";
 import { createRun, step, choose, reroll, closeReliquary, stubsEarned, STEP } from "./engine/world.js";
 import { omens, keepers, chandlery, upgradeCost, nights } from "./engine/data.js";
 import { spawnEnemy } from "./engine/combat.js";
@@ -8,6 +9,7 @@ import { createAudio } from "./audio.js";
 import { createInput } from "./input.js";
 import { createUi } from "./ui.js";
 import { createVitals } from "./render/vitals.js";
+import { createMinimap } from "./render/minimap.js";
 import { publishTextures } from "./render/materials.js";
 import { load, save, wipe, addBest, toCode, fromCode } from "./store.js";
 import * as text from "./text.js";
@@ -20,6 +22,7 @@ const view = createRenderer(canvas, sprites, store.settings);
 const audio = createAudio(store.settings);
 const ui = createUi({ store, sprites, act });
 const vitals = createVitals(document.getElementById("vitals"), store.settings);
+const minimap = createMinimap(document.getElementById("map"), sprites, store.settings);
 
 let run = null, scene = attract();
 let mode = "menu";          // menu | play | paused | choosing | ending
@@ -59,7 +62,7 @@ function newOmens() {
 function begin(seed = (Math.random() * 2 ** 32) >>> 0) {
   store.runs++; store.keeper = setup.keeper; save(store);
   run = createRun({ seed, keeper: setup.keeper, night: setup.night, meta: store.meta, omen: setup.omen });
-  view.reset(); input.clear(); ui.hide(); ui.quiet(); ui.showHud(true); ui.hud(run); vitals(run, 0, 0);
+  view.reset(); input.clear(); ui.hide(); ui.quiet(); ui.showHud(true); ui.hud(run); vitals(run, 0, 0); minimap(run, 0, 1);
   mode = "play"; left = 0; botMove = null;
   text.openings.forEach((l, i) => setTimeout(() => { if (run?.t < 16 && mode === "play") ui.caption(l, 3600); }, 700 + i * 4300));
 }
@@ -82,7 +85,7 @@ function resume() { ui.hide(); mode = "play"; left = 0; input.clear(); }
 /** Everything a button can ask for. */
 function act(name, value, el) {
   audio.start();
-  if (name !== "set" && name !== "choose") audio.play({ t: "ui" });
+  if (name !== "set" && name !== "choose" && name !== "rarity" && name !== "reveal") audio.play({ t: "ui" });
   if (name === "accept") ui.screens.title();
   else if (name === "title") { scene = attract(); run = null; view.reset(); ui.screens.title(); }
   else if (name === "setup") { newOmens(); ui.screens.setup(setup); }
@@ -103,7 +106,10 @@ function act(name, value, el) {
   else if (name === "abandon") { run.status = "dead"; run.by = "fever"; finish(); }
   else if (name === "choose") { if (performance.now() - shownAt < 260) return; if (choose(run, Number(value))) { audio.play({ t: "ui" }); after(); } }
   else if (name === "reroll") { if (reroll(run)) ui.screens.levelup(run); }
-  else if (name === "close") { closeReliquary(run); after(); }
+  else if (name === "rarity") audio.play({ t: "rarity", n: value });
+  else if (name === "reveal") { if (run?.status !== "reliquary") return; shownAt = performance.now(); audio.play({ t: "reveal", n: RANKS.indexOf(relics[run.reward.at(-1).id].rarity) }); ui.screens.reliquary(run); }
+  // A second press meant for the lid must not throw away the look inside.
+  else if (name === "close") { if (performance.now() - shownAt < 260) return; closeReliquary(run); after(); }
 }
 /** Moving progress between devices, by code or by file. */
 let waiting = null;
@@ -136,7 +142,7 @@ function after() {
 }
 function open() {
   mode = "choosing"; shownAt = performance.now(); input.clear(); ui.quiet();
-  if (run.status === "levelup") ui.screens.levelup(run); else ui.screens.reliquary(run);
+  if (run.status === "levelup") ui.screens.levelup(run); else ui.screens.chest(run);
 }
 
 /* Turning what the engine reports into sight, sound and words -------------- */
@@ -154,6 +160,8 @@ function present(e) {
   else if (e.t === "procession") say(`Singing, ${text.side(e.a)}. Do not touch them`, 3800);
   else if (e.t === "snuff") say("It took some of the light");
   else if (e.t === "arrive") ui.card(text.arrivals[e.type]);
+  else if (e.t === "box") say(`Something rattles in a box, ${text.side(e.a)}`, 3400);
+  else if (e.t === "guards") ui.caption(text.guards[run.kills % text.guards.length], 3000);
   else if (e.t === "elite") ui.caption("One of them is wearing a crown of candles", 3400);
   else if (e.t === "boss") ui.card(text.bossCards[e.type], 4200);
   else if (e.t === "phase2") ui.caption("She has started to sing with you", 3400);
@@ -178,7 +186,7 @@ function frame(now) {
       }
     }
     if (left > STEP * 6) left = 0; // a stall is not paid back as a burst
-    ui.hud(run); vitals(run, now / 1000, dt);
+    ui.hud(run); vitals(run, now / 1000, dt); minimap(run, now / 1000, dt);
     view.pace(raw);
   } else if (mode === "ending" && (endT -= dt) <= 0) finish();
   const shown = run && mode !== "menu" ? run : run ?? scene;

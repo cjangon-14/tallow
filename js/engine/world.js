@@ -7,10 +7,10 @@
 import { createRng } from "./rng.js";
 import { createGrid } from "./grid.js";
 import { keepers, nights, omens, weapons } from "./data.js";
-import { recalc, drawOffers, applyUpgrade, openReliquary, xpNeed } from "./upgrades.js";
-import { stepWeapons, stepShots, stepZones, hurtEnemy } from "./combat.js";
+import { recalc, drawOffers, applyUpgrade, openReliquary, openPoorBox, xpNeed } from "./upgrades.js";
+import { stepWeapons, stepShots, stepZones, hurtEnemy, eachInCircle, enemyScale } from "./combat.js";
 import { stepEnemies, snuffed } from "./ai.js";
-import { planNight, createDirector, stepDirector } from "./director.js";
+import { planNight, createDirector, stepDirector, wakeGuards } from "./director.js";
 
 export const STEP = 1 / 60;
 
@@ -20,7 +20,7 @@ export function createRun({ seed = 1, keeper = "maud", night = 0, meta = {}, ome
     seed, rng, keeper, nightIndex: night, night: nights[night], meta, omen,
     status: "play", t: 0, clock: 0, kills: 0, level: 1, xp: 0, need: xpNeed(1), nextId: 0,
     player: { x: 0, y: 0, px: 0, py: 0, r: 11, fx: 1, fy: 0, mx: 0, my: 0, hurtT: 0, hp: undefined, maxHp: undefined, moving: false },
-    weapons: [], charms: [], enemies: [], bosses: [], shots: [], hostile: [], zones: [], strikes: [], drops: [],
+    weapons: [], charms: [], relics: [], chain: 0, opened: null, enemies: [], bosses: [], shots: [], hostile: [], zones: [], strikes: [], drops: [],
     bossKills: [], events: [], offers: [], reward: [], oil: 100, light: 205, gutter: 0, hush: 0, frenzy: 0,
     bonusStubs: 0, by: null, grid: createGrid(), plan: planNight(rng), director: createDirector(),
   };
@@ -99,6 +99,12 @@ function hurtPlayer(run, amount, by) {
   p.hurtT = 0.5;
   run.by = by;
   run.events.push({ t: "hurt", amount, by });
+  const { thorns, stopped } = run.stats;
+  if (thorns) {
+    run.events.push({ t: "thorns", x: p.x, y: p.y, r: 150 });
+    eachInCircle(run, p.x, p.y, 150, (e, dx, dy) => { const d = Math.hypot(dx, dy) || 1; hurtEnemy(run, e, 45 * thorns * enemyScale(run), (dx / d) * 160, (dy / d) * 160); });
+  }
+  if (stopped) eachInCircle(run, p.x, p.y, 170, (e) => { if (!e.boss) e.stun = Math.max(e.stun, stopped); });
 }
 
 function fall(run) {
@@ -178,9 +184,17 @@ function take(run, d) {
     }
     run.enemies = run.enemies.filter((e) => !e.dead);
   } else if (d.kind === "reliquary") {
-    run.reward = openReliquary(run);
+    run.reward = openReliquary(run, d.v ? "boss" : "crowned");
+    run.opened = "reliquary";
     run.status = "reliquary";
     run.events.push({ t: "reliquary" });
+  } else if (d.kind === "poorbox") {
+    run.reward = openPoorBox(run);
+    run.opened = "poorbox";
+    run.status = "reliquary";
+    run.events.push({ t: "reliquary" });
+    // Some of them were left there to be found.
+    if (d.v) wakeGuards(run, d.x, d.y);
   }
 }
 
@@ -220,5 +234,5 @@ export function closeReliquary(run) {
 /** Candle stubs: what a run is worth in the Chandlery. */
 export function stubsEarned(run) {
   const base = run.t / 9 + run.kills / 45 + run.bossKills.length * 20 + (run.status === "won" ? 40 : 0);
-  return Math.floor(base * run.night.stubs) + run.bonusStubs;
+  return Math.floor(base * run.night.stubs * (1 + run.stats.stubs)) + run.bonusStubs;
 }

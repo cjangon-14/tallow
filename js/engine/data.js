@@ -14,6 +14,8 @@ export const MAX_ENEMIES = 420;
 export const BASE = {
   hp: 100, regen: 0, speed: 132, damage: 1, crit: 0, slots: 0, haste: 1, area: 1,
   light: 205, pickup: 82, oilMax: 100, oilDrain: 2.1, armor: 0, xp: 1,
+  // Only relics touch these.
+  luck: 0, stubs: 0, cull: 0, thorns: 0, echo: 0, fed: 0, stopped: 0, drink: 0, choir: 0, thumb: 0, twofold: 0,
 };
 
 /* Weapons ---------------------------------------------------------------- */

@@ -94,6 +94,7 @@ export function createRenderer(canvas, sprites, settings) {
     else if (e.t === "breath") { fx.push({ k: "breath", x: e.x, y: e.y, a: e.a, len: e.len, t: 0, life: 0.34, seed: Math.random() * 9 }); }
     else if (e.t === "slam") { fx.push({ k: "slam", x: e.x, y: e.y, r: e.r, t: 0, life: 0.5 }); puff(e.x, e.y, 14, "#6b5a40", 190, 3.2, 0.55); shake = Math.max(shake, 8); }
     else if (e.t === "pop") { fx.push({ k: "slam", x: e.x, y: e.y, r: e.r, t: 0, life: 0.4 }); fx.push({ k: "burst", x: e.x, y: e.y - 14, r: e.r, t: 0, life: 0.3 }); puff(e.x, e.y, 9, "#8c2416", 170, 3.6, 0.6, 30); puff(e.x, e.y, 5, "#e8a04a", 150, 3, 0.5, 30); shake = Math.max(shake, 4); }
+    else if (e.t === "thorns") { fx.push({ k: "thorns", x: e.x, y: e.y, r: e.r, t: 0, life: 0.38, q: Math.random() * TAU }); puff(e.x, e.y, 10, "#96200f", 190, 3, 0.45, 30); }
     else if (e.t === "erupt") { puff(e.x, e.y, 16, "#4a3826", 150, 3.8, 0.7, 70); shake = Math.max(shake, 5); }
     else if (e.t === "raise") puff(e.x, e.y, 9, "#4a3826", 80, 3.2, 0.6, 40);
     else if (e.t === "jaws") { fx.push({ k: "jaws", x: e.x, y: e.y, r: e.r, t: 0, life: 0.45 }); puff(e.x, e.y, 6, "#6d1712", 110, 2.8, 0.5, 30); }
@@ -202,6 +203,7 @@ export function createRenderer(canvas, sprites, settings) {
     air(run, px, py, a, dt);
     darkness(run, px, py, a, dt);
     beyond(run, px, py, a, dt);
+    if (run.status !== "dead" && run.status !== "won" && !settings.map) pointers(run);
     overlays(run, dt);
   }
 
@@ -377,6 +379,11 @@ export function createRenderer(canvas, sprites, settings) {
         g.strokeStyle = "#e6d8b4"; g.lineWidth = 1.7 * zoom;
         for (const [x, y] of q.pts.slice(1, n)) { g.beginPath(); g.moveTo(toX(x - 5), toY(y - 5)); g.lineTo(toX(x + 5), toY(y + 5)); g.moveTo(toX(x + 5), toY(y - 5)); g.lineTo(toX(x - 5), toY(y + 5)); g.stroke(); }
         g.globalAlpha = 1;
+      } else if (q.k === "thorns") {
+        // Spines, straight out of you.
+        g.globalAlpha = 1 - k * k; g.fillStyle = "#d9c79c"; g.strokeStyle = "#1a0e08"; g.lineWidth = zoom;
+        for (let i = 0; i < 18; i++) { const o = q.q + (i / 18) * TAU, far = q.r * Math.min(1, 0.35 + k * 1.8) * (i % 2 ? 1 : 0.72), near = q.r * (0.12 + k * 0.5), c = Math.cos(o), n = Math.sin(o); g.beginPath(); g.moveTo(toX(q.x + c * near - n * 5), toY(q.y + n * near + c * 5)); g.lineTo(toX(q.x + c * far), toY(q.y + n * far)); g.lineTo(toX(q.x + c * near + n * 5), toY(q.y + n * near - c * 5)); g.closePath(); g.fill(); g.stroke(); }
+        g.globalAlpha = 1;
       } else if (q.k === "jaws") {
         const s = sprites.items.trapshut; g.globalAlpha = 1 - k; sprite(s.img, s, q.x, q.y + 4, 1, (q.r / 46) * (1.7 + k * 0.3)); g.globalAlpha = 1;
       } else if (q.k === "clamp") {
@@ -496,6 +503,24 @@ export function createRenderer(canvas, sprites, settings) {
         g.globalAlpha = 1;
       }
     }
+  }
+
+  /** With the map turned off, a poor box or reliquary that is off the screen: a small one at the edge, on the side it is on. */
+  function pointers(run) {
+    const pad = 30, top = Math.min(150, H * 0.24), low = Math.min(W < 680 ? 170 : 110, H * 0.24);
+    for (const it of run.drops) {
+      if (it.kind !== "poorbox" && it.kind !== "reliquary") continue;
+      const x = toX(it.x), y = toY(it.y - 14);
+      if (x > 8 && x < W - 8 && y > 8 && y < H - 8) continue;
+      // Slide it in along the line from the middle of the screen until it fits.
+      const cx = W / 2, cy = H / 2, dx = x - cx, dy = y - cy;
+      const k = Math.min((W / 2 - pad) / Math.max(1, Math.abs(dx)), (dy < 0 ? cy - top : cy - low) / Math.max(1, Math.abs(dy)));
+      const s = sprites.items[it.kind], ex = cx + dx * k, ey = cy + dy * k, a = Math.atan2(dy, dx), n = 0.62;
+      g.globalAlpha = 0.5 + Math.sin(time * 3.4) * 0.14; g.drawImage(sprites.warm, ex - 42, ey - 42, 84, 84);
+      g.globalAlpha = 0.85; g.drawImage(s.img, ex - (s.w / 2) * n, ey - (s.h * 0.5) * n - 4, s.w * n, s.h * n);
+      g.fillStyle = "#d9b469"; g.save(); g.translate(ex + Math.cos(a) * 23, ey + Math.sin(a) * 23); g.rotate(a); g.beginPath(); g.moveTo(6, 0); g.lineTo(-3, -5); g.lineTo(-3, 5); g.fill(); g.restore();
+    }
+    g.globalAlpha = 1;
   }
 
   function overlays(run, dt) {

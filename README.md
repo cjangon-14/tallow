@@ -17,6 +17,7 @@
 A night lasts eight minutes, with one boss in the middle and one at the end. You will probably not finish the first one.
 
 - **11 weapons**, each with five levels and an "anointed" form unlocked by carrying the right charm
+- **25 relics** in four rarities, from common to legendary, found in chests out in the dark, and a map to find them by
 - **11 kinds of enemy, crowned elites and 2 bosses**. Which ones come, and in what order, changes each night
 - **3 keepers**, 8 omens that bend the rules of a run, 3 nights of rising difficulty, and permanent upgrades bought between runs
 - Every enemy winds up before it attacks, and stopping it in time calls the blow off

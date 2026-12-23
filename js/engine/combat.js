@@ -8,7 +8,7 @@ const MAX_DROPS = 260;
 
 export function enemyScale(run) {
   const m = Math.min(run.t, 600) / 60;
-  return (1 + 0.26 * m + 0.05 * m * m + 0.009 * m * m * m) * run.night.hp;
+  return (1 + 0.28 * m + 0.068 * m * m + 0.0125 * m * m * m) * run.night.hp;
 }
 
 export function spawnEnemy(run, type, x, y, extra = {}) {
@@ -58,8 +58,10 @@ export function hurtEnemy(run, e, amount, kx = 0, ky = 0, weapon = null) {
   if (e.dead || e.hidden) return;
   const crit = weapon && run.stats.crit > 0 && run.rng.chance(run.stats.crit);
   if (crit) amount *= 2;
+  if (weapon && run.stats.drink) amount *= 1 + run.stats.drink * (1 - run.oil / run.stats.oilMax);
   const dealt = Math.min(e.hp, amount);
   e.hp -= amount;
+  if (weapon && !e.boss && e.hp < e.maxHp * run.stats.cull) e.hp = 0;
   e.flash = 0.12;
   e.proc = null;
   if (weapon) weapon.dealt += dealt;
@@ -75,7 +77,8 @@ function killEnemy(run, e) {
   const def = DEFS[e.type];
   run.events.push({ t: "die", type: e.type, x: e.x, y: e.y, r: e.r, face: e.face, elite: !!e.elite, boss: e.boss });
   if (def.xp) dropTallow(run, e.x, e.y, def.xp * (e.elite ? 6 : 1));
-  if (e.elite || e.type === "deacon") run.drops.push(drop("reliquary", e.x, e.y));
+  if (e.elite || e.type === "deacon") run.drops.push(drop("reliquary", e.x, e.y, e.boss ? 1 : 0));
+  relicDeaths(run, e);
   if (e.type === "tub") {
     for (let i = 0; i < 4; i++) {
       const a = (i / 4) * TAU + e.phase;
@@ -90,6 +93,25 @@ function killEnemy(run, e) {
     eachInCircle(run, e.x, e.y, 66, (o, dx, dy) => hurtEnemy(run, o, hurt, dx * 3, dy * 3));
   }
   if (e.boss) run.bossKills.push(e.type);
+}
+
+/** What relics do when something is put down. Deaths they cause can set off more, but only so deep. */
+function relicDeaths(run, e) {
+  const s = run.stats, p = run.player;
+  if (s.fed && run.kills % 25 === 0) p.hp = Math.min(p.maxHp, p.hp + s.fed);
+  if (run.chain >= 3) return;
+  run.chain++;
+  if (s.thumb && run.rng.chance(s.thumb)) {
+    run.events.push({ t: "burst", x: e.x, y: e.y, r: 58 });
+    const hurt = 14 * enemyScale(run);
+    eachInCircle(run, e.x, e.y, 58, (o, dx, dy) => hurtEnemy(run, o, hurt, dx * 2, dy * 2));
+  }
+  if (s.choir && run.kills % 40 === 0) {
+    run.events.push({ t: "toll", x: p.x, y: p.y, r: 240, big: true });
+    const hurt = 26 * enemyScale(run);
+    eachInCircle(run, p.x, p.y, 240, (o, dx, dy) => { const d = Math.hypot(dx, dy) || 1; hurtEnemy(run, o, hurt, (dx / d) * 150, (dy / d) * 150); });
+  }
+  run.chain--;
 }
 
 export const drop = (kind, x, y, v = 0) => ({ kind, x, y, px: x, py: y, v, age: 0, pull: 0 });
@@ -250,7 +272,12 @@ export function stepWeapons(run, dt) {
       }
     }
     w.t -= dt * run.stats.haste;
-    if (w.t <= 0) w.t = fire[w.id](run, w, s) === false ? 0.1 : s.cd;
+    if (w.t > 0) continue;
+    if (fire[w.id](run, w, s) === false) { w.t = 0.1; continue; }
+    // Second Tongue: the same blow again, a moment later.
+    const again = !w.echoed && run.stats.echo > 0 && run.rng.chance(run.stats.echo);
+    w.echoed = again;
+    w.t = again ? Math.min(0.12, s.cd) : s.cd;
   }
 }
 

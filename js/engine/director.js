@@ -21,7 +21,7 @@ export function planNight(rng) {
 
 export function createDirector() {
   return {
-    spawnT: 0, nextScare: 34, last: null, faces: 0, lastFace: -999, giftT: 14, calm: 0,
+    spawnT: 0, nextScare: 34, last: null, faces: 0, lastFace: -999, giftT: 14, boxT: 38, calm: 0,
     pending: [], tension: 0, deacon: false, render: false, seen: {},
   };
 }
@@ -135,6 +135,7 @@ export function stepDirector(run, dt) {
 
   spawn(run, dt);
   gifts(run, dt);
+  poorBoxes(run, dt);
 
   // Scares: never during a boss, never on top of each other, slower after a rough patch.
   if (run.bosses.length || run.hush > 0 || run.gutter > 0) return;
@@ -186,11 +187,35 @@ function spawn(run, dt) {
   while (n-- > 0) spawnEnemy(run, pickType(run), ...outside(run, a + run.rng.range(-0.9, 0.9)));
 }
 
+/** The parish poor boxes. Well outside the light, and about a third of them are watched. */
+function poorBoxes(run, dt) {
+  const d = run.director, p = run.player;
+  if ((d.boxT -= dt) > 0) return;
+  d.boxT = run.rng.range(50, 66);
+  // One left far behind is lost. One still in reach is enough to be going on with.
+  run.drops = run.drops.filter((x) => x.kind !== "poorbox" || Math.hypot(x.x - p.x, x.y - p.y) < 1100);
+  if (run.drops.some((x) => x.kind === "poorbox")) return;
+  const a = run.rng.next() * TAU, r = run.rng.range(470, 620);
+  run.drops.push(drop("poorbox", p.x + Math.cos(a) * r, p.y + Math.sin(a) * r, run.rng.chance(0.35) ? 1 : 0));
+  run.events.push({ t: "box", a });
+}
+
+/** They stand up all round the box, with one gap to run through. */
+export function wakeGuards(run, x, y) {
+  const n = Math.round(7 + run.t / 45), gap = run.rng.next() * TAU;
+  for (let i = 0; i < n; i++) {
+    const a = gap + 0.6 + (i / Math.max(1, n - 1)) * (TAU - 1.2);
+    const e = spawnEnemy(run, i % 3 ? "kneeler" : "chorister", x + Math.cos(a) * 135, y + Math.sin(a) * 125);
+    if (e) { e.stun = 0.8; run.events.push({ t: "raise", x: e.x, y: e.y }); }
+  }
+  run.events.push({ t: "guards" });
+}
+
 function gifts(run, dt) {
   const d = run.director, p = run.player;
   if ((d.giftT -= dt) > 0) return;
   d.giftT = run.rng.range(15, 22);
-  const loose = run.drops.filter((x) => x.kind !== "tallow" && x.kind !== "reliquary");
+  const loose = run.drops.filter((x) => x.kind !== "tallow" && x.kind !== "reliquary" && x.kind !== "poorbox");
   if (loose.length >= 4) {
     const far = loose.find((x) => Math.hypot(x.x - p.x, x.y - p.y) > 900);
     if (!far) return;

@@ -5,6 +5,9 @@ import { weapons, evolutions, charms, enemies, keepers, omens, nights, chandlery
 import { applyUpgrade, canEvolve, drawOffers, openReliquary, recalc, upgradePool, xpNeed } from "../js/engine/upgrades.js";
 import { spawnEnemy, hurtEnemy, dropTallow, enemyScale } from "../js/engine/combat.js";
 import { botInput, botChoice } from "../js/engine/bot.js";
+import { relics, rarities, RANKS, rollRelic } from "../js/engine/relics.js";
+import { iconIds } from "../js/icons.js";
+import { plot, MAP_RANGE } from "../js/render/minimap.js";
 import { createRng } from "../js/engine/rng.js";
 import { createGrid } from "../js/engine/grid.js";
 
@@ -201,4 +204,52 @@ test("random stays in range and the grid finds exactly what is near", () => {
   const found = new Set(); let calls = 0; g.near(30, -40, 200, (p) => { calls++; found.add(p); });
   assert.equal(calls, found.size);
   for (const p of pts) if (Math.hypot(p.x - 30, p.y + 40) < 200) assert.ok(found.has(p));
+});
+
+const give = (r, id, n = 1) => applyUpgrade(r, { kind: "relic", id, n });
+
+test("every relic has a known rarity, an icon and an effect on the keeper", () => {
+  for (const [id, x] of Object.entries(relics)) {
+    assert.ok(rarities[x.rarity] && iconIds.includes(id) && x.text, id);
+    const r = quietRun(), before = JSON.stringify([r.stats, r.revives]); give(r, id);
+    assert.notEqual(JSON.stringify([r.stats, r.revives]), before, id);
+    for (const v of Object.values(r.stats)) assert.ok(Number.isFinite(v), id);
+  }
+  for (const rank of RANKS) assert.ok(Object.values(relics).some((x) => x.rarity === rank));
+});
+
+test("chests: commons are common, bosses never give them, luck helps, and one-offs never repeat", () => {
+  const r = quietRun(), tally = (source) => { const c = {}; for (let i = 0; i < 6000; i++) { const k = relics[rollRelic(r, source).id].rarity; c[k] = (c[k] ?? 0) + 1; } return c; };
+  const box = tally("poorbox"), boss = tally("boss");
+  assert.ok(box.common > box.rare && box.rare > box.epic && box.epic > box.legendary && box.legendary > 0);
+  assert.ok(!boss.common && !boss.rare && boss.legendary > 0);
+  give(r, "toe", 4); assert.ok(tally("poorbox").legendary > box.legendary);
+  for (const id of Object.keys(relics)) if (relics[id].one) give(r, id);
+  for (let i = 0; i < 800; i++) { const f = rollRelic(r, "boss"); assert.ok(!relics[f.id].one); assert.equal(f.n, 2, "Grave Robber's Hands finds two"); }
+});
+
+test("a poor box opens when it is reached, and a watched one wakes its guards", () => {
+  for (const v of [0, 1]) {
+    const r = quietRun(); r.weapons = []; r.drops.push({ kind: "poorbox", x: 4, y: 0, px: 4, py: 0, v, age: 0, pull: 0 }); step(r, STEP);
+    assert.equal(r.status, "reliquary"); assert.equal(r.reward.length, 1); assert.equal(r.relics.length, 1);
+    assert.equal(r.enemies.length > 0, !!v); closeReliquary(r); assert.equal(r.status, "play");
+  }
+  const r = quietRun(); r.player.hp = r.player.maxHp = 1e6; let heard = 0;
+  for (let i = 0; i < 42 / STEP; i++) { step(r, STEP); heard += r.events.filter((e) => e.t === "box").length; r.events.length = 0; }
+  assert.equal(heard, 1); const b = r.drops.find((d) => d.kind === "poorbox"); assert.ok(Math.hypot(b.x, b.y) > r.light, "out in the dark");
+});
+
+test("the relics that change the rules do what they say", () => {
+  let r = quietRun(); const w = r.weapons[0]; give(r, "hook"); let e = spawnEnemy(r, "tub", 60, 0); e.hp = e.maxHp * 0.105; hurtEnemy(r, e, e.maxHp * 0.01, 0, 0, w); assert.ok(e.dead);
+  const b = spawnEnemy(r, "deacon", 60, 0); b.hp = b.maxHp * 0.05; hurtEnemy(r, b, 1, 0, 0, w); assert.ok(!b.dead);
+  r = quietRun(); r.weapons = []; give(r, "thorns"); give(r, "watch"); e = spawnEnemy(r, "tub", 70, 0); step(r, STEP); r.hurtPlayer(5, "kneeler"); assert.ok(e.hp < e.maxHp && e.stun > 0.5);
+  r = quietRun(); give(r, "heart"); r.player.hp = -1; step(r, STEP); assert.ok(r.status === "play" && r.player.hp > 0);
+  r = quietRun(); give(r, "drinker"); const hit = (oil) => { r.oil = oil; const x = spawnEnemy(r, "tub", 90, 0); hurtEnemy(r, x, 10, 0, 0, r.weapons[0]); return x.maxHp - x.hp; }; assert.ok(hit(0) > hit(r.stats.oilMax) * 1.7);
+  r = quietRun(); give(r, "thumb"); give(r, "choir"); r.stats.thumb = 1; for (let i = 0; i < 300; i++) spawnEnemy(r, "chorister", 60 + (i % 20), i / 10); r.grid.rebuild(r.enemies); hurtEnemy(r, r.enemies[0], 1e6); assert.ok(r.kills > 0 && r.chain === 0);
+  const poor = quietRun(), rich = quietRun(); poor.t = rich.t = 400; give(rich, "purse", 3); assert.ok(stubsEarned(rich) > stubsEarned(poor));
+});
+
+test("the map keeps what is near in place and holds what is far at the edge", () => {
+  const near = plot(100, -50), far = plot(5000, 0), rim = plot(MAP_RANGE, 0);
+  assert.ok(!near.out && near.x > 0 && near.y < 0); assert.ok(far.out && Math.abs(far.x - rim.x) < 1e-9);
 });

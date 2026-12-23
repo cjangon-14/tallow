@@ -1,5 +1,6 @@
 /** Menus and heads-up display. Plain DOM; the game itself never waits on it. */
 import { weapons, evolutions, charms, keepers, omens, nights, chandlery, upgradeCost, NIGHT_LENGTH, MAX_LEVEL } from "./engine/data.js";
+import { relics, rarities, RANKS } from "./engine/relics.js";
 import { stubsEarned } from "./engine/world.js";
 import { icon } from "./icons.js";
 import { dress, drawWordmark } from "./render/materials.js";
@@ -20,6 +21,7 @@ export function describe(offer, run) {
     const has = run?.charms.some((c) => c.id === w.charm);
     return { icon: offer.id, name: w.name, step: owned ? `Level ${offer.level}` : "New weapon", body: owned ? w.up[offer.level - 1] : w.blurb, pair: `Anointed at level ${MAX_LEVEL} with ${charms[w.charm].name}${has ? " (carried)" : ""}` };
   }
+  if (offer.kind === "relic") { const r = relics[offer.id], have = run?.relics.find((x) => x.id === offer.id)?.n ?? 0; return { icon: offer.id, name: r.name + (offer.n > 1 ? `, two of them` : ""), step: `${rarities[r.rarity].name} relic${have > offer.n ? `. You now have ${have}` : ""}`, body: r.text, rarity: r.rarity }; }
   if (offer.kind === "charm") {
     const c = charms[offer.id], w = Object.values(weapons).find((x) => x.charm === offer.id);
     return { icon: offer.id, name: c.name, step: offer.level > 1 ? `Level ${offer.level}` : "New charm", body: c.text, pair: `Anoints ${w.name}` };
@@ -29,7 +31,7 @@ export function describe(offer, run) {
 
 export function createUi({ store, sprites, act }) {
   const screen = $("screen");
-  let capTimer = 0, cardTimer = 0, kitKey = "";
+  let capTimer = 0, cardTimer = 0, kitKey = "", lidTimer = 0;
 
   /** Buttons carry data-do="action:value"; one listener handles all of them. */
   screen.addEventListener("click", (e) => {
@@ -41,6 +43,7 @@ export function createUi({ store, sprites, act }) {
   screen.addEventListener("input", (e) => { if (e.target.dataset.set) act("set", e.target.dataset.set, e.target); });
 
   function show(html, { mode = "veil", focus = "[data-first]" } = {}) {
+    clearTimeout(lidTimer);
     screen.className = `on ${mode}`;
     screen.innerHTML = html;
     screen.scrollTop = 0;
@@ -48,17 +51,18 @@ export function createUi({ store, sprites, act }) {
     dress(screen);
     screen.querySelector(focus)?.focus({ preventScroll: true });
   }
-  const hide = () => { screen.className = ""; screen.innerHTML = ""; };
+  const hide = () => { clearTimeout(lidTimer); screen.className = ""; screen.innerHTML = ""; };
   function paint(c) {
     const [set, id] = c.dataset.fig.split(":"), s = sprites[set][id];
-    c.width = s.frames[0].width; c.height = s.frames[0].height;
-    c.getContext("2d").drawImage(s.frames[0], 0, 0);
+    const img = s.frames?.[0] ?? s.img;
+    c.width = img.width; c.height = img.height;
+    c.getContext("2d").drawImage(img, 0, 0);
   }
   const stubs = (n) => `<span class="stubs">${icon("stubs")} ${n}</span>`;
   const toggle = (key, label, note) => `<div class="set"><span>${label}${note ? `<small>${note}</small>` : ""}</span><button class="toggle" type="button" aria-pressed="${store.settings[key]}" aria-label="${label}" data-do="toggle:${key}">${store.settings[key] ? "On" : "Off"}</button></div>`;
   const slider = (key, label, note) => `<label class="set"><span>${label}${note ? `<small>${note}</small>` : ""}</span><input type="range" min="0" max="1" step="0.05" value="${store.settings[key]}" data-set="${key}"></label>`;
   const settingRows = () => slider("volume", "Volume") + slider("ambience", "Ambience", "Drones, wind, voices") + slider("effects", "Effects", "Weapons, knocks, footfalls") + slider("shake", "Screen shake")
-    + toggle("flashes", "Flashes and flicker", "Off keeps the lamp steady and softens hits") + toggle("scares", "Jump scares", "Off replaces them with a distant sound") + toggle("captions", "Captions", "Describes sounds and where they come from");
+    + toggle("flashes", "Flashes and flicker", "Off keeps the lamp steady and softens hits") + toggle("scares", "Jump scares", "Off replaces them with a distant sound") + toggle("captions", "Captions", "Describes sounds and where they come from") + toggle("map", "Map", "Shows the dead, chests and supplies around you");
 
   const screens = {
     warning() {
@@ -92,8 +96,9 @@ export function createUi({ store, sprites, act }) {
         return `<button data-mat="skin" data-nails="2" class="pick ${d.gold ? "gold" : ""}" type="button" ${i ? "" : "data-first"} data-do="choose:${i}">${icon(d.icon)}<b>${d.name}</b><small>${d.step}</small><span>${d.body}</span>${d.pair ? `<span class="pair">${d.pair}</span>` : ""}</button>`;
       }).join("")}</div><div class="row"><button data-mat="leather" class="btn" type="button" data-do="reroll" ${run.rerolls ? "" : "disabled"}>Redraw (${num(run.rerolls)} left)</button><span class="soft">Level ${run.level}. <span class="keys">Press 1, 2 or 3 to take one.</span></span></div></div>`);
     },
+    chest: (run) => shut(run),
     reliquary(run) {
-      show(`<div data-mat="leather" class="sheet level"><h1>The reliquary opens</h1><div class="picks" style="grid-template-columns:1fr">${run.reward.map((o) => { const d = describe(o, run); return `<div data-mat="skin" data-nails="4" class="pick find ${d.gold ? "gold" : ""}">${icon(d.icon)}<b>${d.name}</b><small>${d.step}</small><span>${d.body}</span></div>`; }).join("")}</div><div class="row"><button data-mat="skin" class="btn main" type="button" data-first data-do="close">Take it</button></div></div>`);
+      show(`<div data-mat="leather" class="sheet level"><h1>${run.opened === "poorbox" ? "The poor box opens" : "The reliquary opens"}</h1><div class="picks" style="grid-template-columns:1fr">${run.reward.map((o) => { const d = describe(o, run); return `<div data-mat="skin" data-nails="4" class="pick find ${d.gold ? "gold" : ""}" ${d.rarity ? `data-rarity="${d.rarity}"` : ""}>${icon(d.icon)}<b>${d.name}</b><small>${d.step}</small><span>${d.body}</span></div>`; }).join("")}</div><div class="row"><button data-mat="skin" class="btn main" type="button" data-first data-do="close">Take it</button></div></div>`);
     },
     pause(run) {
       show(`<div data-mat="leather" class="sheet"><h1>Paused</h1><p class="soft">${nights[run.nightIndex].name}. Level ${run.level}, ${run.kills} put down.${run.omen ? ` Omen: ${omens[run.omen].name}.` : ""}</p>${build(run)}
@@ -134,15 +139,32 @@ export function createUi({ store, sprites, act }) {
         <p>Move with <strong>WASD or the arrow keys</strong>, or press anywhere and drag. Your weapons work by themselves.</p>
         <p>The dead leave <strong>tallow</strong>. It is your experience and your lamp oil. When the lamp runs low your circle of light shrinks, and everything outside the light moves faster.</p>
         <p>Take a weapon to level 5 while carrying the charm it names, and it can be <strong>anointed</strong> into something much worse. Anything crowned with candles carries a reliquary.</p>
+        <p>Rattling means a <strong>poor box</strong> is out there in the dark, and the map shows which way. Each one holds a <strong>relic</strong>: common, rare, epic or legendary. Relics stack and last until the night ends. Some boxes are watched.</p>
         <p>Listen. Three knocks mean something is coming from that side. Whispers mean the lamp is about to gutter. If everything goes quiet, move.</p>
         <h2>The congregation</h2><div class="cast">${text.bestiary.map(([id, name, line]) => `<div><canvas data-fig="enemies:${id}"></canvas><p><b>${name}</b>${line}</p></div>`).join("")}</div>
         <div class="row"><button data-mat="skin" class="btn main" type="button" data-first data-do="title">Back</button></div></div>`, { mode: "solid" });
     },
   };
 
+  /** The lid shakes and the light behind it climbs through the rarities, stopping at what is inside. */
+  function shut(run) {
+    const top = RANKS.indexOf(relics[run.reward.at(-1).id].rarity), calm = !store.settings.flashes || matchMedia("(prefers-reduced-motion: reduce)").matches;
+    show(`<div class="chest ${calm ? "calm" : ""}"><button type="button" class="lid" data-first data-do="reveal" aria-label="Open the ${run.opened === "poorbox" ? "poor box" : "reliquary"}"><i></i><canvas data-fig="items:${run.opened}"></canvas></button><p class="soft" aria-hidden="true">${run.opened === "poorbox" ? "The poor box" : "The reliquary"}</p></div>`);
+    const box = screen.querySelector(".chest");
+    let n = -1;
+    const tick = () => {
+      if (++n > top) return act("reveal");
+      box.dataset.rarity = RANKS[n];
+      act("rarity", n);
+      const lid = box.firstChild; lid.classList.remove("jolt"); void lid.offsetWidth; lid.classList.add("jolt");
+      lidTimer = setTimeout(tick, n === top ? 520 : 300);
+    };
+    lidTimer = setTimeout(tick, 120);
+  }
+
   function build(run) {
     const rows = [...run.weapons].sort((a, b) => b.dealt - a.dealt).map((w) => `<li>${icon(w.id)}<div>${w.evolved ? evolutions[w.evolved].name : `${weapons[w.id].name}, level ${w.level}`}</div><span>${Math.round(w.dealt).toLocaleString("en")} damage</span></li>`);
-    return `<ul class="build">${rows.join("")}${run.charms.map((c) => `<li class="charm">${icon(c.id)}<div>${charms[c.id].name}, level ${c.level}</div><span>${charms[c.id].text}${c.level > 1 ? ", each level" : ""}</span></li>`).join("")}</ul>`;
+    return `<ul class="build">${rows.join("")}${run.charms.map((c) => `<li class="charm">${icon(c.id)}<div>${charms[c.id].name}, level ${c.level}</div><span>${charms[c.id].text}${c.level > 1 ? ", each level" : ""}</span></li>`).join("")}</ul>${run.relics.length ? `<h2>Relics</h2><ul class="relics">${[...run.relics].sort((a, b) => RANKS.indexOf(relics[b.id].rarity) - RANKS.indexOf(relics[a.id].rarity)).map((r) => `<li data-rarity="${relics[r.id].rarity}">${icon(r.id)}<div><b>${relics[r.id].name}${r.n > 1 ? ` ×${r.n}` : ""}</b><span>${rarities[relics[r.id].rarity].name}. ${relics[r.id].text}${r.n > 1 ? ". Each one adds to it" : ""}</span></div></li>`).join("")}</ul>` : ""}`;
   }
 
   /* In play ---------------------------------------------------------------- */

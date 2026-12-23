@@ -24,6 +24,8 @@ export const bossCards = {
   render: ["Mother Render", "Every candle in this parish was somebody."],
 };
 
+export const guards = ["Somebody was waiting by it.", "It was left there for you to find.", "They let you open it first."];
+
 export const openings = [
   "The sun went down on the ninth of November. It has not come back up.",
   "Eight hours until dawn. There is one lamp left, and you are holding it.",

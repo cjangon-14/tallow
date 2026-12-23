@@ -153,6 +153,13 @@ export function createAudio(settings) {
     level: () => { bell(196, 0.1, 2.4); bell(233, 0.07, 2.4); },
     evolve: () => { bell(98, 0.2, 4); sing([233, 277, 349], 0.7, 0.07); },
     reliquary: () => { hiss({ f: 500, to: 180, q: 7, dur: 0.8, gain: 0.32, a: 0.2, send: 0.5 }); bell(147, 0.11, 3); },
+    // A box in the dark, with something loose in it.
+    box: (e) => [0, 0.09, 0.2, 0.62, 0.7, 0.83].forEach((at) => { const pan = Math.cos(e.a) * 0.95; hiss({ f: rnd(700, 1500), q: 7, dur: 0.05, gain: 0.5, at, pan, send: 0.5 }); tone({ type: "triangle", f: rnd(1500, 2200), to: 1100, dur: 0.05, gain: 0.035, at, pan, send: 0.5 }); }),
+    guards: () => { thud(0.5); sing([174.6, 164.8], 0.7, 0.06, 0.97); },
+    thorns: () => { hiss({ f: 1500, to: 3200, q: 2, dur: 0.16, gain: 0.22 }); thud(0.3); },
+    // Each rarity the lid climbs through sits a little higher and rings a little longer.
+    rarity: (e) => { hiss({ f: 420 + e.n * 160, to: 200, q: 6, dur: 0.18, gain: 0.26 }); bell([131, 165, 208, 262][e.n], 0.07 + e.n * 0.02, 1.2 + e.n * 0.5); },
+    reveal: (e) => { thud(0.45); [() => bell(196, 0.08, 1.8), () => { bell(196, 0.09, 2.4); bell(247, 0.07, 2.4, 0, 0.1); }, () => { bell(147, 0.14, 3.4); sing([233, 277], 0.6, 0.06); }, () => { bell(98, 0.24, 5); bell(294, 0.08, 4, 0, 0.15); sing([233, 277, 349, 466], 0.6, 0.08); hiss({ kind: "lowpass", f: 200, to: 2400, dur: 1.2, gain: 0.26, a: 0.5, send: 0.5 }); }][e.n](); },
     whisper: (e) => whisper(Math.cos(e.a)),
     voice: (e) => whisper(Math.cos(e.a), 1.8, 1.1),
     gutter: () => { hiss({ kind: "lowpass", f: 700, to: 110, dur: 0.8, gain: 0.32, send: 0.3 }); tone({ f: 58, to: 38, dur: 1.8, gain: 0.32, a: 0.08 }); },

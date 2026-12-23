@@ -30,8 +30,8 @@ export function botInput(run, skill = 1) {
     }
     for (const d of run.drops) {
       const dx = d.x - p.x, dy = d.y - p.y, l = Math.hypot(dx, dy) || 1;
-      if (l > 420) continue;
-      const worth = d.kind === "tallow" ? 1 + d.v * 0.3 : d.kind === "broth" ? (p.hp < p.maxHp * 0.75 ? 40 : 2) : 26;
+      if (l > (d.kind === "poorbox" ? 900 : 420)) continue;
+      const worth = d.kind === "poorbox" ? 60 : d.kind === "tallow" ? 1 + d.v * 0.3 : d.kind === "broth" ? (p.hp < p.maxHp * 0.75 ? 40 : 2) : 26;
       score += ((dx * ux + dy * uy) / l) * worth * (18 / (l + 40));
     }
     if (score > bs) { bs = score; best = { x: ux, y: uy }; }

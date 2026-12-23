@@ -38,6 +38,8 @@ body { user-select: none; -webkit-user-select: none; }
 #boss div { height: 24px; margin-top: 3px; padding: 7px 9px; background: var(--strip) center / 100% 100%; overflow: hidden; }
 #boss div::before { content: none; }
 #boss i { display: block; height: 100%; background: linear-gradient(#c23a22, #6d140b); }
+#map { position: absolute; right: 14px; top: calc(76px + var(--safe-t)); width: 160px; height: 160px; opacity: .92; filter: drop-shadow(0 3px 4px rgba(0, 0, 0, .8)); }
+#map[hidden] { display: none; }
 #kit { position: absolute; left: 12px; bottom: calc(12px + var(--safe-b)); display: flex; flex-wrap: wrap; align-items: end; gap: 3px; max-width: 262px; }
 .kit { position: relative; width: 50px; height: 50px; padding: 8px; background: var(--patch) center / 100% 100%; }
 .kit.done { filter: drop-shadow(0 0 5px #ec7d2c); }
@@ -121,6 +123,22 @@ button[data-mat]:focus-visible > .mat { filter: brightness(1.1) drop-shadow(0 0 
 /* The reliquary lays its finds out flat. */
 .level .find { min-height: 0; display: grid; grid-template-columns: 92px 1fr; column-gap: 20px; align-content: center; cursor: default; }
 .level .find > * { grid-column: 2; } .level .find .icon { grid-column: 1; grid-row: 1 / span 3; margin: 0; }
+/* Rarity is always written out as well, so the colour is only ever a second hint. */
+[data-rarity=common] { --rare: #cbbd96; --rare-ink: #4a3b22; } [data-rarity=rare] { --rare: #6fa9c4; --rare-ink: #163f55; } [data-rarity=epic] { --rare: #b07ad0; --rare-ink: #4b1d66; } [data-rarity=legendary] { --rare: #f5a52e; --rare-ink: #7a2c00; }
+.find[data-rarity] > .mat { filter: drop-shadow(0 0 2px var(--rare)) drop-shadow(0 0 9px var(--rare)); }
+.find[data-rarity] small { color: var(--rare-ink); font-size: 20px; }
+.chest { display: grid; justify-items: center; gap: 4px; text-align: center; }
+.chest p { font-size: 24px; margin: 0; text-shadow: 0 1px 4px #000, 0 0 10px #000; }
+.lid { position: relative; width: min(290px, 74vw); aspect-ratio: 1; display: grid; place-items: center; background: none; border: 0; cursor: pointer; }
+.lid i { position: absolute; inset: 0; border-radius: 50%; opacity: .75; background: radial-gradient(closest-side, var(--rare, #6b5a3a), transparent); transition: opacity .2s; }
+.lid canvas { position: relative; height: 230px; max-height: 60vh; filter: drop-shadow(0 6px 6px #000); }
+.lid.jolt canvas { animation: jolt .28s ease-out; }
+.calm .lid canvas { animation: none; } .calm .lid i { opacity: .5; }
+@keyframes jolt { 0% { transform: none; } 20% { transform: translate(-7px, -9px) rotate(-5deg) scale(1.05); } 50% { transform: translate(6px, -3px) rotate(4deg) scale(1.04); } 75% { transform: translate(-3px, 0) rotate(-2deg); } 100% { transform: none; } }
+.relics { display: grid; grid-template-columns: 1fr 1fr; gap: 12px 20px; margin: 0; padding: 0; list-style: none; }
+.relics li { display: grid; grid-template-columns: 46px 1fr; gap: 11px; align-items: center; line-height: 1.2; }
+.relics .icon { width: 46px; height: 46px; filter: drop-shadow(0 0 4px var(--rare)); }
+.relics b { display: block; font: 400 23px/1.1 var(--black); color: var(--rare); } .relics span { color: var(--dim); font-size: 17px; }
 @keyframes rise { from { transform: translateY(-16px) rotate(2deg); opacity: 0; } }
 
 .set { display: grid; grid-template-columns: 1fr minmax(120px, 230px); align-items: center; gap: 4px 18px; padding: 9px 0; border-bottom: 1px dashed #6b4c2b; }
@@ -163,6 +181,8 @@ th, td { padding: 8px 12px 8px 0; border-bottom: 1px dashed #6b4c2b; }
   .clock b { font-size: 36px; } .clock small { font-size: 15px; }
   .right { gap: 6px; padding-top: 2px; } .tally { font-size: 22px; gap: 3px; } .tally .icon { width: 22px; height: 22px; } #pause { width: 46px; height: 46px; }
   #caption { bottom: calc(176px + var(--safe-b)); }
+  #card { top: 34%; }
+  #map { right: 6px; top: calc(66px + var(--safe-t)); width: 104px; height: 104px; } #boss:not([hidden]) ~ #map { top: calc(160px + var(--safe-t)); }
   #kit { max-width: 190px; } .kit { width: 42px; height: 42px; padding: 7px; } .kit.charm { width: 35px; height: 35px; padding: 6px; } .kit b { font-size: 16px; }
   #screen.on { padding-inline: 11px; }
   .sheet { padding: 28px 22px; }
@@ -173,14 +193,16 @@ th, td { padding: 8px 12px 8px 0; border-bottom: 1px dashed #6b4c2b; }
   .level h1 { font-size: 40px; margin-bottom: 12px; }
   .title nav > div { display: grid; grid-template-columns: 1fr 1fr; } .level .pick .pair { padding-top: 2px; }
   .pick.keeper { display: grid; grid-template-columns: 74px 1fr; column-gap: 12px; } .pick.keeper > * { grid-column: 2; } .pick.keeper canvas:not(.mat) { grid-column: 1; grid-row: 1 / span 4; height: 92px; margin: 0; }
-  .shop, .cast { grid-template-columns: 1fr; }
+  .shop, .cast, .relics { grid-template-columns: 1fr; }
   .build .charm { grid-template-columns: 42px 1fr; } .build .charm span { grid-column: 2; margin-top: -10px; }
 }
 @media (pointer: coarse) { .keys { display: none; } }
 @media (max-height: 480px) {
+  #card { top: 52%; } #caption { bottom: calc(40px + var(--safe-b)); }
+  #map { right: 6px; top: calc(66px + var(--safe-t)); width: 100px; height: 100px; } #boss { width: min(540px, 62vw); }
   .title { flex-direction: row; gap: 24px; } .wordmark { width: 42vw; } #screen.on { padding-block: 8px; } .level.sheet { padding: 23px 30px; } .level .pick { min-height: 0; padding: 14px 16px 10px; } .level h1 { font-size: 32px; margin-bottom: 8px; } .level .pick .icon { width: 44px; height: 44px; } .level .row { margin-top: 8px; }
 }
-@media (prefers-reduced-motion: reduce) { .grain, .flame, .level .pick { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .grain, .flame, .level .pick, .lid.jolt canvas { animation: none; } }
 @media (forced-colors: active) { button[data-mat]:focus-visible { outline-color: Highlight; } }
 
 /* Moving progress between devices */
