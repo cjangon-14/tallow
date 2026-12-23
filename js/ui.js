@@ -14,6 +14,7 @@ import { stubsEarned } from "./engine/world.js";
 import { icon } from "./icons.js";
 import { dress, drawWordmark } from "./render/materials.js";
 import * as text from "./text.js";
+import { waiting } from "./left.js";
 import { VERSION } from "./version.js";
 
 const $ = (id) => document.getElementById(id);
@@ -38,6 +39,8 @@ export function describe(offer, run) {
   return { broth: { icon: "broth", name: "Bone Broth", step: "Gift", body: "Restores 40 health" }, oil: { icon: "oil", name: "Lamp Oil", step: "Gift", body: "Fills the lamp" }, stubs: { icon: "stubs", name: "Candle Stubs", step: "Gift", body: "5 stubs for the Chandlery" } }[offer.id];
 }
 
+/** The night that is waiting, in a line. */
+const about = (n) => `${n.day ? `Daily night ${n.day}, ` : ""}${places[n.place].name}, ${n.status === "won" ? "at dawn" : n.endless ? `${clock(n.t - n.dawnAt)} after dawn` : `${clock(Math.max(0, NIGHT_LENGTH - n.t))} until dawn`}, level ${n.level}`;
 export function createUi({ store, sprites, act }) {
   const screen = $("screen");
   let capTimer = 0, cardTimer = 0, kitKey = "", lidTimer = 0;
@@ -51,6 +54,8 @@ export function createUi({ store, sprites, act }) {
   });
   screen.addEventListener("input", (e) => { if (e.target.dataset.set) act("set", e.target.dataset.set, e.target); });
 
+  /** Said before a new night is started over one that was left. */
+  const ends = () => { const n = waiting(); return n ? `<p class="soft">You left a night unfinished (${about(n)}). Lighting the lamp ends it${n.counts ? ", and its score stands" : ""}. You keep what it earned.</p>` : ""; };
   function show(html, { mode = "veil", focus = "[data-first]" } = {}) {
     clearTimeout(lidTimer);
     screen.className = `on ${mode}`;
@@ -82,18 +87,18 @@ export function createUi({ store, sprites, act }) {
         ${toggle("flashes", "Flashes and flicker")}${toggle("scares", "Jump scares")}${slider("volume", "Volume")}
         <div class="row"><button data-mat="skin" class="btn main" type="button" data-first data-do="accept">I understand</button><span class="soft">Best with headphones, in the dark.</span></div></div>`, { mode: "solid" });
     },
-    title() {
-      const b = store.best[0];
+    title(note = "") {
+      const b = store.best[0], n = waiting();
       show(`<div class="title"><header><h1 class="wordmark" aria-label="Tallow"><canvas></canvas><i class="flame"></i><i class="flame"></i></h1><p>Keep the lamp lit until dawn.</p></header>
-        <nav><button data-mat="skin" class="btn main" type="button" data-first data-do="setup">Go outside</button>
-        <button data-mat="leather" class="btn" type="button" data-do="daily">Daily night ${zero(dayNumber())}${playedDaily(store, dayNumber()) ? ", played" : ""}</button>${BOARD ? `<small class="soft why">Same for everyone. Scores go on the leaderboard.</small>` : ""}
+        <nav>${note ? `<span class="soft" role="status">${note}</span>` : ""}${n ? `<button data-mat="skin" class="btn main" type="button" data-first data-do="carryon">Carry on</button><small class="soft why">${about(n)}.</small><button data-mat="leather" class="btn" type="button" data-do="setup">Go outside</button>` : `<button data-mat="skin" class="btn main" type="button" data-first data-do="setup">Go outside</button>`}
+        <button data-mat="leather" class="btn" type="button" data-do="daily">Daily night ${zero(dayNumber())}${n?.counts && n.day === dayNumber() ? ", not finished" : playedDaily(store, dayNumber()) ? ", played" : ""}</button>${BOARD && !n ? `<small class="soft why">Same for everyone. Scores go on the leaderboard.</small>` : ""}
         <div>${BOARD ? `<button class="btn bare" type="button" data-do="board:${dayNumber()}">Leaderboard</button>` : ""}<button class="btn bare" type="button" data-do="shop">Chandlery</button><button class="btn bare" type="button" data-do="register">Collection</button><button class="btn bare" type="button" data-do="goals">Goals</button><button class="btn bare" type="button" data-do="help">How to survive</button><button class="btn bare" type="button" data-do="best">Best nights</button><button class="btn bare" type="button" data-do="settings">Settings</button>${app.install ? `<button class="btn bare" type="button" data-do="install">Install</button>` : ""}</div>
         ${app.update ? `<button class="btn bare new" type="button" data-do="renew">A new version is ready. Load it</button>` : ""}<span class="soft">${b ? `Best: ${b.won ? `reached dawn, ${nights[b.night]?.name ?? ""}` : `held for ${clock(b.t)}`}` : "Nobody has come back yet."}</span><small class="version">Version ${VERSION}</small></nav></div>`, { mode: "clear" });
       const at = drawWordmark(screen.querySelector(".wordmark canvas"));
       screen.querySelectorAll(".flame").forEach((f, i) => { f.style.left = `${at[i][0]}%`; f.style.top = `${at[i][1]}%`; });
     },
     setup(s) {
-      show(`<div data-mat="leather" class="sheet wide"><h1>Who carries the lamp?</h1><div class="picks">${Object.entries(keepers).map(([id, k]) => {
+      show(`<div data-mat="leather" class="sheet wide"><h1>Who carries the lamp?</h1>${ends()}<div class="picks">${Object.entries(keepers).map(([id, k]) => {
         const own = store.keepers.includes(id);
         return `<button data-mat="skin" data-nails="2" class="pick keeper" type="button" aria-pressed="${s.keeper === id}" ${own || store.stubs >= k.cost ? "" : "disabled"} data-do="keeper:${id}"><canvas data-fig="keepers:${id}"></canvas><b>${k.name}</b><small>${k.role}. Starts with ${weapons[k.weapon].name}.</small><span>${k.bio}</span><span class="does">${icon(k.skill.id)}<span><strong>${k.skill.name}.</strong> ${k.skill.text}.</span></span><span class="pair">${own ? k.perk : `${k.perk} Unlock for ${k.cost} stubs (you have ${store.stubs}).`}</span></button>`;
       }).join("")}</div>
@@ -132,7 +137,7 @@ export function createUi({ store, sprites, act }) {
     },
     pause(run) {
       show(`<div data-mat="leather" class="sheet"><h1>Paused</h1><p class="soft">${places[run.place].name}, ${nights[run.nightIndex].name.toLowerCase()}. Level ${run.level}, ${run.kills} put down.${run.omen ? ` Omen: ${omens[run.omen].name}.` : ""}</p>${build(run)}
-        <div class="row"><button data-mat="skin" class="btn main" type="button" data-first data-do="resume">Keep going</button><button data-mat="leather" class="btn" type="button" data-do="abandon">Give up the night</button></div>
+        <div class="row"><button data-mat="skin" class="btn main" type="button" data-first data-do="resume">Keep going</button><button data-mat="leather" class="btn" type="button" data-do="putdown">Leave it for later</button><button data-mat="leather" class="btn" type="button" data-do="abandon">Give up the night</button></div>
         <h2>Settings</h2>${settingRows()}</div>`);
     },
     end(run, extra) {
@@ -154,18 +159,18 @@ export function createUi({ store, sprites, act }) {
       }).join("")}</div><div class="row"><button data-mat="skin" class="btn main" type="button" data-first data-do="setup">Go outside</button><button class="btn bare" type="button" data-do="title">Back</button></div></div>`, { mode: "solid" });
     },
     daily() {
-      const day = dayNumber(), n = dailyNight(day), k = keepers[n.keeper], done = playedDaily(store, day), h = Math.max(1, Math.ceil(hoursLeft())), past = store.daily.nights.filter((x) => x.day !== day);
+      const day = dayNumber(), n = dailyNight(day), k = keepers[n.keeper], done = playedDaily(store, day), h = Math.max(1, Math.ceil(hoursLeft())), past = store.daily.nights.filter((x) => x.day !== day), n2 = waiting(), out = !!n2?.counts && n2.day === day;
       show(`<div data-mat="leather" class="sheet"><h1>Daily night ${zero(day)}</h1><p class="soft">${dateOf(day)}. The next one is in ${h} ${h === 1 ? "hour" : "hours"}.</p>
         <div class="tonight"><canvas data-fig="keepers:${n.keeper}"></canvas><div><b>${places[n.place].name}</b><p>${k.name}, with ${weapons[k.weapon].name}. ${k.skill.name}: ${k.skill.text.toLowerCase()}.</p><p>Omen: <strong>${omens[n.omen].name}</strong>. ${omens[n.omen].text}</p></div></div>
-        ${done ? score(done) : `<p>Everyone gets this same place, keeper and omen today, and the same boss and arrivals. Nothing you bought comes with you. <strong>Only your first try counts</strong>, and it starts when you light the lamp. Leave early and your score so far stands.</p>`}
-        <div class="row"><button data-mat="skin" class="btn main" type="button" data-first data-do="startdaily">${done ? "Practise it again" : "Light the lamp"}</button>${done ? shareButton(day) : ""}${boardButton(day)}<button class="btn bare" type="button" data-do="title">Back</button></div>${shareNote}
+        ${out ? `<p>You are still out there: ${about({ ...n2, day: 0 })}. This is your <strong>one scored try</strong>, and it is waiting where you left it. Your score goes up when it ends.</p>` : done ? score(done) : `<p>Everyone gets this same place, keeper and omen today, and the same boss and arrivals. Nothing you bought comes with you. <strong>Only your first try counts</strong>, and it starts when you light the lamp. Give up early and your score so far stands. If you have to go, you can carry on later the same day.</p>`}${out ? "" : ends()}
+        <div class="row">${out ? `<button data-mat="skin" class="btn main" type="button" data-first data-do="carryon">Carry on</button>` : `<button data-mat="skin" class="btn main" type="button" data-first data-do="startdaily">${done ? "Practise it again" : "Light the lamp"}</button>`}${done && !out ? shareButton(day) : ""}${boardButton(day)}<button class="btn bare" type="button" data-do="title">Back</button></div>${shareNote}
         ${past.length ? `<h2>Nights before this</h2><div class="scroll"><table><tr><th>Night</th><th>Outcome</th><th>Put down</th><th>Score</th></tr>${past.map((x) => `<tr><td>${x.day}</td><td>${x.won ? `Dawn, ${clock(x.t)}` : `Held ${clock(x.t)}`}</td><td>${x.kills.toLocaleString("en")}</td><td>${x.score.toLocaleString("en")}</td></tr>`).join("")}</table></div>` : ""}</div>`, { mode: "solid" });
     },
     /** `b` is what is known so far: { day, names, data, wait, error }. */
     board(b) {
       const mine = playedDaily(store, b.day), sent = store.board.sent === b.day, d = b.data, n = (x) => x.toLocaleString("en");
       const me = store.board, own = me.name && me.id;
-      const ask = mine && !sent && !b.wait ? own ? `<div class="row"><button data-mat="skin" class="btn main" type="button" data-do="sign:${me.name}">Add my score as ${withTag(me.name, me.tag)}</button></div><p class="soft">After this, your first try each night goes up by itself.</p>` : `<h2>Put your name on it</h2><p>Your score is <strong>${n(mine.score)}</strong>. Choose who you are. The name stays yours, with a number of its own.</p><div class="row names">${b.names.map((x) => `<button data-mat="leather" class="btn" type="button" data-do="sign:${x}">${x}</button>`).join("")}<button class="btn bare" type="button" data-do="names">Other names</button></div><p class="soft">This sends that name, your result, and a random number that stands for you. Nothing else. After this, your first try each night goes up by itself, until you say stop here.</p>` : "";
+      const ask = b.out ? `<p>You have not finished this night. Your score goes up when it ends.</p><div class="row"><button data-mat="skin" class="btn main" type="button" data-do="carryon">Carry on</button></div>` : mine && !sent && !b.wait ? own ? `<div class="row"><button data-mat="skin" class="btn main" type="button" data-do="sign:${me.name}">Add my score as ${withTag(me.name, me.tag)}</button></div><p class="soft">After this, your first try each night goes up by itself.</p>` : `<h2>Put your name on it</h2><p>Your score is <strong>${n(mine.score)}</strong>. Choose who you are. The name stays yours, with a number of its own.</p><div class="row names">${b.names.map((x) => `<button data-mat="leather" class="btn" type="button" data-do="sign:${x}">${x}</button>`).join("")}<button class="btn bare" type="button" data-do="names">Other names</button></div><p class="soft">This sends that name, your result, and a random number that stands for you. Nothing else. After this, your first try each night goes up by itself, until you say stop here.</p>` : "";
       const stop = own && !b.wait ? `<div class="row">${me.auto ? `<button class="btn bare" type="button" data-do="hush">Stop adding my scores</button>` : ""}<button class="btn bare" type="button" data-do="leave">Take my name off for good</button></div>` : "";
       const rows = d?.rows.map((r, i) => `<tr${r.me ? ` class="me" aria-current="true"` : ""}><td>${i + 1}</td><td>${who(r)}</td><td>${r.won ? `Dawn, ${clock(r.t)}` : `Held ${clock(r.t)}`}</td><td>${n(r.kills)}</td><td>${n(r.score)}</td></tr>`).join("");
       show(`<div data-mat="leather" class="sheet" id="board"><h1>Leaderboard</h1>${tabs(b.day, false)}<p class="soft">Daily night ${b.day}, ${dateOf(b.day)}.${d ? ` ${n(d.total)} ${d.total === 1 ? "name" : "names"} on it.` : ""}</p>

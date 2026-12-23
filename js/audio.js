@@ -5,7 +5,7 @@
 import { cookAll, climb, marks } from "./impacts.js";
 
 /** How loud the mood is next to the fighting. Set by measuring both, not by ear. */
-const MOOD = 0.46;
+const MOOD = 0.8;
 const rnd = (a, b) => a + Math.random() * (b - a);
 
 export function createAudio(settings) {
@@ -67,7 +67,7 @@ export function createAudio(settings) {
     master.gain.setTargetAtTime(settings.volume * 0.9, t, 0.05);
     amb.gain.setTargetAtTime(settings.ambience * MOOD, t, 0.05);
     mood.gain.setTargetAtTime(settings.ambience * 1.1, t, 0.05);
-    sfx.gain.setTargetAtTime(settings.effects * 2.3, t, 0.05);
+    sfx.gain.setTargetAtTime(settings.effects * 1.4, t, 0.05);
   }
 
   /* One-shots ------------------------------------------------------------- */
@@ -83,7 +83,7 @@ export function createAudio(settings) {
     s.connect(g); g.connect(out(pan, send)); s.start();
   }
   /** The mood steps back for a moment. */
-  function dip(to, back) { const t = ctx.currentTime; duck.gain.cancelScheduledValues(t); duck.gain.setTargetAtTime(to, t, 0.012); duck.gain.setTargetAtTime(1, t + 0.07, back); }
+  function dip(deep, back) { const t = ctx.currentTime, to = 1 - (1 - deep) * 0.4; duck.gain.cancelScheduledValues(t); duck.gain.setTargetAtTime(to, t, 0.012); duck.gain.setTargetAtTime(1, t + 0.07, back); }
   function env(g, t, peak, a, dur) { g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(peak, t + a); g.gain.exponentialRampToValueAtTime(0.0001, t + dur); }
   function tone({ type = "sine", f, to = f, dur = 0.3, gain = 0.2, a = 0.005, pan = 0, send = 0, at = 0, bus: b = sfx }) {
     const t = ctx.currentTime + at, o = ctx.createOscillator(), g = ctx.createGain();

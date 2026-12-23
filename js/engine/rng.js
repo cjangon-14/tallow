@@ -10,6 +10,8 @@ export function createRng(seed) {
   };
   return {
     next,
+    /** Give this to createRng and it carries on from here. */
+    get state() { return s; },
     range: (a, b) => a + (b - a) * next(),
     int: (n) => Math.floor(next() * n),
     chance: (p) => next() < p,

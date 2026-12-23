@@ -22,6 +22,7 @@ import { app, startApp } from "./app.js";
 import { BOARD, readBoard, readWeek, sendScore, leaveBoard, newId } from "./board.js";
 import { someNames } from "./names.js";
 import { createGuide } from "./guide.js";
+import { claim, onTaken, keepNight, dropNight, waiting as nightLeft, playable, fetchNight } from "./left.js";
 import * as text from "./text.js";
 
 const store = load();
@@ -35,7 +36,7 @@ const vitals = createVitals(document.getElementById("vitals"), store.settings);
 const minimap = createMinimap(document.getElementById("map"), sprites, store.settings);
 
 let run = null, scene = attract();
-let mode = "menu";          // menu | play | paused | choosing | ending
+let mode = "menu";          // menu | ready | play | paused | choosing | ending
 let left = 0, last = 0, endT = 0, shownAt = 0, speed = 1, bot = null, botMove = null, botN = 0;
 let guide = createGuide(store.taught);
 const touch = matchMedia("(pointer: coarse)").matches;
@@ -83,6 +84,7 @@ function newOmens() {
 }
 
 function begin(seed = (Math.random() * 2 ** 32) >>> 0, where = null, daily = null) {
+  endLeft(); claim();
   store.runs++; if (!daily) store.keeper = setup.keeper; save(store);
   // Never the same place twice running.
   const first = !daily && store.runs === 1 && store.settings.hints;
@@ -94,12 +96,50 @@ function begin(seed = (Math.random() * 2 ** 32) >>> 0, where = null, daily = nul
   // The try is spent at the door, or closing the page would be a way to have another.
   run.counts = !!daily && keepDaily(store, resultOf(run, run.daily));
   if (run.counts) save(store);
-  view.reset(); input.clear(); ui.hide(); ui.quiet(); ui.showHud(true); ui.hud(run); vitals(run, 0, 0); minimap(run, 0, 1);
-  fill(true); sides();
+  show(); keepNight(run);
   mode = "play"; left = 0; botMove = null; guide = createGuide(store.taught);
   ui.card([places[run.place].name, places[run.place].text], 4200);
   text.openings[run.place].forEach((l, i) => setTimeout(() => { if (run?.t < 16 && mode === "play") ui.caption(l, 3600); }, 700 + i * 4300));
 }
+
+function show() {
+  view.reset(); input.clear(); ui.hide(); ui.quiet(); ui.showHud(true); ui.hud(run); vitals(run, 0, 0); minimap(run, 0, 1);
+  fill(true); sides(); sinceKept = 0;
+}
+
+/** Takes up the night that was left, with a breath to find your thumbs before anything moves. */
+function carryOn() {
+  const kept = playable() && fetchNight();
+  if (!kept) return home();
+  claim(); run = kept; setup.place = run.place;
+  if (run.endless) for (const id of placeIds) sprites.land(id);
+  show(); guide = createGuide(store.taught); botMove = null;
+  if (run.status === "won") return atDawn();
+  mode = "ready"; endT = 1.8; left = 0;
+  ui.card([places[run.place].name, "Where you left it."], 1700);
+}
+/** Ends the night that was left, if there is one, and pays for it. Returns the stubs it was worth. */
+function endLeft() {
+  const kept = fetchNight(), had = store.stubs;
+  dropNight();
+  if (!kept) return 0;
+  run = kept;
+  try {
+    if (run.status !== "won") { run.status = "dead"; run.by = "fever"; }
+    settle();
+    if (run.counts) post(resultOf(run, run.daily));
+  } catch { /* from a version too different to read */ }
+  run = null;
+  return store.stubs - had;
+}
+/** The title screen, once any night that can no longer be played has been closed. */
+function home() {
+  const about = nightLeft(), over = about && !(playable() && fetchNight());
+  const stubs = over ? endLeft() : 0;
+  fill(false); scene = attract(); run = null; mode = "menu"; view.reset(); ui.showHud(false); ui.quiet();
+  ui.screens.title(over ? `${about.counts ? "The daily night you left is over, and your score stands." : "The night you left could not be kept after the update."}${stubs ? ` It paid ${stubs} stubs.` : ""}` : ""); sync();
+}
+const post = (result) => (BOARD && store.board.auto && store.board.id ? sendScore(store.board, result).then((d) => signed(result.day, d), () => { /* The board asks again when it is opened. */ }) : Promise.resolve());
 
 /**
  * Writes the night down: stubs, the register, goals and records. It can be called as often as anyone
@@ -124,20 +164,19 @@ function settle() {
 }
 
 function finish() {
-  const paid = settle();
+  const paid = settle(); dropNight(); run.over = true;
   const daily = run.daily ? { result: resultOf(run, run.daily), counted: run.counts } : null;
   run.counts = false;
   ui.showHud(false); ui.quiet(); input.clear();
   mode = "menu"; shownAt = performance.now();
   ui.screens.end(run, { ...paid, daily });
-  const day = daily?.counted ? daily.result.day : 0;
-  if (day && BOARD && store.board.auto && store.board.id) sendScore(store.board, daily.result).then((d) => signed(day, d), () => { /* The board asks again when it is opened. */ }).then(sync); else sync();
+  (daily?.counted ? post(daily.result) : Promise.resolve()).then(sync);
 }
 
 /** The sun is up. Go in, or do not. A daily night always ends here, so that every score means the same thing. */
 function atDawn() {
   if (run.daily) return finish();
-  settle();
+  settle(); keepNight(run);
   ui.showHud(false); ui.quiet(); input.clear();
   mode = "menu"; shownAt = performance.now();
   ui.screens.dawn(run);
@@ -150,8 +189,15 @@ function stay() {
   mode = "play"; left = 0; last = performance.now();
 }
 
-/** If the page goes away in the middle of a scored night, or after dawn, what is done so far stands. */
-const keep = () => { if (run?.counts || (run?.endless && run.status === "play")) settle(); };
+/** If the page goes away, a scored night or one after dawn is written down as it stands, and any night can be taken up again. */
+const keep = () => {
+  if (!run || run.over || run.status === "dead" || (mode === "menu" && run.status !== "won")) return;
+  if (run.counts || run.endless) settle();
+  sinceKept = 0; keepNight(run);
+};
+let sinceKept = 0;
+// Somebody opened the same night in another window. It is theirs now.
+onTaken(() => { if (run && !run.over && run.status !== "dead") { run = null; home(); ui.caption("This night is being played in another window", 5000); } });
 addEventListener("pagehide", keep);
 document.addEventListener("visibilitychange", () => { if (document.hidden) keep(); });
 
@@ -162,8 +208,9 @@ function resume() { fill(true); sides(); ui.hide(); mode = "play"; left = 0; inp
 function act(name, value, el) {
   audio.start();
   if (name !== "set" && name !== "choose" && name !== "rarity" && name !== "reveal") audio.play({ t: "ui" });
-  if (name === "accept") { ui.screens.title(); sync(); }
-  else if (name === "title") { fill(false); scene = attract(); run = null; view.reset(); ui.screens.title(); sync(); }
+  if (name === "accept" || name === "title") home();
+  else if (name === "carryon") carryOn();
+  else if (name === "putdown") { keep(); home(); }
   else if (name === "setup") { newOmens(); ui.screens.setup(setup); }
   else if (["shop", "best", "settings", "help", "register", "daily", "goals"].includes(name)) ui.screens[name]();
   else if (name === "keeper") {
@@ -192,7 +239,7 @@ function act(name, value, el) {
   else if (name === "toggle") { store.settings[value] = !store.settings[value]; el.setAttribute("aria-pressed", store.settings[value]); el.textContent = store.settings[value] ? "On" : "Off"; save(store); }
   else if (name === "stick") { store.settings.stick = store.settings.stick === "locked" ? "dynamic" : "locked"; el.textContent = store.settings.stick === "locked" ? "Locked" : "Dynamic"; save(store); }
   else if (name === "set") { store.settings[value] = Number(el.value); audio.mix(); if (value === "effects" || value === "volume") audio.play({ t: "hit" }); save(store); }
-  else if (name === "wipe") { if (el.dataset.sure) { wipe(store); setup.keeper = "maud"; setup.night = 0; ui.screens.settings(); } else { el.dataset.sure = "1"; el.textContent = "Press again to erase everything"; } }
+  else if (name === "wipe") { if (el.dataset.sure) { wipe(store); dropNight(); setup.keeper = "maud"; setup.night = 0; ui.screens.settings(); } else { el.dataset.sure = "1"; el.textContent = "Press again to erase everything"; } }
   else if (name === "reteach") { store.taught.length = 0; store.settings.hints = true; save(store); el.textContent = "They will be back tonight"; el.disabled = true; }
   else if (name === "carry") ui.screens.carry(toCode(store));
   else if (name.endsWith("code")) carry(name);
@@ -296,11 +343,13 @@ async function safe(name, value, el) {
 }
 /** The names on the board, and yours among them once you have signed it. */
 let board = null;
+/** A scored night still being played. The board keeps the first score it is given, so an unfinished one must never reach it. */
+const outOn = (day) => { const n = nightLeft(); return !!n?.counts && n.day === day && playable(); };
 async function openBoard(day, sign = false) {
-  const mine = playedDaily(store, day), b = board = { day, names: board?.day === day && board.names ? board.names : [...new Set([store.board.name, ...someNames()])].filter(Boolean).slice(0, 3), wait: true };
+  const mine = playedDaily(store, day), out = outOn(day), b = board = { day, out, names: board?.day === day && board.names ? board.names : [...new Set([store.board.name, ...someNames()])].filter(Boolean).slice(0, 3), wait: true };
   ui.screens.board(b);
   try {
-    const send = mine && (sign || store.board.auto || store.board.sent === day);
+    const send = mine && !out && (sign || store.board.auto || store.board.sent === day);
     b.data = await (send ? sendScore(store.board, mine) : readBoard(day));
     if (send) signed(day, b.data);
   } catch (e) {
@@ -359,7 +408,7 @@ function after() {
   open();
 }
 function open() {
-  mode = "choosing"; shownAt = performance.now(); input.clear(); ui.quiet();
+  mode = "choosing"; shownAt = performance.now(); input.clear(); ui.quiet(); keepNight(run);
   ui.screens[{ levelup: "levelup", bargain: "bargain", path: "path" }[run.status] ?? "chest"](run);
 }
 
@@ -392,7 +441,7 @@ function present(e) {
   else if (e.t === "rage") ui.caption(text.rages[e.type], 3400);
   else if (e.t === "phase2") ui.caption("She has started to sing with you", 3400);
   else if (e.t === "relight") ui.card(["Relight", "Not yet."]);
-  else if (e.t === "dead" || e.t === "won") { mode = "ending"; endT = e.t === "won" ? 5 : 2.6; ui.quiet(); }
+  else if (e.t === "dead" || e.t === "won") { settle(); if (e.t === "dead") dropNight(); else keepNight(run); mode = "ending"; endT = e.t === "won" ? 5 : 2.6; ui.quiet(); }
 }
 
 function frame(now) {
@@ -414,7 +463,10 @@ function frame(now) {
     if (mode === "play") input.rest();
     ui.hud(run); vitals(run, now / 1000, dt); minimap(run, now / 1000, dt);
     view.pace(raw);
-  } else if (mode === "ending" && (endT -= dt) <= 0) run.status === "won" ? atDawn() : finish();
+    // In case the page is closed without a word, as phones do.
+    if ((sinceKept += dt) > (run.counts ? 2 : 5) && mode === "play") { sinceKept = 0; keepNight(run); }
+  } else if (mode === "ready" && (endT -= dt) <= 0) { if (run.status === "play") mode = "play"; else open(); }
+  else if (mode === "ending" && (endT -= dt) <= 0) run.status === "won" ? atDawn() : finish();
   const shown = run && mode !== "menu" ? run : run ?? scene;
   view.draw(shown, left / STEP, dt);
   audio.update(run, dt, mode === "play" || mode === "choosing");

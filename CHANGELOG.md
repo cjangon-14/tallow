@@ -3,6 +3,16 @@
 To release a version: add a section here, then change the number in `js/version.js` and `package.json`.
 Fixes raise the last number (1.0.1), new content the middle one (1.1.0), and a big overhaul the first (2.0.0).
 
+## 2.14.0 (23 December 2026)
+
+A night can be put down and taken up again.
+
+- Close the page, or choose Leave it for later on the pause screen, and the title screen offers to carry on exactly where you were
+- Scored nights too, until their day is over. It is still one try, and the score goes up when the night ends
+- Starting a new night ends the one you left, and pays what it earned
+- The sound is balanced again: effects are softer, and the music can be heard under them
+- A night in progress stays on its own device. A larger update of the game closes it and pays for it
+
 ## 2.13.0 (23 December 2026)
 
 Better in the hand, and in the ear.

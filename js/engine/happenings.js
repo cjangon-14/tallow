@@ -1,4 +1,5 @@
 /** Things that happen to the whole night at once. Each is announced, lasts a while, and gives as well as takes. */
+import { soon, later } from "./later.js";
 import { NIGHT_LENGTH, BOSS_TIME } from "./data.js";
 import { spawnEnemy, eachInCircle, hurtEnemy, enemyScale, drop } from "./combat.js";
 
@@ -23,6 +24,7 @@ const starts = {
     spawnEnemy(run, "bearer", ...at(-440, 0), { proc: dir, elite: true, mourner: true });
   },
 };
+soon.rain = (run, { x, y, r }) => eachInCircle(run, x, y, r, (e, dx, dy) => hurtEnemy(run, e, 38 * enemyScale(run), dx * 2, dy * 2));
 const steps = {
   rain(run, h, dt) {
     if ((h.beat -= dt) > 0) return;
@@ -31,7 +33,7 @@ const steps = {
     const p = run.player, a = run.rng.next() * TAU, near = (h.n = (h.n ?? 0) + 1) % 4 === 0, d = Math.sqrt(run.rng.next()) * (near ? 25 : 330), x = p.x + p.mx * 90 + Math.cos(a) * d, y = p.y + p.my * 90 + Math.sin(a) * d, r = 46;
     run.strikes.push({ x, y, a: 0, r, t: 1.1, max: 1.1, dmg: 12 * run.night.dmg, by: "rain", ev: "splash" });
     // It does not care whose side anybody is on.
-    run.director.pending.push({ at: run.clock + 1.1, fn: () => eachInCircle(run, x, y, r, (e, dx, dy) => hurtEnemy(run, e, 38 * enemyScale(run), dx * 2, dy * 2)) });
+    later(run, 1.1, "rain", { x, y, r });
   },
 };
 

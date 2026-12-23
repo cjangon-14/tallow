@@ -2,6 +2,7 @@
  * The director paces the night. It decides who comes out of the dark and when,
  * and it spends fear carefully: quiet, a cue, the thing itself, then room to breathe.
  */
+import { soon, later, stepLater } from "./later.js";
 import { BOSS_TIME, NIGHT_LENGTH, enemies } from "./data.js";
 import { places } from "./places.js";
 import { spawnEnemy, drop, past } from "./combat.js";
@@ -54,14 +55,30 @@ function outside(run, a, extra = 0) {
   return [run.player.x + Math.cos(a) * r, run.player.y + Math.sin(a) * r];
 }
 
-function later(run, delay, fn) { run.director.pending.push({ at: run.clock + delay, fn }); }
 
 /* Scares ------------------------------------------------------------------ */
+soon.gutter = (run) => { run.gutter = 2.3; run.events.push({ t: "gutter", dur: 2.3 }); };
+soon.burst = (run, { face }) => {
+  const d = run.director;
+  run.frenzy = 2.6;
+  run.events.push({ t: "burst-out" });
+  if (face) { d.faces++; d.lastFace = run.t; run.events.push({ t: "face" }); }
+  else run.events.push({ t: "scream" });
+};
+soon.knock = (run, { a }) => {
+  const type = run.t > 150 && run.rng.chance(0.4) ? "kneeler" : "chorister";
+  const n = Math.round(9 + run.t / 26);
+  for (let i = 0; i < n; i++) {
+    const b = a + run.rng.range(-0.32, 0.32);
+    const r = run.light + run.rng.range(70, 190);
+    spawnEnemy(run, type, run.player.x + Math.cos(b) * r, run.player.y + Math.sin(b) * r, { rush: true });
+  }
+};
 const scares = {
   // The lamp gutters. Whispers first; anything that waits for darkness then moves.
   gutter(run) {
     run.events.push({ t: "whisper", a: run.rng.next() * TAU });
-    later(run, 2.2, () => { run.gutter = 2.3; run.events.push({ t: "gutter", dur: 2.3 }); });
+    later(run, 2.2, "gutter");
     return 2.2;
   },
   // Every sound stops, everything stops, everything looks. Then it does not.
@@ -70,27 +87,14 @@ const scares = {
     run.events.push({ t: "hush", dur: 4.4 });
     const d = run.director;
     const face = d.faces < 2 && run.t - d.lastFace > 110 && run.t > 95 && run.rng.chance(0.7);
-    later(run, 4.4, () => {
-      run.frenzy = 2.6;
-      run.events.push({ t: "burst-out" });
-      if (face) { d.faces++; d.lastFace = run.t; run.events.push({ t: "face" }); }
-      else run.events.push({ t: "scream" });
-    });
+    later(run, 4.4, "burst", { face });
     return 4;
   },
   // Three knocks from one side. Believe them.
   knock(run) {
     const a = run.rng.next() * TAU;
     run.events.push({ t: "knock", a });
-    later(run, 2.4, () => {
-      const type = run.t > 150 && run.rng.chance(0.4) ? "kneeler" : "chorister";
-      const n = Math.round(9 + run.t / 26);
-      for (let i = 0; i < n; i++) {
-        const b = a + run.rng.range(-0.32, 0.32);
-        const r = run.light + run.rng.range(70, 190);
-        spawnEnemy(run, type, run.player.x + Math.cos(b) * r, run.player.y + Math.sin(b) * r, { rush: true });
-      }
-    });
+    later(run, 2.4, "knock", { a });
     return 2.4;
   },
   // A line of them walks by at the edge of the light. Leave them be.
@@ -124,8 +128,7 @@ export function stepDirector(run, dt) {
   const want = Math.min(1, close / 34 + (1 - p.hp / p.maxHp) * 0.55 + (run.oil < 25 ? 0.25 : 0) + (run.bosses.length ? 0.35 : 0) + (run.gutter > 0 ? 0.3 : 0));
   d.tension += (want - d.tension) * Math.min(1, dt * (want > d.tension ? 1.2 : 0.3));
 
-  for (const x of d.pending) if (run.clock >= x.at) { x.done = true; x.fn(); }
-  if (d.pending.length) d.pending = d.pending.filter((x) => !x.done);
+  stepLater(run);
 
   // New arrivals get one line, the first time.
   for (const j of run.plan.joins) if (!d.seen[j.type] && run.t >= j.at) { d.seen[j.type] = true; run.events.push({ t: "arrive", type: j.type }); spawnFew(run, j.type, 3); }

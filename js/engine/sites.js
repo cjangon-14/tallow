@@ -2,6 +2,7 @@
  * Places worth walking to. Stand by one for a moment and it does something for you, at a price.
  * There is no button: staying put is the whole of it, and it is hard enough.
  */
+import { soon, later } from "./later.js";
 import { spawnEnemy, eachInCircle } from "./combat.js";
 import { openGrave } from "./upgrades.js";
 
@@ -40,10 +41,7 @@ const does = {
     eachInCircle(run, s.x, s.y, 460, (e) => { if (!e.boss) e.stun = Math.max(e.stun, 3); });
     for (const d of run.drops) if (d.kind === "tallow") d.pull = 260;
     run.oil = run.stats.oilMax;
-    run.director.pending.push({ at: run.clock + 4, fn: () => {
-      const n = Math.round(16 + run.t / 14), p = run.player;
-      for (let i = 0; i < n; i++) { const a = (i / n) * TAU, r = run.light + run.rng.range(90, 200); spawnEnemy(run, i % 3 ? "kneeler" : "chorister", p.x + Math.cos(a) * r, p.y + Math.sin(a) * r, { rush: true }); }
-    } });
+    later(run, 4, "bell");
   },
   shrine(run) {
     run.player.hp -= run.player.maxHp * OFFERING;
@@ -74,3 +72,9 @@ export function stepSites(run, dt) {
   const gone = run.sites.filter((s) => (s.used > 120 || !s.used) && Math.hypot(p.x - s.x, p.y - s.y) > (s.used ? 700 : 2000));
   for (const s of gone) { run.sites.splice(run.sites.indexOf(s), 1); place(run, s.kind); }
 }
+
+/** Whatever heard the bell. */
+soon.bell = (run) => {
+  const n = Math.round(16 + run.t / 14), p = run.player;
+  for (let i = 0; i < n; i++) { const a = (i / n) * TAU, r = run.light + run.rng.range(90, 200); spawnEnemy(run, i % 3 ? "kneeler" : "chorister", p.x + Math.cos(a) * r, p.y + Math.sin(a) * r, { rush: true }); }
+};

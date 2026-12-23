@@ -116,7 +116,7 @@ function stepLamp(run, dt) {
   run.light += (want - run.light) * Math.min(1, dt * (run.gutter > 0 ? 9 : 4));
 }
 
-function hurtPlayer(run, amount, by) {
+export function hurtPlayer(run, amount, by) {
   const p = run.player;
   if (p.hurtT > 0 || amount <= 0 || run.status !== "play" || sheltered(run, by)) return;
   p.hp -= amount * run.stats.taken * ease(run, 0.45);
