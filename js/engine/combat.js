@@ -174,6 +174,8 @@ export function dropTallow(run, x, y, v) {
 /* Weapons ---------------------------------------------------------------- */
 /** Whether two weapons that go together are both being carried. See pairs.js. */
 const paired = (run, id) => run.pairs.includes(id);
+/** Both halves evolved, so the pair does more. */
+const bound = (run, id) => run.bound.includes(id);
 const other = (run, id) => run.weapons.find((w) => w.id === id);
 function shoot(run, w, s, x, y, a, kind, extra) {
   run.shots.push({
@@ -206,7 +208,7 @@ const fire = {
     if (!target) return false;
     const a = Math.atan2(target.y - p.y, target.x - p.x);
     swing(run, w, s, a);
-    if (paired(run, "saltedearth")) { const o = other(run, "salt"), q = weaponStats(o); run.zones.push({ kind: "salt", x: p.x + Math.cos(a) * reach * 0.8, y: p.y + Math.sin(a) * reach * 0.8, r: q.radius * 0.7 * run.stats.area, life: 1.6, max: 1.6, dps: q.dps * run.stats.damage, tick: 0, w: o, sore: q.sore ?? 0, pop: 0 }); }
+    if (paired(run, "saltedearth")) { const o = other(run, "salt"), q = weaponStats(o), all = bound(run, "saltedearth"), life = all ? 2.6 : 1.6; for (const d of all ? [-0.9, 0, 0.9] : [0]) run.zones.push({ kind: "salt", x: p.x + Math.cos(a + d) * reach * 0.8, y: p.y + Math.sin(a + d) * reach * 0.8, r: q.radius * 0.7 * run.stats.area, life, max: life, dps: q.dps * run.stats.damage, tick: 0, w: o, sore: q.sore ?? 0, pop: 0 }); }
     if (s.both) later(run, 0.16, "swing", { w, a: a + Math.PI });
   },
   salt(run, w, s) {
@@ -280,8 +282,8 @@ const fire = {
     }
     // Along the thread, from one stitch to the next.
     if (paired(run, "livethread")) {
-      const sewn = run.enemies.filter((e) => !e.dead && !e.hidden && e.sewnT > run.t && !struck.has(e.id)).slice(0, 12), pts = [];
-      for (const e of sewn) { pts.push([e.x, e.y]); if (!e.boss) e.stun = Math.max(e.stun, 0.25); hurtEnemy(run, e, hit * 0.5, 0, 0, w); }
+      const sewn = run.enemies.filter((e) => !e.dead && !e.hidden && e.sewnT > run.t && !struck.has(e.id)).slice(0, bound(run, "livethread") ? 24 : 12), pts = [];
+      for (const e of sewn) { pts.push([e.x, e.y]); if (!e.boss) e.stun = Math.max(e.stun, 0.25); hurtEnemy(run, e, hit * (bound(run, "livethread") ? 1 : 0.5), 0, 0, w); }
       if (pts.length) run.events.push({ t: "bolt", x: near[0].x, y: near[0].y, pts: [[near[0].x, near[0].y], ...pts], r: 0, k: lookOf(w.level, w.evolved), along: true });
     }
   },
@@ -293,7 +295,7 @@ const fire = {
       const at = s.ring ? (i / s.count) * TAU : (i - (s.count - 1) / 2) * 0.32;
       // Thrown wide, they bend back in and cross on whoever they were meant for.
       const curl = s.ring || !at ? (i % 2 ? 1 : -1) * (s.ring ? 1.3 : 0.5) : -Math.sign(at) * Math.min(4, (2 * Math.abs(at) * s.speed) / far);
-      shoot(run, w, s, p.x, p.y, a + at, "bird", { r: 9 * run.stats.area, dmg: s.dmg * run.stats.damage * (hot ? 1.5 : 1), pierce: 1e9, life: 4, home: s.out, curl, speed: s.speed, hot, trailT: 0.1, again: s.again ?? 0, swell: s.swell ?? 0, out: s.out });
+      shoot(run, w, s, p.x, p.y, a + at, "bird", { r: 9 * run.stats.area, dmg: s.dmg * run.stats.damage * (hot ? (bound(run, "smokedpaper") ? 1.85 : 1.5) : 1), pierce: 1e9, life: 4, home: s.out, curl, speed: s.speed, hot, trailT: 0.1, again: s.again ?? 0, swell: s.swell ?? 0, out: s.out });
     }
     run.events.push({ t: "birds" });
   },
@@ -337,7 +339,7 @@ function ring(run, w, s, wide, hard) {
     hurtEnemy(run, e, s.dmg * run.stats.damage * hard, (dx / d) * s.knock, (dy / d) * s.knock, w);
   });
   run.events.push({ t: "toll", x: p.x, y: p.y, r, big: hard > 1 || !!w.evolved, bell: lookOf(w.level, w.evolved) });
-  if (paired(run, "underbell")) { const o = other(run, "hands"), q = weaponStats(o), up = heard.filter((e) => !e.dead); for (let i = 0; i < 3 && up.length; i++) { const e = up.splice(run.rng.int(up.length), 1)[0]; reachUp(run, o, q, e.x, e.y); } }
+  if (paired(run, "underbell")) { const o = other(run, "hands"), q = weaponStats(o), up = heard.filter((e) => !e.dead); for (let i = 0, most = bound(run, "underbell") ? 10 : 3; i < most && up.length; i++) { const e = up.splice(run.rng.int(up.length), 1)[0]; reachUp(run, o, q, e.x, e.y); } }
 }
 soon.ring = (run, { w, wide }) => { const s = weaponStats(w); ring(run, w, s, wide, s.echo); };
 
@@ -385,7 +387,7 @@ export function stepWeapons(run, dt) {
         eachInCircle(run, x, y, 13, (e, dx, dy) => {
           if (e.burnT > 0) return;
           e.burnT = 0.4;
-          if (paired(run, "undertheglass")) { e.sore = Math.max(e.soreT > 0 ? e.sore : 0, 0.33); e.soreT = 3; }
+          if (paired(run, "undertheglass")) { const all = bound(run, "undertheglass"); e.sore = Math.max(e.soreT > 0 ? e.sore : 0, all ? 0.5 : 0.33); e.soreT = all ? 5 : 3; }
           hurtEnemy(run, e, s.dmg * run.stats.damage, dx * 4, dy * 4, w); if (s.burn) wound(run, e, s, w);
         });
       }
@@ -427,6 +429,7 @@ export function stepWeapons(run, dt) {
 
 export function stepShots(run, dt) {
   const list = run.shots, more = [], studs = [], fires = paired(run, "burningmoths") ? weaponStats(other(run, "embers")) : null;
+  if (fires) { const m = other(run, "moths"); m.popT = Math.max(0, (m.popT ?? 0) - dt); }
   for (const b of list) {
     b.px = b.x; b.py = b.y;
     b.life -= dt;
@@ -475,7 +478,7 @@ export function stepShots(run, dt) {
         if (!b.mark && Math.hypot(dx, dy) < 20) { if (b.again-- > 0) { b.home = b.out; b.hit.clear(); b.a = run.rng.next() * TAU; const t = nearestEnemy(run, b.x, b.y, 240); if (t) b.a = Math.atan2(t.y - b.y, t.x - b.x); } else b.life = 0; }
       }
       b.vx = Math.cos(b.a) * b.speed; b.vy = Math.sin(b.a) * b.speed;
-      if (b.hot && (b.trailT -= dt) <= 0) { b.trailT = 0.22; run.zones.push({ kind: "ash", x: b.x, y: b.y, r: 20 * run.stats.area, life: 1.4, max: 1.4, dps: 16 * enemyScale(run) * run.stats.damage, tick: 0, w: b.w }); }
+      if (b.hot && (b.trailT -= dt) <= 0) { const wide = bound(run, "smokedpaper"); b.trailT = 0.22; run.zones.push({ kind: "ash", x: b.x, y: b.y, r: (wide ? 27 : 20) * run.stats.area, life: 1.4, max: 1.4, dps: (wide ? 32 : 16) * enemyScale(run) * run.stats.damage, tick: 0, w: b.w }); }
     }
     if (b.roll !== undefined) {
       const p = run.player, dx = b.x - p.x, dy = b.y - p.y, far = Math.hypot(dx, dy) || 1;
@@ -483,7 +486,7 @@ export function stepShots(run, dt) {
       // The dark sends it back, more or less through you.
       if (far > Math.min(270, Math.max(150, run.light * 0.95)) && b.vx * dx + b.vy * dy > 0) { b.a = Math.atan2(-dy, -dx) + run.rng.range(-0.7, 0.7); b.turned = true; }
       b.vx = Math.cos(b.a) * b.speed; b.vy = Math.sin(b.a) * b.speed;
-      if (paired(run, "studdedwheel") && (b.studT = (b.studT ?? 0.2) - dt) <= 0) { b.studT = 0.34; const o = other(run, "nails"), q = weaponStats(o); for (const d of [-1, 1]) if (list.length < 170) studs.push([o, { speed: q.speed ?? 420, dmg: q.dmg * 0.6, pierce: 1, life: 0.4 }, b.x, b.y, b.a + d * Math.PI / 2]); }
+      if (paired(run, "studdedwheel") && (b.studT = (b.studT ?? 0.2) - dt) <= 0) { b.studT = 0.34; const o = other(run, "nails"), q = weaponStats(o); const all = bound(run, "studdedwheel"); for (const d of all ? [-1.5, -0.5, 0.5, 1.5] : [-1, 1]) if (list.length + studs.length < 170) studs.push([o, { speed: q.speed ?? 420, dmg: q.dmg * (all ? 0.8 : 0.6), pierce: all ? 3 : 1, life: 0.4 }, b.x, b.y, b.a + d * Math.PI / 2]); }
       if (b.trail && (b.trailT -= dt) <= 0) { b.trailT = 0.2; run.zones.push({ kind: "ash", x: b.x, y: b.y, r: b.r * 0.8, life: 1.4, max: 1.4, dps: b.trail * run.stats.damage, tick: 0, w: b.w }); }
     }
     b.x += b.vx * dt; b.y += b.vy * dt;
@@ -504,6 +507,12 @@ export function stepShots(run, dt) {
       const s = b.w && b.kind !== "clod" && b.kind !== "shard" ? weaponStats(b.w) : null;
       if (s && (s.burn || s.bleed)) wound(run, e, s, b.w);
       if (fires && b.kind === "moth") wound(run, e, { burn: Math.max(fires.burn ?? 0, fires.dmg * 0.6) }, b.w);
+      // Only what a moth kills itself, and not too many at once. What dies in the fire does not burst in its turn.
+      if (fires && b.kind === "moth" && e.dead && !(b.w.popT > 0) && bound(run, "burningmoths")) {
+        b.w.popT = 0.4;
+        const r = 56 * run.stats.area; run.events.push({ t: "burst", x: e.x, y: e.y, r });
+        eachInCircle(run, e.x, e.y, r, (o, dx, dy) => { hurtEnemy(run, o, fires.dmg * 0.6 * run.stats.damage, dx * 2, dy * 2, b.w); wound(run, o, { burn: Math.max(fires.burn ?? 0, fires.dmg * 0.6) }, b.w); });
+      }
       if (b.pin && !e.boss) e.stun = Math.max(e.stun, b.pin);
       if (b.caught && !e.boss && !e.elite && !e.dead && b.caught.length < b.grab) b.caught.push(e);
       if (b.faster && b.speed < 420) { b.speed *= 1 + b.faster; b.dmg *= 1 + b.faster * 0.5; }
@@ -533,7 +542,7 @@ function drag(run, b) {
     eachInCircle(run, b.x, b.y, r, (e, dx, dy) => { if (!e.boss) e.stun = Math.max(e.stun, 0.6); hurtEnemy(run, e, b.dmg * 1.2, dx * 2, dy * 2, b.w); });
   }
   // Let go over a trap that was not there a moment ago.
-  if (b.caught.length && paired(run, "meatrow")) { const o = other(run, "traps"), q = weaponStats(o); run.zones.push({ kind: "trap", x: b.x, y: b.y, r: q.radius * run.stats.area, life: 1.5, max: 1.5, arm: 0.12, armMax: 0.12, bites: 1, dmg: q.dmg * run.stats.damage, hold: q.hold, w: o, bait: 0, shards: 0 }); }
+  if (b.caught.length && paired(run, "meatrow")) { const o = other(run, "traps"), q = weaponStats(o); const all = bound(run, "meatrow"); for (let i = 0; i < (all ? 3 : 1); i++) run.zones.push({ kind: "trap", x: b.x + (all ? Math.cos(i * 2.1) * 26 : 0), y: b.y + (all ? Math.sin(i * 2.1) * 26 : 0), r: q.radius * run.stats.area, life: 1.5, max: 1.5, arm: 0.12 + i * 0.15, armMax: 0.12 + i * 0.15, bites: 1, dmg: q.dmg * run.stats.damage, hold: q.hold, w: o, bait: 0, shards: 0 }); }
   b.caught = []; b.slam = 0; b.grab = 0;
 }
 

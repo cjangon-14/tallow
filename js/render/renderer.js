@@ -187,7 +187,7 @@ export function createRenderer(canvas, sprites, settings, look = {}) {
     else if (e.t === "sworn") { shake = Math.max(shake, 10); puff(p.x, p.y, 22, "#96200f", 180, 3, 0.7, 40); }
     else if (e.t === "relight") { corpseLights.push({ x: p.x, y: p.y, t: 1.8, r: 560 }); shake = 14; }
     else if (e.t === "boss" || e.t === "phase2") shake = Math.max(shake, 12);
-    else if (e.t === "evolve") corpseLights.push({ x: p.x, y: p.y, t: 1.2, r: 420 });
+    else if (e.t === "evolve" || e.t === "bound") corpseLights.push({ x: p.x, y: p.y, t: 1.2, r: 420 });
   }
 
   /** Dark again, on the far side of a dawn. */

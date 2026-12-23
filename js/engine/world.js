@@ -35,7 +35,7 @@ export function createRun({ seed = 1, keeper = "maud", night = 0, meta = {}, ome
     deeds: { boxes: 0, curses: 0, grave: 0, bell: 0, shrine: 0, unhurt: 0 }, dash: null, ward: null, tally: {}, floods: [], stoke: -99, nightIndex: night, night: nights[night], meta, omen,
     status: "play", t: 0, clock: 0, kills: 0, level: 1, xp: 0, need: xpNeed(1), nextId: 0,
     player: { x: 0, y: 0, px: 0, py: 0, r: 11, fx: 1, fy: 0, mx: 0, my: 0, hurtT: 0, hp: undefined, maxHp: undefined, moving: false },
-    weapons: [], pairs: [], mastery, charms: [], relics: [], chain: 0, opened: null, enemies: [], bosses: [], shots: [], hostile: [], zones: [], strikes: [], drops: [],
+    weapons: [], pairs: [], bound: [], mastery, charms: [], relics: [], chain: 0, opened: null, enemies: [], bosses: [], shots: [], hostile: [], zones: [], strikes: [], drops: [],
     bossKills: [], events: [], offers: [], reward: [], keep: 0, oil: 100, light: 205, gutter: 0, hush: 0, frenzy: 0,
     ...freshLeaves(leaves), bonusStubs: 0, by: null, grid: createGrid(), plan: planNight(rng, place), director: createDirector(),
   };

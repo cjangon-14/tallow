@@ -106,6 +106,7 @@ export function applyUpgrade(run, offer) {
     w.evolved = weapons[w.id].evo;
     w.t = 0;
     run.events.push({ t: "evolve", id: w.evolved });
+    match(run);
   } else if (offer.kind === "charm") {
     const c = run.charms.find((x) => x.id === offer.id);
     if (c) c.level++;

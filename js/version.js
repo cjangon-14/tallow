@@ -1,2 +1,2 @@
 /** Shown on the title screen. Keep it the same as package.json; `npm run check` compares them. */
-export const VERSION = "3.3.1";
+export const VERSION = "3.4.0";

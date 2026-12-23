@@ -311,6 +311,7 @@ export function createAudio(settings) {
     double: () => { tone({ f: 131, to: 124, dur: 3.4, gain: 0.12, a: 1.2, send: 0.6 }); whisper(0.3, 1.1, 1.2); },
     undouble: () => hiss({ kind: "lowpass", f: 420, to: 120, dur: 0.8, gain: 0.2, a: 0.1, send: 0.4 }),
     // Two halves of something put together: two bells that are nearly the same, and then are.
+    bound: () => { dip(0.1, 1.6); strikeOf("heavy", { gain: 0.6, rate: 0.8, send: 0.5 }); bell(147, 0.14, 3.4, -0.4); bell(149, 0.14, 3.4, 0.4); [294, 392, 494, 587].forEach((f, i) => bell(f, 0.08, 3, 0, 0.3 + i * 0.12)); sing([196, 294, 392], 0.8, 0.06); },
     pair: () => { dip(0.1, 1.2); strikeOf("heavy", { gain: 0.45, rate: 1.1, send: 0.4 }); bell(294, 0.1, 2.6, -0.5); bell(297, 0.1, 2.6, 0.5); [392, 494].forEach((f, i) => bell(f, 0.09, 2.8, 0, 0.32 + i * 0.12)); },
     ringed: () => { hiss({ f: 1300, to: 900, q: 2, dur: 0.5, gain: 0.16, a: 0.08 }); bell(330, 0.07, 1.4); },
     rubbed: () => hiss({ kind: "lowpass", f: 900, to: 300, dur: 0.4, gain: 0.2, a: 0.05 }),

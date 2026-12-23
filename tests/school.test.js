@@ -29,7 +29,7 @@ test("every weapon has exactly one partner, and holding both is noticed once", (
   assert.equal(pairIds.length, 8); for (const id of Object.keys(weapons)) { assert.ok(pairOf(id), id); assert.equal(partnerOf(partnerOf(id)), id); }
   const r = createRun({ seed: 1 }), [a, b] = pairs.underbell.of; r.weapons = [a, b].map((id) => ({ id, level: 1, t: 0, dealt: 0, kills: 0, rank: 0, evolved: null })); match(r); match(r);
   assert.deepEqual(r.pairs, ["underbell"]); assert.equal(r.events.filter((e) => e.t === "pair").length, 1);
-  for (const p of Object.values(pairs)) assert.ok(!/[<>&]/.test(p.name + p.text + p.line));
+  for (const p of Object.values(pairs)) { assert.ok(!/[<>&]/.test(p.name + p.text + p.line + p.full.name + p.full.text)); assert.ok(p.full.text.length <= 75, p.full.text); }
 });
 
 test("practice adds up once, never twice, and makes a weapon hit harder", () => {

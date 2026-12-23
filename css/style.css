@@ -399,14 +399,14 @@ h2 small { font: italic 19px/1 var(--serif); color: var(--dim); }
 /* What came with 3.2 ------------------------------------------------------- */
 .offer div.pick { cursor: default; }
 /* A weapon that would make a pair: sewn round in red thread, with both halves tied together. */
-.paired > .mat { filter: drop-shadow(0 0 2px #c22a18) drop-shadow(0 0 10px #c22a18); }
+.paired:not(.gold) > .mat { filter: drop-shadow(0 0 2px #c22a18) drop-shadow(0 0 10px #c22a18); }
 .level .pick .duo { display: grid; grid-template-columns: auto 1fr; gap: 0 9px; align-items: center; width: 100%; margin-top: 7px; padding: 7px 9px; font-size: 17.5px; line-height: 1.16; color: #f0dcb4; background: #4d0f08; outline: 2px dashed #d9694f; outline-offset: -5px; text-align: left; }
 .duo em { display: block; font-size: 15.5px; color: #f3b79f; } .duo strong { display: block; font: 400 23px/1.05 var(--black); color: #ffe3a6; }
 .tied { display: flex; flex-direction: column; } .level .pick .tied .icon { width: 42px; height: 42px; margin: -3px 0; filter: drop-shadow(0 0 1px #ffdf9f) drop-shadow(0 0 1px #ffdf9f); }
 @media (max-width: 680px) { .level .pick .duo { margin-top: 3px; padding: 5px 8px; font-size: 16px; line-height: 1.06; } .level .pick .tied .icon { width: 32px; height: 32px; } .duo strong { font-size: 20px; } .paired .pair { display: none; } }
 @media (max-width: 680px) and (max-height: 720px) { .level .pick .duo { font-size: 15px; padding: 4px 8px; } .duo em { font-size: 14px; } .duo strong { font-size: 18px; } .level .pick .tied .icon { width: 27px; height: 27px; } .level .many .pick { padding-block: 5px 3px; } .level .many .duo { padding: 3px 7px; } }
 /* Two or three pairs at once, on a phone: what is the same on every card goes, so that all of them stay in sight. */
-@media (max-width: 680px) { .many .paired > small, .many .paired > .bar, .many .tied { display: none; } .level .many .duo { grid-template-columns: 1fr; } }
+@media (max-width: 680px) { .many .paired:not(.gold) > small, .many .paired > .bar, .many .tied { display: none; } .level .many .duo { grid-template-columns: 1fr; } }
 @media (min-width: 681px) and (min-height: 481px) and (max-height: 820px) { .level .picks:has(.paired) > .pick > .art { width: 84px; height: 84px; margin-top: -10px; } .level.sheet:has(.paired) { padding-block: 26px 20px; } }
 @media (max-height: 480px) { .level .pick .duo { margin-top: 2px; padding: 4px 8px; font-size: 14.5px; line-height: 1.04; } .tied, .paired > small { display: none; } .level .picks:has(.paired) > .pick > .art { width: 44px; height: 44px; } .duo em { font-size: 13.5px; } .duo strong { font-size: 18px; } .paired .pair { display: none; } }
 .kit.master { filter: drop-shadow(0 0 3px #f0b64a); } .kit.master::after { content: ""; position: absolute; inset: 3px; border: 1.5px dashed #e8b85a; border-radius: 5px; pointer-events: none; }
@@ -418,3 +418,6 @@ h2 small { font: italic 19px/1 var(--serif); color: var(--dim); }
 .offer .pick[aria-pressed="true"] { translate: 0 -5px; }
 .btn.version { font: 17px/1.2 var(--serif); min-height: 40px; } @media (max-height: 760px) { .title nav { gap: 2px; } .btn.version { min-height: 32px; padding-block: 2px; } .title nav > div .btn.bare { min-height: 40px; } } .fresh { margin-left: 8px; padding: 1px 8px 2px; font: 400 17px/1 var(--black); color: #ffe9bd; background: #7d160c; display: inline-block; text-shadow: none; }
 .news section { max-width: 66ch; margin-top: 22px; } .news h2 { margin: 0; } .news h2 small { font: italic 17px/1 var(--serif); color: var(--dim); } .news .soft { margin: 2px 0 6px; } .news ul { margin: 0; padding-left: 22px; } .news li { margin: 5px 0; line-height: 1.32; }
+
+/* Sideways on a phone, the line under a title stops short of the lamp button. */
+@media (max-height: 480px) and (orientation: landscape) { #card p, #card span { max-width: 56vw; margin-inline: auto; } }

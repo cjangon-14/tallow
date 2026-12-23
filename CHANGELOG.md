@@ -3,6 +3,12 @@
 To release a version: add a section here, then change the number in `js/version.js` and `package.json`. Players read this in the game, so run `npm run offline` afterwards.
 Fixes raise the last number (1.0.1), new content the middle one (1.1.0), and a big overhaul the first (2.0.0).
 
+## 3.4.0 (24 December 2026)
+
+- Weapon pairs can grow. Evolve both halves and the pair turns into something stronger, with a new name: The Bell Below becomes All Who Heard It, and Burning Moths become A Cloud of Fire
+- When evolving a weapon would make its pair grow, the card says so and tells you what you will get
+- The Items tab and the Collection say what each pair grows into
+
 ## 3.3.1 (24 December 2026)
 
 - Everyone Under Here, the evolved form of The Hungry Dark, hits about 10% less hard, and its kills bring up another hand a little less often

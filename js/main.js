@@ -571,6 +571,7 @@ function present(e) {
   else if (e.t === "caught") { if (store.settings.scares) view.showFace(); ui.caption(text.before.caught, 3600); buzz(160); }
   else if (e.t === "double") say(text.double.seen, 3400);
   else if (e.t === "undouble") { if (e.near) say(text.double.gone, 2800); }
+  else if (e.t === "bound") ui.card([pairs[e.id].full.name, `${pairs[e.id].name}, grown. ${pairs[e.id].full.text}.`], 5200);
   else if (e.t === "pair") ui.card([pairs[e.id].name, `${pairs[e.id].text}.`], 4600);
   else if (e.t === "rest") ui.card(text.rush.rest(e.n, e.of, text.bossCards[e.next][0]), 4600);
   else if (e.t === "elsewhere") ui.caption(places[e.place].name, 3000);

@@ -4,6 +4,7 @@ import { createRun, step, STEP } from "../js/engine/world.js";
 import { spawnEnemy, candleSpots } from "../js/engine/combat.js";
 import { weapons, evolutions, charms, second, secondText, FULL, MAX_LEVEL } from "../js/engine/data.js";
 import { weaponStats, lookOf, recalc, upgradePool, applyUpgrade } from "../js/engine/upgrades.js";
+import { pairs, match } from "../js/engine/pairs.js";
 import { putAway, takeUp } from "../js/engine/keeping.js";
 import { arms } from "../js/render/arms.js";
 import { iconIds } from "../js/icons.js";
@@ -41,6 +42,21 @@ test("the second bar keeps making an evolved weapon stronger, and then stops", (
   const r = hold("embers", MAX_LEVEL); r.weapons[0].evolved = "cinderchoir";
   for (let n = MAX_LEVEL; n < FULL; n++) { const o = upgradePool(r).find((x) => x.kind === "weapon" && x.id === "embers"); assert.equal(o.level, n + 1); applyUpgrade(r, o); }
   assert.equal(r.weapons[0].level, FULL); assert.ok(!upgradePool(r).some((x) => x.id === "embers"));
+});
+
+test("a pair grows once both halves have evolved, and every one of them does more damage for it", () => {
+  for (const [id, p] of Object.entries(pairs)) {
+    const night = (grown) => {
+      const r = hold(p.of[0], MAX_LEVEL); r.weapons.push(at(p.of[1], MAX_LEVEL)); r.weapons.forEach((w) => { w.evolved = null; }); match(r); assert.deepEqual(r.bound, [], id);
+      applyUpgrade(r, { kind: "evolve", id: p.of[0] }); assert.deepEqual(r.bound, [], `${id} needs both`); applyUpgrade(r, { kind: "evolve", id: p.of[1] }); assert.deepEqual(r.bound, [id]); match(r);
+      assert.equal(r.events.filter((e) => e.t === "bound").length, 1); if (!grown) r.bound = []; r.stats.crit = 0;
+      // A crowd that stands where it is put, some of it weak enough to fall.
+      for (let i = 0; i < 40; i++) put(r, Math.cos(i * 2.4) * (30 + i * 3), Math.sin(i * 2.4) * (30 + i * 3), i % 2 ? 1e6 : 200);
+      go(r, 12, () => { while (r.enemies.length < 40) { const a = r.rng.next() * 6.28, d = r.rng.range(40, 150); put(r, Math.cos(a) * d, Math.sin(a) * d, 200); } });
+      assert.ok(r.zones.length < 320 && r.shots.length < 200, id); return r.weapons.reduce((n, w) => n + w.dealt, 0);
+    };
+    const more = night(true) / night(false); if (process.env.SHOW) console.log(id, more.toFixed(2)); assert.ok(more > 1.02 && more < 1.6, `${id} ${more}`);
+  }
 });
 
 test("fire and open wounds go on for three seconds and do not pile up", () => {
