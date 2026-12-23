@@ -218,7 +218,7 @@ h2 small { font: italic 19px/1 var(--serif); color: var(--dim); }
 .register > div { align-items: start; } .register .icon { width: 72px; height: 72px; margin: auto; } .register small { display: block; margin-top: 3px; font-size: 17px; font-style: italic; color: var(--dim); } .register [data-rarity] .icon { filter: drop-shadow(0 0 4px var(--rare)); } .register [data-rarity] b { color: var(--rare); }
 .register .blank { align-items: center; color: var(--dim); font-style: italic; } .register .blank b { font: italic 20px/1.2 var(--serif); color: var(--dim); } .register .blank :is(canvas, .icon) { filter: brightness(0) drop-shadow(0 0 1px #8a6a43) drop-shadow(0 0 1px #8a6a43); opacity: .8; }
 
-@media (min-width: 681px) { .picks.two { grid-template-columns: 1fr 1fr; } }
+@media (min-width: 681px) { .picks.two { grid-template-columns: 1fr 1fr; } .two > .keeper { display: grid; grid-template-columns: 84px 1fr; align-content: start; column-gap: 14px; padding: 20px 20px 16px; } .two > .keeper > * { grid-column: 2; } .two > .keeper canvas:not(.mat) { grid-column: 1; grid-row: 1 / span 4; height: 104px; margin: 0; } }
 @media (max-width: 680px) {
   /* Name and score matter most. The rest of the row gives way to them. */
   #board .board :is(th, td):nth-child(4), #week .board :is(th, td):nth-child(4), .board i { display: none; } .board td small { display: block; margin: -3px 0 0 31px; line-height: 1; } .board .crest { width: 24px; height: 24px; margin-right: 5px; vertical-align: -7px; } .board .crest .icon { width: 18px; height: 18px; margin: 2px; } .board :is(th, td) { padding-right: 5px; } .board td { font-size: 16px; } #board, #week { min-width: 0; max-width: 100%; }

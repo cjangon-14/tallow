@@ -23,7 +23,7 @@ export const STEP = 1 / 60;
 export function createRun({ seed = 1, keeper = "maud", night = 0, meta = {}, omen = null, unlocked = [], gentle = false, leaves = [], place = placeIds[(seed >>> 0) % placeIds.length] } = {}) {
   const rng = createRng(seed);
   const run = {
-    seed, rng, keeper, place, near: [], nearT: 0, beat: 0, wading: false, snag: 0, pull: null, skillT: 0, skillMax: 1, path: null, second: 0, glow: null, hap: null, haps: [], hapAt: 125, lastHap: null, unlocked, gentle, sites: [], bargain: null, endless: false, dawnAt: 0, hurtAt: 0,
+    seed, rng, keeper, place, near: [], nearT: 0, beat: 0, wading: false, snag: 0, pull: null, skillT: 0, skillMax: 1, path: null, second: 0, glow: null, alight: 0, hap: null, haps: [], hapAt: 125, lastHap: null, unlocked, gentle, sites: [], bargain: null, endless: false, dawnAt: 0, hurtAt: 0,
     deeds: { boxes: 0, curses: 0, grave: 0, bell: 0, shrine: 0, unhurt: 0 }, dash: null, ward: null, tally: {}, floods: [], stoke: -99, nightIndex: night, night: nights[night], meta, omen,
     status: "play", t: 0, clock: 0, kills: 0, level: 1, xp: 0, need: xpNeed(1), nextId: 0,
     player: { x: 0, y: 0, px: 0, py: 0, r: 11, fx: 1, fy: 0, mx: 0, my: 0, hurtT: 0, hp: undefined, maxHp: undefined, moving: false },

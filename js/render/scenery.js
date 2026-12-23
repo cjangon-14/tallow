@@ -4,7 +4,7 @@ import { TAU, C, INK, canvas, blob, poly, oval, line, curve, limb, flesh, hand, 
 
 /* The keepers ------------------------------------------------------------- */
 export const keeper = (id) => {
-  const [coat, dark, light] = { maud: ["#5f4029", "#2e1f16", "#8a6240"], crake: ["#434838", "#20241c", "#6b715a"], isolde: ["#612f2c", "#301615", "#8d4c40"] }[id];
+  const [coat, dark, light] = { maud: ["#5f4029", "#2e1f16", "#8a6240"], crake: ["#434838", "#20241c", "#6b715a"], isolde: ["#612f2c", "#301615", "#8d4c40"], ashe: ["#3b4653", "#1a2028", "#66757f"] }[id];
   return (g, { p, idle }) => {
     const s = idle ? 0 : Math.sin(p), c = idle ? 0 : Math.cos(p), bob = idle ? Math.sin(p) * 0.6 : Math.abs(c) * 2;
     for (const d of [-1, 1]) { const k = s * d, lift = idle ? 0 : Math.max(0, c * d) * 4; limb(g, "#17100d", [[d * 2, -15], [d * 2 + k * 5, -7 - lift * 0.5], [d * 2.5 + k * 9, -1 - lift]], 5.6, 4.6); blob(g, "#100a08", [[d * 2.5 + k * 9 - 3, 1 - lift], [d * 2.5 + k * 9 - 3, -4 - lift], [d * 2.5 + k * 9 + 3, -3 - lift], [d * 2.5 + k * 9 + 7, 1 - lift]]); }
@@ -26,6 +26,17 @@ export const keeper = (id) => {
       // Cloth over the ears. It has not helped.
       curve(g, C.linen, 3.4, [-6, -51], [1, -56], [8, -51]); line(g, C.linen, 3.2, [-3, -51], [-3, -41]); oval(g, C.blood, -3, -45, 1.8, 2.4); line(g, C.blood, 1, [-3, -43], [-2, -36]);
       oval(g, C.hole, 6.5, -45.5, 1.5, 1.3); oval(g, "#e8c98a", 6.9, -45.5, 0.5); line(g, C.hole, 0.9, [5.5, -40.5], [8, -41]); blob(g, C.brassDark, [[-14, -9], [-12, -18], [-7, -18], [-5, -9]]); blob(g, C.brass, [[-10, -10], [-10, -17], [-7, -16], [-6, -10]]); oval(g, C.brassDark, -9.5, -8, 1.4);
+    } else if (id === "ashe") {
+      // The register, held shut against her side, and birds pinned where a brooch would be.
+      poly(g, "#17100c", [[-17, -14], [-15, -29], [-5, -27], [-7, -12]]); poly(g, "#6d1f18", [[-16, -15], [-14, -28], [-6, -26.5], [-8, -13.5]]); line(g, C.linen, 1.4, [-7.4, -13.5], [-5.6, -26]); line(g, C.brass, 1, [-13.5, -23], [-9, -22]); hand(g, C.skinMid, -9, -19, 2.7, 4.6, 4, 0.6, 1.5);
+      for (const [x, y] of [[-1, -33], [3, -29]]) poly(g, C.linen, [[x - 3, y - 2], [x, y], [x + 3.4, y - 2.4], [x + 0.6, y + 2]]);
+      // Hair scraped into a knot. The rest of it has come down since.
+      oval(g, "#2a2623", -7, -53, 5, 4.6); oval(g, "#55504a", -8, -54.5, 2.4, 1.8); blob(g, "#2a2623", [[-6, -40], [-7, -51], [0, -56], [8, -52], [6, -46], [0, -42]]); for (let i = 0; i < 4; i++) curve(g, i % 2 ? "#6b665d" : "#3b3631", 0.9, [-4 + i * 2.4, -54.5], [-6 + i * 1.4, -46], [-6 + i * 0.8 - s, -33 + i * 2]);
+      blob(g, C.skinMid, [[-1, -48], [4, -52], [9, -47], [8.4, -39], [3, -35.5], [-1, -40]]); blob(g, C.skin, [[4, -50], [8.4, -46], [7.6, -40], [5, -39]]);
+      // A high collar, and it has been let out for her neck.
+      poly(g, dark, [[-5, -35], [-3, -40], [6, -37], [8, -34], [1, -32]]); line(g, C.linen, 1.4, [-3, -39.5], [6, -36.6]); oval(g, C.blood, 6.6, -34.8, 1.3);
+      // One glass is whole. There is something behind the other.
+      oval(g, "#120d0a", 5.8, -45.4, 2.9, 2.8); oval(g, "#f3dfa6", 5.8, -45.4, 2.1, 2); oval(g, C.hole, 6.4, -45.4, 0.8); line(g, C.brass, 0.9, [2.8, -45.6], [-3, -47]); line(g, C.brass, 0.8, [8.6, -45.6], [10, -45.2]); line(g, C.hole, 1, [5, -40.4], [8.2, -40.2]); for (let i = 0; i < 3; i++) line(g, C.hole, 0.6, [5.6 + i, -41.3], [5.6 + i, -39.3]);
     } else {
       blob(g, dark, [[-10, -36], [-11, -51], [-2, -60], [8, -54], [11, -41], [2, -33]]); blob(g, coat, [[-6, -39], [-7, -51], [0, -57], [6, -53], [3, -46], [2, -38]]);
       blob(g, C.hole, [[0, -48], [6, -52], [10, -45], [8, -37], [1, -38]]); blob(g, C.skinMid, [[3, -46], [7, -48], [10, -43], [7, -38], [3, -39]]); oval(g, C.hole, 7, -44.3, 1.5, 1.3); oval(g, "#e8c98a", 7.4, -44.3, 0.5); line(g, C.hole, 0.9, [6, -40.3], [8.6, -40.6]);
@@ -126,6 +137,9 @@ export const items = {
   nail(g) { line(g, C.ironDark, 4, [-14, 0], [8, 0]); poly(g, C.ironDark, [[6, -2.2], [17, 0], [6, 2.2]]); line(g, "#b8ab96", 1.2, [-13, -1], [12, -0.5]); line(g, C.iron, 4, [-15, -4], [-15, 4]); oval(g, C.blood, 8, 0, 4, 1.7); },
   moth0(g) { for (const d of [-1, 1]) { blob(g, "#8f7f62", [[2, 0], [-6, d * 14], [6, d * 14], [7, d * 3]]); blob(g, "#c4b48e", [[2, d], [-2, d * 10], [4, d * 11], [5, d * 3]]); oval(g, C.hole, 0.5, d * 8, 1.5); blob(g, "#75674f", [[0, 0], [-10, d * 8], [-4, d * 9]]); } line(g, "#2d231b", 3.5, [-7, 0], [4, 0]); oval(g, C.tooth, 5.5, 0, 2.6, 2.3); oval(g, C.hole, 6.3, -1, 0.7); oval(g, C.hole, 6.3, 1, 0.7); },
   moth1(g) { for (const d of [-1, 1]) { blob(g, "#8f7f62", [[2, 0], [-6, d * 6], [6, d * 6], [7, d * 2]]); blob(g, "#c4b48e", [[2, d], [-2, d * 4.5], [4, d * 5], [5, d * 2]]); } line(g, "#2d231b", 3.5, [-7, 0], [4, 0]); oval(g, C.tooth, 5.5, 0, 2.6, 2.3); oval(g, C.hole, 6.3, -1, 0.7); oval(g, C.hole, 6.3, 1, 0.7); },
+  // Folded small. You can still read some of the names.
+  bird0(g) { for (const d of [-1, 1]) { poly(g, "#3a2413", [[5, 0], [-7, d * 14], [-5, d * 4], [-9, d]]); poly(g, d < 0 ? "#f4e8c4" : "#d3bf8d", [[4, 0], [-6, d * 12], [-4, d * 3.5], [-7, 0]]); line(g, "#7a5a3a", 0.8, [-1, d * 4], [-4, d * 8.5]); line(g, "#7a5a3a", 0.8, [1, d * 3], [-2, d * 7]); } poly(g, "#3a2413", [[14, 0], [4, -3.4], [-14, 0], [4, 3.4]]); poly(g, "#fff6da", [[12, 0], [4, -2], [-11, 0], [4, 2]]); oval(g, C.blood, 7, 0, 1.4); },
+  bird1(g) { for (const d of [-1, 1]) { poly(g, "#3a2413", [[5, 0], [-3, d * 7.5], [-6, d * 3], [-9, d]]); poly(g, d < 0 ? "#f4e8c4" : "#d3bf8d", [[4, 0], [-3, d * 6], [-5, d * 2.5], [-7, 0]]); line(g, "#7a5a3a", 0.8, [0, d * 2.4], [-3, d * 4.6]); } poly(g, "#3a2413", [[14, 0], [4, -3.4], [-14, 0], [4, 3.4]]); poly(g, "#fff6da", [[12, 0], [4, -2], [-11, 0], [4, 2]]); oval(g, C.blood, 7, 0, 1.4); },
   candle(g) { candle(g, 0, 9, 15, 6); },
   censer(g) { flame(g, -3, -14, 8, -1); flame(g, 4, -14, 7, 1); blob(g, C.brassDark, [[-14, -2], [-11, -13], [0, -17], [11, -13], [14, -2], [9, 9], [0, 13], [-9, 9]]); blob(g, C.brass, [[0, 10], [2, -14], [9, -11], [12, -2], [8, 7]]); line(g, C.brassDark, 2.4, [-14, -3], [14, -3]); line(g, C.brassLight, 1, [-12, -4.5], [12, -4.5]); oval(g, C.hole, -4.5, 3, 2.4, 2.9); oval(g, C.hole, 4.5, 3, 2.4, 2.9); oval(g, "#f08a2c", -4.5, 3.5, 1.3, 1.6); oval(g, "#f08a2c", 4.5, 3.5, 1.3, 1.6); teeth(g, -5, 7.5, 5, 7.5, 4, 2.6, 0.9); },
   trap(g) { oval(g, "#0d0806", 0, 0, 20, 10); oval(g, C.ironDark, 0, 0, 18.5, 8.8); oval(g, "#1b130d", 0, 0, 15, 6.3); oval(g, C.raw, 0, 0, 5, 2.4); oval(g, C.rawDark, 0.8, 0.4, 3, 1.3); for (let i = 0; i < 14; i++) { const q = (i / 14) * TAU, x = Math.cos(q) * 17, y = Math.sin(q) * 7.6; poly(g, C.tooth, [[x - 2, y + 1], [x + 2, y + 1], [x * 0.92, y - 8]]); } line(g, C.iron, 2, [17, 1], [23, 4]); oval(g, C.iron, 23, 4, 2); },

@@ -14,7 +14,7 @@ export const MAX_ENEMIES = 420;
 export const BASE = {
   hp: 100, regen: 0, speed: 132, damage: 1, crit: 0, slots: 0, haste: 1, area: 1,
   light: 205, pickup: 82, oilMax: 100, oilDrain: 2.1, armor: 0, xp: 1,
-  // Only relics touch these.
+  // Mostly relics touch these.
   luck: 0, stubs: 0, cull: 0, thorns: 0, echo: 0, fed: 0, stopped: 0, drink: 0, choir: 0, thumb: 0, twofold: 0, quick: 0, keep: 0,
 };
 
@@ -153,6 +153,18 @@ export const weapons = {
     ],
     up: ["", "Longer and hotter", "Wider and hotter", "A second beam", "Longer, wider and hotter"],
   },
+  birds: {
+    name: "Paper Birds", charm: "chalk", evo: "wholeclass",
+    blurb: "Folded from the register. They fly out, turn, and hit harder on the way home for every body they passed.",
+    levels: [
+      { cd: 1.4, dmg: 11, count: 2, speed: 330, out: 0.55 },
+      { cd: 1.3, dmg: 12, count: 3, speed: 335, out: 0.55 },
+      { cd: 1.2, dmg: 15, count: 3, speed: 345, out: 0.6 },
+      { cd: 1.1, dmg: 17, count: 4, speed: 350, out: 0.6 },
+      { cd: 1, dmg: 21, count: 5, speed: 360, out: 0.65 },
+    ],
+    up: ["", "One more bird", "Sharper folds, and they fly further", "One more bird", "One more bird, thrown faster"],
+  },
 };
 
 // Anointed weapons: a level 5 weapon plus its matching charm.
@@ -167,6 +179,7 @@ export const evolutions = {
   thurible: { name: "The Great Thurible", from: "censer", blurb: "Four of them, and the ground smoulders where they pass.", stats: { cd: 1.3, dmg: 54, count: 4, speed: 480, size: 29, life: 1.35, trail: 34 } },
   openmouth: { name: "The Open Mouth", from: "traps", blurb: "The jaws open again. They are still hungry.", stats: { cd: 1.7, dmg: 125, radius: 80, count: 3, hold: 1.4, life: 15, bites: 4 } },
   longstitch: { name: "The Long Stitch", from: "thread", blurb: "Sews eighteen of them together and pulls it tight.", stats: { cd: 0.9, dmg: 56, hops: 18, range: 270, hop: 150, pull: 170 } },
+  wholeclass: { name: "The Whole Class", from: "birds", blurb: "Eleven of them, one for each child. They always come back.", stats: { cd: 1.1, dmg: 27, count: 11, speed: 370, out: 0.7, ring: true } },
   judgement: { name: "Judgement", from: "lens", blurb: "Four beams. Nothing in the parish is hidden from them.", stats: { count: 4, dmg: 25, len: 265, width: 25, spin: 1.5, light: 25 } },
 };
 
@@ -183,6 +196,7 @@ export const charms = {
   shroud: { name: "Burial Shroud", stat: "taken", step: -0.06, text: "You take 6% less damage" },
   eye: { name: "Glass Eye", stat: "crit", step: 0.08, text: "8% chance to do double damage" },
   prayer: { name: "Skin Psalter", stat: "xp", step: 0.08, text: "8% more experience" },
+  chalk: { name: "Finger of Chalk", stat: "quick", step: 0.06, text: "Your skill is ready 6% sooner" },
   // Offered only once their goal is done. They anoint nothing.
   penny: { name: "Grave Penny", stat: "luck", step: 0.25, lock: true, text: "Chests hold better things" },
   knife: { name: "Mercy Knife", stat: "cull", step: 0.03, lock: true, text: "Anything but a boss dies at once below 3% health" },
@@ -245,6 +259,17 @@ export const keepers = {
     paths: [
       { id: "follow", name: "The Quiet Follows", text: "The circle moves with you instead of staying where you drew it" },
       { id: "toll", name: "The Quiet Breaks", text: "When the circle ends it rings out, and everything near is struck and stunned" },
+    ],
+  },
+  // Not for sale. She turns up once all five of her letters have been read.
+  ashe: {
+    name: "Winifred Ashe", role: "Schoolmistress", weapon: "birds", goal: "letters", mods: { hp: -30, xp: 0.12 },
+    bio: "Read to eleven children until the candle went out. She still has the register.",
+    perk: "12% more experience. Much less health.",
+    skill: { id: "rollcall", name: "Roll Call", cd: 28, text: "Eight of the dead nearby answer to their names, fight for you for six seconds, and then lie down" },
+    paths: [
+      { id: "row", name: "The Whole Row", text: "Fourteen of them answer, and they hit twice as hard" },
+      { id: "candlelight", name: "By Candlelight", text: "For eight seconds after roll call your paper birds burn: they hit half as hard again and leave fire behind them" },
     ],
   },
 };

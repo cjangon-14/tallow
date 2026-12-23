@@ -104,7 +104,7 @@ export function buildSprites(scale) {
   land("yard");
   return {
     scale,
-    keepers: Object.fromEntries(["maud", "crake", "isolde"].map((id) => { const s = a(72, 88, 7, keeper(id), { rough: 0.6, wind: false, extra: { idle: [keeper(id), beats(4, { idle: true })] } }); return [id, s]; })),
+    keepers: Object.fromEntries(["maud", "crake", "isolde", "ashe"].map((id) => { const s = a(72, 88, 7, keeper(id), { rough: 0.6, wind: false, extra: { idle: [keeper(id), beats(4, { idle: true })] } }); return [id, s]; })),
     enemies: Object.assign(enemies, {
       kneeler: a(104, 96, 8, F.kneeler), chorister: a(92, 68, 8, F.chorister, { rough: 0.7 }), snuffer: a(118, 112, 8, F.snuffer), handmaid: a(130, 84, 10, F.handmaid),
       still: a(92, 100, 8, F.still, { wind: false, extra: { held: [F.still, [0, 1, 2, 3].map((held) => ({ held }))] } }),

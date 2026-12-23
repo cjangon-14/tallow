@@ -16,19 +16,19 @@
 
 A night lasts eight minutes, with the place's own boss in the middle and the same one always at the end. You will probably not finish the first one.
 
-- **11 weapons**, each with five levels and an "anointed" form unlocked by carrying the right charm
+- **12 weapons**, each with five levels and an "anointed" form unlocked by carrying the right charm
 - **25 relics** in four rarities, from common to legendary, found in chests out in the dark, and a map to find them by
 - **16 kinds of enemy, crowned elites and 4 bosses**. Seven of them belong to a single place, and the order they come in changes each night
 - **3 places**, picked at random: the Churchyard, the Sunken Fen and its deep water, and the Rendering House, where the floor burns
 - **A guided first night**, with hints that appear only when they are needed
 - **Graves, bells and shrines** to risk something at, and **cursed relics** you can refuse
-- **12 goals**, some of which unlock new relics and charms
+- **14 goals**, some of which unlock new relics, charms and a keeper
 - **An endless night** for anyone who will not go in at dawn
 - **20 torn pages** that tell what happened, found in the dark or carried by the great ones
 - **A daily night**, the same for everyone, with one scored try and a result to share
 - **A parish register** to fill with everything you meet and find
 - **Night events**: fog, a hungry minute, falling tallow, and a funeral you can rob
-- **3 keepers**, each with a skill of their own that turns into one of two things, 8 omens that bend the rules of a run, 3 nights of rising difficulty, and permanent upgrades bought between runs
+- **4 keepers**, each with a skill of their own that turns into one of two things, 8 omens that bend the rules of a run, 3 nights of rising difficulty, and permanent upgrades bought between runs
 - Every enemy winds up before it attacks, and stopping it in time calls the blow off
 - Best runs, progress and settings are saved in the browser. **Settings → Move progress** gives you a code or a file to carry them to another device
 

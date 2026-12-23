@@ -7,7 +7,7 @@ import { dayNumber, weekStart, dateOf, dailyNight, playedDaily, hoursLeft } from
 import { BOARD } from "./board.js";
 import { crestOf, withTag, LONGEST } from "./names.js";
 import { pages, TOTAL, REWARD, foundIn, foundAll } from "./register.js";
-import { goals, goalIds, goalFor, giftName } from "./goals.js";
+import { goals, goalIds, goalFor, giftName, lettersRead } from "./goals.js";
 import { happenings } from "./engine/happenings.js";
 import { siteKinds } from "./engine/sites.js";
 import { stubsEarned } from "./engine/world.js";
@@ -103,9 +103,9 @@ export function createUi({ store, sprites, act }) {
       screen.querySelectorAll(".flame").forEach((f, i) => { f.style.left = `${at[i][0]}%`; f.style.top = `${at[i][1]}%`; });
     },
     setup(s) {
-      show(`<div data-mat="leather" class="sheet wide"><h1>Who carries the lamp?</h1>${ends()}<div class="picks">${Object.entries(keepers).map(([id, k]) => {
+      show(`<div data-mat="leather" class="sheet wide"><h1>Who carries the lamp?</h1>${ends()}<div class="picks two">${Object.entries(keepers).map(([id, k]) => {
         const own = store.keepers.includes(id);
-        return `<button data-mat="skin" data-nails="2" class="pick keeper" type="button" aria-pressed="${s.keeper === id}" ${own || store.stubs >= k.cost ? "" : "disabled"} data-do="keeper:${id}"><canvas data-fig="keepers:${id}"></canvas><b>${k.name}</b><small>${k.role}. Starts with ${weapons[k.weapon].name}.</small><span>${k.bio}</span><span class="does">${icon(k.skill.id)}<span><strong>${k.skill.name}.</strong> ${k.skill.text}.</span></span><span class="pair">${own ? k.perk : `${k.perk} Unlock for ${k.cost} stubs (you have ${store.stubs}).`}</span></button>`;
+        return `<button data-mat="skin" data-nails="2" class="pick keeper" type="button" aria-pressed="${s.keeper === id}" ${own || (!k.goal && store.stubs >= k.cost) ? "" : "disabled"} data-do="keeper:${id}"><canvas data-fig="keepers:${id}"></canvas><b>${k.name}</b><small>${k.role}. Starts with ${weapons[k.weapon].name}.</small><span>${k.bio}</span><span class="does">${icon(k.skill.id)}<span><strong>${k.skill.name}.</strong> ${k.skill.text}.</span></span><span class="pair">${own ? k.perk : k.goal ? `${k.perk} ${goals[k.goal].text} to meet her (${lettersRead(store)} of 5).` : `${k.perk} Unlock for ${k.cost} stubs (you have ${store.stubs}).`}</span></button>`;
       }).join("")}</div>
       ${store.nights > 0 ? `<h2>Which night?</h2><div class="picks">${nights.map((n, i) => `<button data-mat="skin" data-nails="2" class="pick" type="button" aria-pressed="${s.night === i}" ${i <= store.nights ? "" : "disabled"} data-do="night:${i}"><b>${n.name}</b><small>${i <= store.nights ? n.text : "Survive the night before it."}</small></button>`).join("")}</div>` : ""}
       ${s.omens.length ? `<h2>Choose an omen for tonight</h2><div class="picks">${s.omens.map((id) => `<button data-mat="skin" data-nails="2" class="pick" type="button" aria-pressed="${s.omen === id}" data-do="omen:${id}"><b>${omens[id].name}</b><small>${omens[id].text}</small></button>`).join("")}</div>` : ""}
@@ -136,8 +136,8 @@ export function createUi({ store, sprites, act }) {
     },
     goals() {
       show(`<div data-mat="leather" class="sheet wide"><h1>Goals</h1><p>${store.goals.length} of ${goalIds.length} done. Relics and charms you unlock can turn up on any night after, except a daily night.</p><div class="cast goals">${goalIds.map((id) => {
-        const g = goals[id], done = store.goals.includes(id), what = g.gives.relic ?? g.gives.charm;
-        return `<div class="${done ? "" : "blank"}">${icon(what ?? "stubs")}<p><b>${g.name}</b>${g.text}.<small>${done ? `Done. ${what ? `Unlocked ${giftName(g.gives)}: ${(relics[what] ?? charms[what]).text.toLowerCase()}` : `Paid ${giftName(g.gives)}`}.` : what ? `Unlocks a new ${g.gives.relic ? `${rarities[relics[what].rarity].name.toLowerCase()} relic` : "charm"}.` : `Pays ${giftName(g.gives)}.`}</small></p></div>`;
+        const g = goals[id], done = store.goals.includes(id), what = g.gives.relic ?? g.gives.charm, who = g.gives.keeper;
+        return `<div class="${done ? "" : "blank"}">${icon(what ?? (who ? keepers[who].skill.id : "stubs"))}<p><b>${g.name}</b>${g.text}.<small>${who ? (done ? `Done. Unlocked ${giftName(g.gives)}.` : "Unlocks a new keeper.") : done ? `Done. ${what ? `Unlocked ${giftName(g.gives)}: ${(relics[what] ?? charms[what]).text.toLowerCase()}` : `Paid ${giftName(g.gives)}`}.` : what ? `Unlocks a new ${g.gives.relic ? `${rarities[relics[what].rarity].name.toLowerCase()} relic` : "charm"}.` : `Pays ${giftName(g.gives)}.`}</small></p></div>`;
       }).join("")}</div><div class="row stay"><button data-mat="skin" class="btn main" type="button" data-first data-do="title">Back</button></div></div>`, { mode: "solid" });
     },
     pause(run) {

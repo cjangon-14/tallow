@@ -1,10 +1,10 @@
 /** Everything kept between visits. Survives missing, blocked or damaged storage. */
-import { chandlery } from "./engine/data.js";
+import { chandlery, keepers } from "./engine/data.js";
 import { cleanSeen } from "./register.js";
 import { lessonIds, basics } from "./guide.js";
 import { isName } from "./names.js";
 import { readWords } from "./cloud.js";
-import { goalIds } from "./goals.js";
+import { goalIds, lettersRead } from "./goals.js";
 import { placeIds } from "./engine/places.js";
 
 const KEY = "tallow:v1";
@@ -26,10 +26,12 @@ export function mergeSave(raw) {
   for (const k of ["stubs", "nights", "runs", "wins"]) out[k] = Math.floor(num(raw[k], 0));
   out.nights = Math.min(out.nights, 2);
   if (raw.meta && typeof raw.meta === "object") for (const [k, v] of Object.entries(raw.meta)) if (Object.hasOwn(chandlery, k) && num(v, 0)) out.meta[k] = Math.min(chandlery[k].max, Math.floor(v));
-  if (Array.isArray(raw.keepers)) out.keepers = [...new Set(["maud", ...raw.keepers.filter((k) => ["maud", "crake", "isolde"].includes(k))])];
-  if (out.keepers.includes(raw.keeper)) out.keeper = raw.keeper;
+  if (Array.isArray(raw.keepers)) out.keepers = [...new Set(["maud", ...raw.keepers.filter((k) => Object.hasOwn(keepers, k))])];
   if (Array.isArray(raw.best)) out.best = raw.best.filter((b) => b && Number.isFinite(b.t) && Number.isFinite(b.kills)).slice(0, 5);
   out.seen = cleanSeen(raw.seen);
+  // Whoever had read all five letters before she could be met does not have to do it again.
+  if (lettersRead(out) === 5 && !out.keepers.includes("ashe")) out.keepers.push("ashe");
+  if (out.keepers.includes(raw.keeper)) out.keeper = raw.keeper;
   // Saves from before there were hints belong to people who can already walk.
   out.taught = Array.isArray(raw.taught) ? lessonIds.filter((id) => raw.taught.includes(id)) : out.runs > 0 ? [...basics] : [];
   if (Array.isArray(raw.goals)) out.goals = goalIds.filter((id) => raw.goals.includes(id));

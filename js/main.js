@@ -215,7 +215,7 @@ function act(name, value, el) {
   else if (name === "setup") { newOmens(); ui.screens.setup(setup); }
   else if (["shop", "best", "settings", "help", "register", "daily", "goals"].includes(name)) ui.screens[name]();
   else if (name === "keeper") {
-    if (!store.keepers.includes(value)) { if (store.stubs < keepers[value].cost) return; store.stubs -= keepers[value].cost; store.keepers.push(value); save(store); }
+    if (!store.keepers.includes(value)) { if (keepers[value].goal || store.stubs < keepers[value].cost) return; store.stubs -= keepers[value].cost; store.keepers.push(value); save(store); }
     setup.keeper = value; ui.screens.setup(setup); refocus(`keeper:${value}`);
   } else if (name === "night") { setup.night = Number(value); ui.screens.setup(setup); refocus(`night:${value}`); }
   else if (name === "omen") { setup.omen = value; ui.screens.setup(setup); refocus(`omen:${value}`); }
@@ -414,7 +414,7 @@ async function carry(name) {
     const code = at("theirs").value.trim(), found = fromCode(code);
     if (!found) { waiting = null; return say(code ? "That code is damaged or incomplete. Copy all of it and try again." : "Paste a code first."); }
     // Loading replaces what is here, so it takes two presses.
-    if (waiting !== code) { waiting = code; return say(`This code holds ${found.stubs} stubs, ${found.keepers.length} of 3 keepers and ${found.wins} nights finished. It replaces your progress here. Press Load code again to accept.`); }
+    if (waiting !== code) { waiting = code; return say(`This code holds ${found.stubs} stubs, ${found.keepers.length} of ${Object.keys(keepers).length} keepers and ${found.wins} nights finished. It replaces your progress here. Press Load code again to accept.`); }
     waiting = null; Object.assign(store, found); setup.keeper = store.keeper; setup.night = 0;
     const kept = save(store); ui.screens.carry(toCode(store)); say(kept ? "Loaded. Your progress is here now." : "Loaded, but this browser will not keep it after you close the page.");
   }

@@ -35,7 +35,7 @@ export function spawnEnemy(run, type, x, y, extra = {}) {
 /** Calls fn for each living enemy whose body touches the circle. */
 export function eachInCircle(run, x, y, r, fn) {
   run.grid.near(x, y, r + MAX_R, (e) => {
-    if (e.dead || e.boss) return;
+    if (e.dead || e.boss || e.called > 0) return;
     const dx = e.x - x, dy = e.y - y, rr = r + e.r;
     if (dx * dx + dy * dy < rr * rr) fn(e, dx, dy);
   });
@@ -48,7 +48,7 @@ export function eachInCircle(run, x, y, r, fn) {
 export function nearestEnemy(run, x, y, range, skip) {
   let best = null, bd = range * range;
   for (const e of run.enemies) {
-    if (e.dead || e.proc || e.hidden || (skip && skip.has(e.id))) continue;
+    if (e.dead || e.proc || e.hidden || e.called > 0 || (skip && skip.has(e.id))) continue;
     const reach = e.boss ? e.r : 0;
     const dx = e.x - x, dy = e.y - y;
     const d = Math.max(0, Math.hypot(dx, dy) - reach) ** 2;
@@ -58,7 +58,7 @@ export function nearestEnemy(run, x, y, range, skip) {
 }
 
 export function hurtEnemy(run, e, amount, kx = 0, ky = 0, weapon = null) {
-  if (e.dead || e.hidden) return;
+  if (e.dead || e.hidden || e.called > 0) return;
   const crit = weapon && run.stats.crit > 0 && run.rng.chance(run.stats.crit);
   if (crit) amount *= 2;
   if (weapon && run.stats.drink) amount *= 1 + run.stats.drink * (1 - run.oil / run.stats.oilMax);
@@ -214,6 +214,18 @@ const fire = {
     for (let i = 0; i < s.count; i++) shoot(run, w, s, p.x, p.y, a + (i / s.count) * TAU, "censer", { r: s.size * run.stats.area, back: s.life, life: 4, pierce: 1e9, speed: s.speed, trail: s.trail, trailT: 0 });
     run.events.push({ t: "fling" });
   },
+  birds(run, w, s) {
+    const p = run.player, first = nearestEnemy(run, p.x, p.y, run.light + 60);
+    if (!first) return false;
+    const a = Math.atan2(first.y - p.y, first.x - p.x), hot = run.alight > 0, far = Math.hypot(first.x - p.x, first.y - p.y) || 1;
+    for (let i = 0; i < s.count; i++) {
+      const at = s.ring ? (i / s.count) * TAU : (i - (s.count - 1) / 2) * 0.32;
+      // Thrown wide, they bend back in and cross on whoever they were meant for.
+      const curl = s.ring || !at ? (i % 2 ? 1 : -1) * (s.ring ? 1.3 : 0.5) : -Math.sign(at) * Math.min(4, (2 * Math.abs(at) * s.speed) / far);
+      shoot(run, w, s, p.x, p.y, a + at, "bird", { r: 9 * run.stats.area, dmg: s.dmg * run.stats.damage * (hot ? 1.5 : 1), pierce: 1e9, life: 4, home: s.out, curl, speed: s.speed, hot, trailT: 0.1 });
+    }
+    run.events.push({ t: "birds" });
+  },
   traps(run, w, s) {
     const p = run.player;
     for (let i = 0; i < s.count; i++) {
@@ -267,7 +279,7 @@ export function stepWeapons(run, dt) {
       for (let i = 0; i < s.count; i++) {
         const a = w.angle + (i / s.count) * TAU, c = Math.cos(a), n = Math.sin(a);
         for (const e of run.enemies) {
-          if (e.dead || e.hidden) continue;
+          if (e.dead || e.hidden || e.called > 0) continue;
           const dx = e.x - p.x, dy = e.y - p.y, along = dx * c + dy * n;
           if (along < 0 || along > len + e.r || Math.abs(dy * c - dx * n) > wide * (0.35 + 0.65 * along / len) + e.r) continue;
           hurtEnemy(run, e, s.dmg * run.stats.damage, c * 12, n * 12, w);
@@ -323,11 +335,31 @@ export function stepShots(run, dt) {
       else { b.vx = (dx / d) * v; b.vy = (dy / d) * v; if (d < 18) b.life = 0; }
       if (b.trail && (b.trailT -= dt) <= 0) { b.trailT = 0.13; run.zones.push({ kind: "ash", x: b.x, y: b.y, r: b.r * 0.95, life: 1.5, max: 1.5, dps: b.trail * run.stats.damage, tick: 0, w: b.w }); }
     }
+    if (b.home !== undefined) {
+      const p = run.player, was = b.home;
+      // Back through the last body it passed, and then to the hand that threw it.
+      if (b.mark && b.home <= 0 && (b.home < -0.6 || Math.hypot(b.mark.x - b.x, b.mark.y - b.y) < 22)) b.mark = null;
+      const to = b.mark ?? p, dx = to.x - b.x, dy = to.y - b.y;
+      b.home -= dt;
+      // It counts whoever it passed on the way out, and is angrier on the way back.
+      if (was > 0 && b.home <= 0) { b.dmg *= 1 + 0.12 * Math.min(8, b.hit.size); b.hit.clear(); }
+      if (b.home > 0) b.a += b.curl * dt;
+      else {
+        let d = (Math.atan2(dy, dx) - b.a) % TAU;
+        if (d > Math.PI) d -= TAU; else if (d < -Math.PI) d += TAU;
+        const most = (7 - b.home * 12) * dt;
+        b.a += Math.max(-most, Math.min(most, d));
+        if (!b.mark && Math.hypot(dx, dy) < 20) b.life = 0;
+      }
+      b.vx = Math.cos(b.a) * b.speed; b.vy = Math.sin(b.a) * b.speed;
+      if (b.hot && (b.trailT -= dt) <= 0) { b.trailT = 0.22; run.zones.push({ kind: "ash", x: b.x, y: b.y, r: 20 * run.stats.area, life: 1.4, max: 1.4, dps: 16 * enemyScale(run) * run.stats.damage, tick: 0, w: b.w }); }
+    }
     b.x += b.vx * dt; b.y += b.vy * dt;
     if (b.life <= 0) continue;
     eachInCircle(run, b.x, b.y, b.r, (e) => {
       if (b.life <= 0 || b.hit.has(e.id)) return;
       b.hit.add(e.id);
+      if (b.home > 0) b.mark = { x: e.x, y: e.y };
       if (b.burst) {
         const r = b.burst * run.stats.area;
         eachInCircle(run, b.x, b.y, r, (o, dx, dy) => hurtEnemy(run, o, b.dmg, dx * 2, dy * 2, b.w));

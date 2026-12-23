@@ -1,9 +1,11 @@
 /** Things worth doing on purpose. Each is done once, and some of them add something new to every night after. */
 import { relics } from "./engine/relics.js";
-import { charms } from "./engine/data.js";
-import { leafIds } from "./engine/leaves.js";
+import { charms, keepers } from "./engine/data.js";
+import { leafIds, lying } from "./engine/leaves.js";
 import { placeIds } from "./engine/places.js";
 
+/** How many of the schoolmistress's letters have been found. */
+export const lettersRead = (store) => lying("fen").filter((id) => store.seen[id]).length;
 const dawn = (r) => r.status === "won" || !!r.endless;
 export const goals = {
   hands: { name: "Empty Hands", text: "See the dawn without opening a poor box", gives: { relic: "wick" }, done: (r) => dawn(r) && !r.deeds.boxes },
@@ -19,6 +21,7 @@ export const goals = {
   oils: { name: "Holy Orders", text: "Carry three anointed weapons at once", gives: { stubs: 60 }, done: (r) => r.weapons.filter((w) => w.evolved).length >= 3 },
   third: { name: "Nobody Left to Tell", text: "See the dawn on the third night", gives: { stubs: 150 }, done: (r) => dawn(r) && r.nightIndex === 2 },
 };
+goals.letters = { name: "Dear Ellen", text: "Find all five letters in the Sunken Fen", gives: { keeper: "ashe" }, done: (r, s) => lettersRead(s) === 5 };
 goals.book = { name: "The Whole Story", text: "Find every torn page", gives: { stubs: 200 }, done: (r, s) => leafIds.every((id) => s.seen[id]) };
 export const goalIds = Object.keys(goals);
 
@@ -31,7 +34,7 @@ export const goalFor = (id) => goalIds.find((g) => goals[g].gives.relic === id |
 export function reach(store, run) {
   if (dawn(run) && !store.dawns.includes(run.place)) store.dawns.push(run.place);
   const fresh = goalIds.filter((id) => !store.goals.includes(id) && goals[id].done(run, store));
-  for (const id of fresh) { store.goals.push(id); store.stubs += goals[id].gives.stubs ?? 0; }
+  for (const id of fresh) { store.goals.push(id); store.stubs += goals[id].gives.stubs ?? 0; const who = goals[id].gives.keeper; if (who && !store.keepers.includes(who)) store.keepers.push(who); }
   return fresh;
 }
-export const giftName = ({ relic, charm, stubs }) => (relic ? `${relics[relic].name}, a relic` : charm ? `${charms[charm].name}, a charm` : `${stubs} stubs`);
+export const giftName = ({ relic, charm, stubs, keeper }) => (keeper ? `${keepers[keeper].name}, a keeper` : relic ? `${relics[relic].name}, a relic` : charm ? `${charms[charm].name}, a charm` : `${stubs} stubs`);

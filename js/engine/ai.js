@@ -1,4 +1,5 @@
 /** How each thing moves. Everything reads run.light, so the lamp is always part of the fight. */
+import { stepCalled } from "./skills.js";
 import { now } from "./happenings.js";
 import { spawnEnemy, dropTallow, hurtEnemy, spillWax } from "./combat.js";
 import { WADE } from "./places.js";
@@ -181,6 +182,7 @@ export function stepEnemies(run, dt) {
     e.lit = d < run.light * 0.98 && run.gutter <= 0;
     if (Math.abs(dx) > 3 && e.state !== "hit") e.face = dx > 0 ? 1 : -1;
     if (e.boss) { bosses[e.type](run, e, ux, uy, d, dt); touch(run, e, d); continue; }
+    if (e.called > 0) { stepCalled(run, e, dt); continue; }
     if (e.stun > 0) {
       e.stun -= dt;
       if (e.state === "wind") { e.state = "walk"; e.cd = 1; }

@@ -1,8 +1,8 @@
 /** The one thing each keeper does on purpose. Everything else they carry works by itself. */
 import { keepers, enemies } from "./data.js";
-import { eachInCircle, hurtEnemy, enemyScale } from "./combat.js";
+import { eachInCircle, hurtEnemy, nearestEnemy, enemyScale } from "./combat.js";
 
-export const FLARE = 270, WARD = 125, DASH = { t: 0.36, v: 640, r: 48 };
+export const FLARE = 270, WARD = 125, DASH = { t: 0.36, v: 640, r: 48 }, CALL = { r: 280, t: 6, n: 8, dmg: 22, last: 120 };
 
 const use = {
   /** Every shutter on the lamp, thrown open at once. */
@@ -25,7 +25,31 @@ const use = {
   },
   /** A circle that none of them can hear their way into. */
   silence(run) { run.ward = { x: run.player.x, y: run.player.y, r: WARD, t: 4, max: 4 }; },
+  /** She reads out the names. Whoever is nearest answers. */
+  rollcall(run) {
+    const p = run.player, near = [];
+    eachInCircle(run, p.x, p.y, CALL.r, (e, dx, dy) => { if (!e.boss && !e.proc) near.push([dx * dx + dy * dy, e]); });
+    near.sort((a, b) => a[0] - b[0] || a[1].id - b[1].id);
+    for (const [, e] of near.slice(0, run.path === "row" ? 14 : CALL.n)) { e.called = e.calledMax = CALL.t; e.stun = 0; e.state = "walk"; e.hitT = 0.2; }
+    if (run.path === "candlelight") run.alight = 8;
+  },
 };
+
+/** One of the dead that has answered to its name. It goes for its own, and lies down when the time is up. */
+export function stepCalled(run, e, dt) {
+  const p = run.player, foe = nearestEnemy(run, e.x, e.y, 420), to = foe ?? p, hard = (run.path === "row" ? 2 : 1) * enemyScale(run) * run.stats.damage;
+  const dx = to.x - e.x, dy = to.y - e.y, d = Math.hypot(dx, dy) || 1, gap = foe ? e.r + foe.r : 70;
+  if (d > gap) { const v = Math.min(d - gap, Math.max(130, e.speed * 1.6) * dt); e.x += (dx / d) * v; e.y += (dy / d) * v; }
+  if (Math.abs(dx) > 3) e.face = dx > 0 ? 1 : -1;
+  if (foe && (e.hitT -= dt) <= 0 && d < gap + 10) {
+    e.hitT = 0.5;
+    if (!foe.boss) foe.stun = Math.max(foe.stun, 0.35);
+    hurtEnemy(run, foe, CALL.dmg * hard * (foe.boss ? 0.5 : 1), (dx / d) * 60, (dy / d) * 60);
+  }
+  if ((e.called -= dt) > 0 && Math.hypot(p.x - e.x, p.y - e.y) < 760) return;
+  e.called = 0; e.cd = 1;
+  hurtEnemy(run, e, CALL.last * enemyScale(run) * run.stats.damage);
+}
 
 export const skillOf = (run) => keepers[run.keeper].skill;
 
@@ -84,6 +108,7 @@ export function stepWard(run, dt) {
 
 /** Light left behind, and a second charge nobody took. */
 export function stepPaths(run, dt) {
+  if (run.alight > 0) run.alight -= dt;
   if (run.second > 0 && (run.second -= dt) <= 0) { run.second = 0; run.skillT = run.skillMax; }
   const g = run.glow;
   if (!g) return;

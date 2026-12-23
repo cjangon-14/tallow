@@ -347,7 +347,8 @@ test("the daily night is the same for everyone, changes every day, and counts on
   assert.equal(dayNumber(new Date(2026, 11, 23, 23, 59)), 1); assert.equal(dayNumber(new Date(2026, 11, 24, 0, 1)), 2); assert.equal(dayNumber(new Date(2027, 0, 1)), 10); assert.equal(dateOf(10), "1 January 2027");
   assert.deepEqual(dailyNight(7), dailyNight(7));
   for (let d = 1; d < 60; d += 3) assert.equal(new Set([d, d + 1, d + 2].map((x) => dailyNight(x).place)).size, 3);
-  assert.equal(new Set(Array.from({ length: 40 }, (_, i) => dailyNight(i + 1).keeper)).size, 3);
+  assert.equal(new Set(Array.from({ length: 40 }, (_, i) => dailyNight(i + 1).keeper)).size, 4);
+  assert.deepEqual([1, 2].map((d) => dailyNight(d).keeper).filter((k) => k === "ashe"), [], "nights before she came do not change");
   const store = mergeSave({}), day = (n, score) => ({ day: n, score, t: 100, kills: 5, bosses: 0, won: false });
   assert.ok(keepDaily(store, day(4, 100))); assert.ok(!keepDaily(store, day(4, 900))); assert.equal(playedDaily(store, 4).score, 100);
   keepDaily(store, day(5, 50)); assert.equal(store.daily.streak, 2); keepDaily(store, day(9, 70)); assert.equal(store.daily.streak, 1); assert.equal(store.daily.best, 100);
@@ -389,7 +390,7 @@ test("a cursed chest shows both sides, can be refused, and never offers the same
 });
 
 test("goals are reached once, and what they unlock only then turns up", () => {
-  for (const [id, g] of Object.entries(goals)) assert.ok(g.gives.stubs || relics[g.gives.relic]?.lock || charms[g.gives.charm]?.lock, id);
+  for (const [id, g] of Object.entries(goals)) assert.ok(g.gives.stubs || keepers[g.gives.keeper]?.goal === id || relics[g.gives.relic]?.lock || charms[g.gives.charm]?.lock, id);
   for (const [id, x] of [...Object.entries(relics), ...Object.entries(charms)]) if (x.lock) assert.ok(goalFor(id), id);
   const store = mergeSave({}), r = quietRun({ keeper: "crake", place: "fen" }); assert.deepEqual(reach(store, r), []);
   r.bossKills = ["ferryman"]; assert.deepEqual(reach(store, r), ["paid"]); assert.deepEqual(reach(store, r), []);
@@ -454,4 +455,36 @@ test("what goes past on a chest's reel is real, holds something good, and never 
     if (source === "boss") assert.ok(!ranks.includes("common"));
   }
   assert.equal(r.rng.state, before);
+});
+
+test("the dead that answer roll call fight their own, cannot be hurt, and lie down when it is over", () => {
+  const start = (path = null) => { const r = quietRun({ keeper: "ashe" }); r.weapons = []; r.plan.joins = []; r.hapAt = 1e9; r.path = path; step(r, STEP); r.enemies = []; r.drops = []; return r; };
+  let r = start(); for (let i = 0; i < 12; i++) spawnEnemy(r, "chorister", 60 + i * 6, 0); const far = spawnEnemy(r, "tub", 230, 0); r.grid.rebuild(r.enemies);
+  assert.ok(useSkill(r)); const called = r.enemies.filter((e) => e.called > 0); assert.equal(called.length, 8); assert.ok(!far.called);
+  const hp = called[0].hp; hurtEnemy(r, called[0], 999); assert.equal(called[0].hp, hp, "yours for now");
+  run(r, 2); assert.ok(far.hp < far.maxHp || far.dead); assert.ok(called.every((e) => !e.dead)); assert.equal(r.player.hp, r.player.maxHp);
+  run(r, 4.5); assert.ok(called.every((e) => e.dead));
+  r = start("row"); for (let i = 0; i < 20; i++) spawnEnemy(r, "chorister", 60 + i * 5, 0); r.grid.rebuild(r.enemies); useSkill(r); assert.equal(r.enemies.filter((e) => e.called > 0).length, 14);
+  // Nobody to call is not a mistake, and a great one never answers.
+  r = start(); const b = spawnEnemy(r, "deacon", 120, 0); r.grid.rebuild(r.enemies); assert.ok(useSkill(r)); assert.ok(!b.called); assert.doesNotThrow(() => run(r, 1));
+});
+
+test("paper birds come back, hit harder for whoever they passed, and burn by candlelight", () => {
+  const start = () => { const r = quietRun({ keeper: "ashe" }); r.plan.joins = []; r.hapAt = 1e9; r.player.hp = r.player.maxHp = 1e6; step(r, STEP); r.enemies = []; return r; };
+  // However many there are and however far off it is, they go to whoever they were thrown at.
+  for (const level of [1, 2, 4, 5]) for (const d of [60, 120, 170]) { const r = start(); r.weapons[0].level = level; const e = spawnEnemy(r, "chorister", d, 0); e.hp = e.maxHp = 1e6; for (let i = 0; i < 1.2 / STEP; i++) { e.x = d; e.y = 0; e.stun = 1; step(r, STEP, still); } assert.ok(e.hp <= 1e6 - weapons.birds.levels[level - 1].dmg * 2, `level ${level} at ${d}`); }
+  let r = start(); const t = spawnEnemy(r, "tub", 120, 0); t.hp = t.maxHp = 1e6; let most = 0, burned = false, lost = 0, was = t.hp;
+  for (let i = 0; i < 3 / STEP; i++) { t.x = 120; t.y = 0; step(r, STEP, still); if (t.hp < was) lost = Math.max(lost, was - t.hp); was = t.hp; for (const b of r.shots) most = Math.max(most, b.dmg); }
+  assert.ok(most > weapons.birds.levels[0].dmg * 1.1); assert.ok(lost > weapons.birds.levels[0].dmg, "it is hit again on the way home"); assert.ok(r.shots.length < 6, "they do not pile up");
+  r = start(); r.path = "candlelight"; spawnEnemy(r, "tub", 120, 0).hp = 1e6; r.grid.rebuild(r.enemies); useSkill(r); assert.ok(r.alight > 7);
+  spawnEnemy(r, "tub", 140, 0).hp = 1e6;
+  for (let i = 0; i < 3 / STEP; i++) { step(r, STEP, still); burned ||= r.zones.some((z) => z.kind === "ash"); } assert.ok(burned); run(r, 6); assert.ok(r.alight <= 0);
+});
+
+test("the schoolmistress cannot be bought, and turns up when her five letters have been read", () => {
+  const store = mergeSave({ stubs: 9999 }), r = quietRun({ place: "fen" }); assert.ok(!store.keepers.includes("ashe")); assert.ok(goals[keepers.ashe.goal].gives.keeper === "ashe");
+  for (let i = 1; i < 5; i++) store.seen[`leaf-fen-${i}`] = 1; assert.ok(!reach(store, r).includes("letters"));
+  store.seen["leaf-fen-5"] = 1; assert.ok(reach(store, r).includes("letters")); assert.ok(store.keepers.includes("ashe")); assert.deepEqual(unlocked(["letters"]), []);
+  store.keeper = "ashe"; const back = mergeSave(JSON.parse(JSON.stringify(store))); assert.equal(back.keeper, "ashe"); assert.equal(back.keepers.filter((k) => k === "ashe").length, 1);
+  assert.ok(mergeSave({ seen: store.seen }).keepers.includes("ashe"), "read before she could be met"); assert.ok(!mergeSave({ keepers: ["constructor", "toString"] }).keepers.includes("toString"));
 });

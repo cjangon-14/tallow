@@ -19,7 +19,8 @@ export function dailyNight(day) {
   const seed = (Math.imul(day, 2654435761) ^ 0x7a110) >>> 0, r = createRng(seed);
   // Each place once in every three days, in an order that changes.
   const order = createRng(Math.floor((day - 1) / placeIds.length) * 977 + 5).shuffle([...placeIds]);
-  return { day, seed, place: order[(day - 1) % placeIds.length], keeper: r.pick(Object.keys(keepers)), omen: r.pick(Object.keys(omens)) };
+  // The schoolmistress came on the third day. The nights before her stay as they were.
+  return { day, seed, place: order[(day - 1) % placeIds.length], keeper: r.pick(Object.keys(keepers).slice(0, day > 2 ? 4 : 3)), omen: r.pick(Object.keys(omens)) };
 }
 
 /** Time counts most, then the great ones, then the crowd. After dawn, being quick is worth more. */

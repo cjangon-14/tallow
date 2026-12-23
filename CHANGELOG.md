@@ -3,6 +3,14 @@
 To release a version: add a section here, then change the number in `js/version.js` and `package.json`.
 Fixes raise the last number (1.0.1), new content the middle one (1.1.0), and a big overhaul the first (2.0.0).
 
+## 2.16.0 (23 December 2026)
+
+- A fourth keeper: Winifred Ashe, the schoolmistress. Find all five of her letters in the Sunken Fen to meet her
+- Her skill, Roll Call: the dead nearby answer to their names, fight for you, and then lie down. It can turn into The Whole Row or By Candlelight
+- A new weapon, Paper Birds, and what it becomes: The Whole Class. Any keeper can find it
+- A new charm, Finger of Chalk, brings your skill back sooner
+- The daily night can be hers from 25 December
+
 ## 2.15.2 (23 December 2026)
 
 - The three skills have new, warmer sounds. The hiss is gone from them, and turned down in everything else

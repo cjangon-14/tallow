@@ -170,6 +170,7 @@ export function createAudio(settings) {
     swing: () => every("swing", 0.1) && hiss({ f: 340, to: 1300, q: 1.1, dur: 0.2, gain: 0.24, a: 0.05 }),
     toll: (e) => every("toll", 0.2) && bell(e.big ? 98 : 262, e.big ? 0.2 : 0.075, e.big ? 3.6 : 1.7),
     salt: () => every("salt", 0.2) && hiss({ kind: "highpass", f: 4200, dur: 0.26, gain: 0.045, a: 0.03 }),
+    birds: () => every("birds", 0.18) && [0, 0.045, 0.1].forEach((at) => hiss({ f: rnd(700, 1000), q: 1.6, dur: 0.05, gain: 0.16, at, pan: rnd(-0.3, 0.3) })),
     moths: () => every("moths", 0.4) && [0, 0.05, 0.1, 0.15, 0.2].forEach((at) => hiss({ f: 2400, q: 3, dur: 0.04, gain: 0.05, at, pan: rnd(-0.4, 0.4) })),
     burst: (e, pan) => { if (every("burst", 0.08)) { strikeOf("hit", { gain: 0.16, rate: 0.7, pan }); hiss({ kind: "lowpass", f: 2200, to: 170, dur: 0.3, gain: 0.17, pan }); } },
     take: (e) => {
@@ -260,6 +261,8 @@ export function createAudio(settings) {
       if (e.id === "flare") { strikeOf("hit", { gain: 0.3, rate: 0.7 }); tone({ f: 98, to: 196, dur: 0.9, gain: 0.3, a: 0.09, send: 0.3 }); tone({ type: "triangle", f: 147, to: 294, dur: 1, gain: 0.12, a: 0.14, send: 0.4 }); hiss({ kind: "lowpass", f: 180, to: 620, dur: 0.8, gain: 0.3, a: 0.16 }); [294, 392, 587].forEach((f, i) => bell(f, 0.05, 1.8, 0, 0.1 + i * 0.08)); }
       // A shoulder, a coat, and boots.
       else if (e.id === "charge") { tone({ f: 150, to: 70, dur: 0.4, gain: 0.4, a: 0.01 }); hiss({ kind: "lowpass", f: 240, to: 560, dur: 0.45, gain: 0.35, a: 0.08 }); [0, 0.13, 0.26].forEach((at) => tone({ f: 120, to: 78, dur: 0.1, gain: 0.3, at })); }
+      // The bell on her desk, twice, and names read under the breath.
+      else if (e.id === "rollcall") { bell(392, 0.12, 1.6); bell(392, 0.09, 1.8, 0, 0.2); whisper(-0.4, 1.4, 1.5); whisper(0.4, 1.7, 1.3); tone({ f: 131, to: 98, dur: 1, gain: 0.16, a: 0.06, send: 0.3 }); }
       // One great bell, and then the air goes out of the room.
       else { bell(98, 0.22, 4.5); tone({ f: 233, to: 82, dur: 1.4, gain: 0.14, a: 0.05, send: 0.5 }); }
     },

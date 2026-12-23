@@ -18,7 +18,7 @@ function go(r) {
 }
 
 for (const [i, place] of placeIds.entries()) test(`a night in the ${place} goes on exactly as it would have`, () => {
-  const run = createRun({ seed: 77 + i, place, keeper: ["maud", "crake", "isolde"][i], night: i });
+  const run = createRun({ seed: 77 + i, place, keeper: ["maud", "ashe", "isolde"][i], night: i });
   let checks = 0, biggest = 0;
   for (let k = 0; run.t < 400; k++) {
     go(run);
