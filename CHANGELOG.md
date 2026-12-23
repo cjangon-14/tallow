@@ -3,6 +3,10 @@
 To release a version: add a section here, then change the number in `js/version.js` and `package.json`. Players read this in the game, so run `npm run offline` afterwards.
 Fixes raise the last number (1.0.1), new content the middle one (1.1.0), and a big overhaul the first (2.0.0).
 
+## 3.9.1 (24 December 2026)
+
+- The arms of the Snuffers, Underfolk, Drowned, Blisters and Dipped now come from their shoulders. The Snuffer looked as if it had an arm in its mouth
+
 ## 3.9.0 (24 December 2026)
 
 - Every enemy, boss and horror has been drawn again in the same shape as before, with more in it: hollow faces, cracks, sore joints, folds in the cloth, and shadow cut in with a pen. Anything carrying a flame is lit by it

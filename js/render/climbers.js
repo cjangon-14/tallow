@@ -55,7 +55,9 @@ export function dipped(g, { p, w, a }) {
   g.globalAlpha = 0.55; for (const d of [-1, 1]) { limb(g, "#6d3f2c", [[d * 9 + 2, -44], [d * 12 + 2, -28], [d * 3 + 3, -20]], 5, 3.4); hand(g, "#6d3f2c", d * 3 + 3, -20, d > 0 ? 2.7 : 0.4, 10, 5, 0.8, 1.6); } g.globalAlpha = 1;
   pressedFace(g, 3, -58, 1.75, 0.04, 0.5 + w * 0.8 + a * 0.8); for (const x of [-0.3, 6.4]) oval(g, "#f0a050", x, -60.4, 1);
   // One arm has come through.
-  const e = [mix(27, 39, a) - back * 4, mix(-25, -14, a) - back * 38 + c * 2]; flesh(g, [[13, -43], [24, -39 - back * 12], e], 6, 3.8, C.waxDark, C.skin); hand(g, C.skin, ...e, 1.1 - back * 2.3, 13, 5, 1, 1.8); oval(g, C.waxMid, 14, -43, 6, 7);
+  const e = [mix(27, 39, a) - back * 4, mix(-25, -14, a) - back * 38 + c * 2]; blob(g, "#2a160c", [[7, -44], [10, -52], [17, -50], [20, -42], [17, -35], [10, -36]]); flesh(g, [[13, -43], [24, -39 - back * 12], e], 6, 3.8, C.waxDark, C.skin); hand(g, C.skin, ...e, 1.1 - back * 2.3, 13, 5, 1, 1.8);
+  // The wax it tore through, hanging off the hole in strips.
+  curve(g, C.waxMid, 2.6, [16, -51], [7, -51], [7.5, -42]); curve(g, C.waxMid, 2.4, [7.5, -42], [9, -35], [16, -35]); for (const [x, y, l] of [[8, -40, 9], [11.5, -36, 6], [15.5, -36, 8]]) limb(g, C.wax, [[x, y], [x + 0.4, y + l]], 2, 1.2);
   for (const [x, y, l] of [[-15, -30, 13], [-6, -14, 11], [9, -10, 9], [17, -22, 12]]) { limb(g, C.wax, [[x, y], [x + s * 0.8, y + l]], 3, 4.2); oval(g, C.wax, x + s * 0.8, y + l + 1, 2.3, 3.1); }
   // The hair it was held by.
   for (let i = 0; i < 6; i++) curve(g, C.hair, 1.7, [-2 + i * 1.4, -77], [-3 + i * 1.8 + s, -90], [2 + i * 0.7 + s * 3, -102 - (i % 3) * 3]); line(g, C.linenDark, 3, [-1 + s, -88], [7 + s, -89]);

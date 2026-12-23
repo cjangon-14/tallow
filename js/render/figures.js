@@ -73,6 +73,10 @@ export function snuffer(g, { p, w, a }) {
   for (let i = 0; i < 6; i++) { const k = i / 5, x = mix(1, 3 + lean * 0.7, k), y = mix(-28, -51, k); curve(g, C.skin, 1.1, [x - 4, y + 1], [x + 1, y - 2.5], [x + 4.6, y + 1]); }
   poly(g, C.clothLight, [[-7, -20], [-8 + lean * 0.4, -46], [-3 + lean * 0.7, -57], [-1 + lean * 0.5, -46], [-3, -24]]);
   line(g, C.linenDark, 1.6, [-10, -29], [8, -30]); curve(g, C.linenDark, 1.2, [7, -30], [9 + s * 2, -22], [7 + s * 3, -17]);
+  // The arm comes from the shoulder, under the rim, out of what is left of a sleeve.
+  const up = w * (1 - a), sx = 7 + lean * 0.7, ex = 15 + lean * 0.7 - up * 2, ey = -31 + s - up * 3 + a * 3, hx = 29 + a * 13 - up * 9, hy = -39 + s * 2 - up * 13 + a * 13;
+  flesh(g, [[sx, -46], [ex, ey], [hx, hy]], 4, 2); hand(g, C.skin, hx, hy, 0.25 - up * 0.9 + a * 0.35, 15, 5, 0.85, 1.25, 0.5);
+  poly(g, C.clothDark, [[sx - 5, -50], [sx + 4, -49], [ex + 3, ey - 5], [ex + 1, ey - 1], [ex - 1, ey - 4], [ex - 4, ey + 2], [sx - 4, -39]]); line(g, C.clothLight, 1, [sx + 2, -47], [ex + 1, ey - 6]);
   g.save(); g.translate(5 + lean * 1.2, -57 + a * 9); g.rotate(0.5 + c * 0.05 - w * (1 - a) * 0.75 + a * 1.1);
   // Fingers where a jaw might be.
   for (let i = -3; i <= 3; i++) { const q = s * 0.5 + i; curve(g, i % 2 ? C.skinMid : C.skin, 1.7, [i * 2.6, 8], [i * 3.4, 14], [i * (2.5 + a * 1.6) + Math.sin(q) * 1.6, 19 + Math.abs(Math.cos(q)) * 2 + w * 3]); }
@@ -82,8 +86,6 @@ export function snuffer(g, { p, w, a }) {
   pressedFace(g, 1.4, 0.5, 0.72, 0, 0.9 + w); oval(g, C.brassDark, 0, -24, 2.6, 2.6); oval(g, C.brassLight, 0.6, -24.6, 1);
   curve(g, "rgba(20,14,12,0.8)", 2, [0, -26], [-3 + s * 2, -31], [1 - s * 2, -36]);
   g.restore();
-  const hx = 27 + a * 12 - w * (1 - a) * 9, hy = -44 + s * 2 - w * 9 + a * 12;
-  flesh(g, [[4 + lean, -51], [16 + lean * 0.6, -40 + s], [hx, hy]], 4, 2); hand(g, C.skin, hx, hy, 0.05 - w * 0.6 + a * 0.3, 13, 5, 1.15, 1.5);
 }
 
 // A knot of other people's arms under one head of hair.
@@ -309,6 +311,8 @@ export function blister(g, { p, w, a }) {
   const s = Math.sin(p), c = Math.cos(p), z = 1 + w * 0.3 + a * 0.42, hop = Math.abs(c) * 3 * (1 - w);
   for (const d of [-1, 1]) { const x = d * 6 + s * d * 8, l = Math.max(0, c * d) * 5; flesh(g, [[d * 6, -16], [d * 9 + s * d * 5, -9], [x, -l]], 4, 2.6); hand(g, C.skinMid, x, -l, 0.2, 5, 4, 0.7, 1.4, 0); }
   flesh(g, [[-14, -30 - hop], [-24, -24 + s * 2], [-22 - w * 4, -12 - w * 16]], 3.2, 2, "#54463a", C.skinMid); hand(g, C.skinMid, -22 - w * 4, -12 - w * 16, 1.6 - w * 2.6, 6, 4, 0.9, 1.1);
+  // Both arms are behind it now. There is no room for them anywhere else.
+  const ax = 20 * z + 3; flesh(g, [[12 * z, -31 - hop], [ax, -26 - s * 2], [ax - 1 + w * 4, -13 - w * 18]], 3.2, 2); hand(g, C.skin, ax - 1 + w * 4, -13 - w * 18, 1.4 - w * 2.6, 6.5, 4, 0.9, 1.2);
   g.save(); g.translate(0, -27 - hop); g.scale(z, z * (1 + s * 0.03));
   blob(g, "#7a4030", [[-17, 9], [-20, -4], [-12, -17], [3, -20], [17, -11], [20, 4], [11, 15], [-7, 16]]); blob(g, "#a9654a", [[-9, 8], [-11, -7], [0, -17], [13, -10], [16, 3], [7, 12]]); blob(g, "#c98a66", [[3, 2], [3, -13], [11, -9], [13, 0], [8, 6]]);
   // Veins and blisters, lit from inside.
@@ -318,7 +322,6 @@ export function blister(g, { p, w, a }) {
   for (const [x, q] of [[-3, -9], [2, -8], [9, -9], [13, -11]]) curve(g, "#7a4030", 2, [4, -14], [(x + 4) / 2, -11], [x, q]);
   blob(g, C.skinDark, [[-3, -12], [-4, -20], [-1, -27], [5, -29], [11, -25], [12, -17], [9, -11], [3, -9]]); blob(g, C.skin, [[0, -15], [0, -22], [4, -27], [9, -23], [10, -16], [6, -12]]);
   gaunt(g, [[2.6, -20.6, 1.7], [8, -20.6, 1.5]], { cheeks: [[0.4, -15.6, 1.3], [9.6, -15.6, 1.2, -0.3]], cracks: [[[5, -28], [6, -26], [5, -24.4]]] }); oval(g, C.hole, 2.6, -20.6, 1.6, 2.1, 0.2); oval(g, C.hole, 8, -20.6, 1.4, 2, -0.2); blob(g, C.hole, [[2.6, -15], [5.4, -17], [8.4, -15], [7.6, -11.6 + w * 3], [5.4, -10.6 + w * 3.4], [3.4, -11.6 + w * 3]]); teeth(g, 3, -15.6, 8, -15.6, 4, 1.4, 0.5); for (let i = 0; i < 4; i++) curve(g, C.hair, 0.8, [1 + i * 2, -27], [-3 + i, -26], [-4 + i + s, -19 + i]); g.restore();
-  flesh(g, [[13, -30 - hop], [24, -25 - s * 2], [23 + w * 4, -13 - w * 18]], 3.2, 2); hand(g, C.skin, 23 + w * 4, -13 - w * 18, 1.4 - w * 2.6, 6.5, 4, 0.9, 1.2);
 }
 
 // They dig from the other side. o.k is how far out it has got.
@@ -326,6 +329,7 @@ export function under(g, { p, k = 1 }) {
   const s = Math.sin(p), c = Math.cos(p), sink = (1 - k) * 58;
   oval(g, "#0b0705", 0, 0, 25, 8);
   g.save(); g.beginPath(); g.rect(-60, -110, 120, 112); g.clip(); g.translate(0, sink);
+  const near = [[9, -38], [25, -52 - s * 5], [33 + c * 4, -36 + s * 8]]; flesh(g, near, 6.4, 3.6); hand(g, C.skin, ...near[2], 0.8 - s * 0.3, 18, 5, 1.1, 2.2);
   flesh(g, [[-9, -40], [-22, -52 + s * 4], [-30 + c * 4, -34 - s * 7]], 6, 3.4, "#54463a", C.skinMid); hand(g, C.skinMid, -30 + c * 4, -34 - s * 7, 2.2 + s * 0.3, 16, 5, 1.1, 2);
   blob(g, C.skinDark, [[-13, 6], [-12, -22], [-14, -42], [0, -50], [14, -42], [12, -22], [13, 6]]); blob(g, C.skinMid, [[-6, 4], [-5, -24], [-4, -42], [8, -44], [9, -22], [9, 4]]);
   for (let i = 0; i < 6; i++) for (const d of [-1, 1]) curve(g, C.skin, 1.4, [1, -39 + i * 6], [1 + d * 8, -40 + i * 6], [1 + d * 10, -34 + i * 6]); line(g, C.tooth, 2.4, [1, -42], [1, -4]);
@@ -333,7 +337,7 @@ export function under(g, { p, k = 1 }) {
   // Mostly mouth, packed with earth.
   g.save(); g.translate(2 + s, -54); g.rotate(0.14 + s * 0.1); blob(g, C.skinMid, [[-11, 5], [-12, -8], [-3, -19], [8, -17], [13, -6], [11, 8], [2, 14]]); blob(g, C.skin, [[0, -2], [0, -15], [7, -14], [10, -4]]); blob(g, C.hole, [[-7, 0], [2, -4], [10, 0], [8, 10 + c], [2, 13 + c], [-5, 9]]); teeth(g, -6, -1, 9.5, -1, 7, 5, 1); teeth(g, 7, 10 + c, -4, 9 + c, 5, 4, 1); blob(g, "#3a2818", [[-2, 6], [3, 3], [6, 7], [2, 11]]); gaunt(g, [[-3.5, -8.5, 2], [6, -8.5, 1.8]], { cheeks: [[-8, 1, 2]], cracks: [[[4, -17], [5, -14.6], [3.8, -12.6]]] }); oval(g, C.hole, -3.5, -8.5, 2.2, 1.5, 0.4); oval(g, C.hole, 6, -8.5, 2, 1.4, -0.4);
   for (let i = 0; i < 5; i++) curve(g, C.hair, 1.2, [-6 + i * 2.4, -17], [-12 + i, -8], [-13 + i * 1.5 + s * 2, 4]); g.restore();
-  const near = [[10, -40], [24, -54 - s * 5], [33 + c * 4, -36 + s * 8]]; flesh(g, near, 6.4, 3.6); hand(g, C.skin, ...near[2], 0.8 - s * 0.3, 18, 5, 1.1, 2.2);
+
   g.restore();
   for (let i = 0; i < 13; i++) { const q = (i / 13) * TAU; if (Math.sin(q) > -0.35) oval(g, i % 2 ? "#3b2d1f" : "#271c13", Math.cos(q) * 25, Math.sin(q) * 7 + 1, 6.5, 4); }
 }
@@ -360,7 +364,7 @@ export function drowned(g, { p, w, a }) {
   g.save(); g.translate(0, -29); g.rotate(0.22 + reach * 0.5 - w * (1 - a) * 0.5 + s * 0.05);
   // Swollen, and tied with weed.
   blob(g, D, [[-13, 6], [-15, -10], [-10, -28], [2, -34], [12, -26], [15, -8], [11, 7], [0, 10]]); blob(g, M, [[-6, 6], [-8, -10], [-3, -27], [8, -26], [13, -9], [9, 6]]); blob(g, P, [[4, 0], [3, -14], [7, -24], [11, -12], [9, 0]]); for (let i = 0; i < 4; i++) curve(g, "#28321f", 2.4, [-13, -22 + i * 8], [0, -17 + i * 8], [13, -23 + i * 8]); oval(g, C.hole, 4, -6, 3.4, 4.6); curve(g, "#101712", 3, [4, -5], [9, 0], [6 + s * 2, 7]);
-  const arm = (y, far) => { const f = [mix(17, 50, reach), mix(-12, -20, reach) + y]; flesh(g, [[4, -26 + y * 0.5], [mix(16, 27, reach), -25 + y], f], 5.2, 3.2, D, far ? M : P); hand(g, far ? M : P, ...f, mix(1.2, 0.05, reach), 15, 5, 0.7 + reach * 0.6, 1.7); }; arm(-5, true);
+  const arm = (y, far) => { const f = [mix(far ? 17 : 15, 50, reach), mix(far ? -12 : 0, -20, reach) + y]; flesh(g, [far ? [4, -28] : [-1, -18], far ? [mix(16, 27, reach), -30] : [mix(9, 24, reach), mix(-7, -17, reach)], f], 5.2, 3.2, D, far ? M : P); hand(g, far ? M : P, ...f, mix(1.2, 0.05, reach), 15, 5, 0.7 + reach * 0.6, 1.7); }; arm(-5, true);
   g.save(); g.translate(5, -36); g.rotate(-0.1 - w * 0.3); blob(g, D, [[-9, 5], [-10, -9], [-1, -16], [9, -13], [12, -4], [9, 7], [0, 10]]); blob(g, M, [[-4, 5], [-5, -8], [3, -14], [10, -9], [10, 3], [4, 8]]); gaunt(g, [[2, -4.5, 2.4], [8, -4.5, 2.1]], { cheeks: [[0, 2, 2], [10, 2, 1.6, -0.3]] }); for (const [x, y] of [[9, 7], [11, 4], [7, 8]]) { oval(g, "#262c24", x, y, 1.5); oval(g, "#9aa58c", x, y - 0.3, 0.9); oval(g, C.hole, x, y - 0.3, 0.4); } oval(g, "#c6cdb0", 2, -4.5, 2.6); oval(g, "#c6cdb0", 8, -4.5, 2.3); oval(g, C.hole, 5.5, 4, 2.8, 1.8 + Math.max(w, a) * 4); for (let i = 0; i < 8; i++) curve(g, i % 2 ? "#0f1511" : "#1e281e", 2.2, [-6 + i * 1.7, -13], [-13 + i * 1.5, 0], [-12 + i * 1.8 + s * 2, 17 + (i % 3) * 5]); g.restore(); arm(3, false);
   for (const x of [-9, 1, 9]) line(g, "#9db3a4", 1.2, [x, 9 + (c + 1) * 2], [x, 14 + (c + 1) * 3]); g.restore();
 }
