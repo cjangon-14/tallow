@@ -57,6 +57,7 @@ body { user-select: none; -webkit-user-select: none; }
 #skill:active { scale: .94; }
 
 #stick { position: fixed; left: -56px; top: -56px; width: 112px; height: 112px; border: 1px solid rgba(220, 200, 142, .32); border-radius: 50%; pointer-events: none; }
+#stick::before { content: ""; position: absolute; inset: 0; border-radius: 50%; background: radial-gradient(circle, rgba(220, 200, 142, .12), rgba(20, 10, 5, .3) 70%); } #stick:not(.held) { opacity: .6; } #stick.held { border-color: rgba(255, 190, 110, .6); } #stick.held i { background: rgba(255, 190, 110, .6); }
 #stick i { position: absolute; left: 34px; top: 34px; width: 42px; height: 42px; border-radius: 50%; background: rgba(220, 200, 142, .34); }
 
 #caption { position: fixed; left: 50%; bottom: calc(76px + var(--safe-b)); transform: translateX(-50%); width: min(560px, 86vw); margin: 0; text-align: center; font-style: italic; color: var(--pale); text-shadow: 0 0 6px #000, 0 1px 2px #000; opacity: 0; transition: opacity .5s; pointer-events: none; }
@@ -241,6 +242,11 @@ h2 small { font: italic 19px/1 var(--serif); color: var(--dim); }
   #map { right: 6px; top: calc(66px + var(--safe-t)); width: 100px; height: 100px; } #boss { width: min(540px, 62vw); }
   .title { flex-direction: row; gap: 24px; } .wordmark { width: 42vw; } #screen.on { padding-block: 8px; } .level.sheet { padding: 23px 30px; } .level .pick { min-height: 0; padding: 14px 16px 10px; } .level h1 { font-size: 32px; margin-bottom: 8px; } .level .pick .icon { width: 44px; height: 44px; } .level .row { margin-top: 8px; }
 }
+.toggle.word { font-size: 21px; padding-inline: 10px; justify-content: center; text-align: center; } .toggle.word::before { content: none; }
+
+/* Thumbs the other way round. */
+.lefty #skill { right: auto; left: 12px; } .lefty #kit { left: auto; right: 12px; justify-content: end; }
+@media (max-height: 499px) { .locked:not(.lefty) #kit { left: 182px; } .locked.lefty #kit { right: 182px; } }
 @media (prefers-reduced-motion: reduce) { #skill.look, .grain, .flame, .level .pick, .lid.jolt canvas { animation: none; } }
 @media (forced-colors: active) { button[data-mat]:focus-visible { outline-color: Highlight; } }
 

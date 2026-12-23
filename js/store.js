@@ -10,8 +10,10 @@ import { placeIds } from "./engine/places.js";
 const KEY = "tallow:v1";
 const calm = typeof matchMedia === "function" && matchMedia("(prefers-reduced-motion: reduce)").matches;
 
+const coarse = typeof matchMedia === "function" && matchMedia("(pointer: coarse)").matches;
+
 const fresh = () => ({
-  settings: { volume: 0.8, ambience: 0.9, effects: 0.85, shake: calm ? 0 : 0.8, flashes: !calm, scares: true, captions: true, hints: true, map: true },
+  settings: { volume: 0.8, ambience: 0.9, effects: 0.85, shake: calm ? 0 : 0.8, flashes: !calm, scares: true, captions: true, hints: true, map: true, stick: "dynamic", lefty: false, full: coarse, buzz: true },
   stubs: 0, meta: {}, keepers: ["maud"], keeper: "maud", nights: 0, best: [], runs: 0, wins: 0, seen: {}, taught: [], goals: [], dawns: [], endless: { t: 0, kills: 0 }, daily: { streak: 0, best: 0, nights: [] }, board: { id: "", name: "", tag: 0, sent: 0, auto: false }, cloud: { words: "", rev: 0, at: 0, mark: "" },
 });
 
@@ -20,7 +22,7 @@ export function mergeSave(raw) {
   if (!raw || typeof raw !== "object") return base;
   const num = (v, d) => (Number.isFinite(v) && v >= 0 ? v : d);
   const out = { ...base, settings: { ...base.settings } };
-  for (const [k, v] of Object.entries(raw.settings ?? {})) if (k in base.settings && typeof v === typeof base.settings[k] && (typeof v !== "number" || (v >= 0 && v <= 1))) out.settings[k] = v;
+  for (const [k, v] of Object.entries(raw.settings ?? {})) if (k in base.settings && typeof v === typeof base.settings[k] && (typeof v !== "number" || (v >= 0 && v <= 1)) && (typeof v !== "string" || ["dynamic", "locked"].includes(v))) out.settings[k] = v;
   for (const k of ["stubs", "nights", "runs", "wins"]) out[k] = Math.floor(num(raw[k], 0));
   out.nights = Math.min(out.nights, 2);
   if (raw.meta && typeof raw.meta === "object") for (const [k, v] of Object.entries(raw.meta)) if (Object.hasOwn(chandlery, k) && num(v, 0)) out.meta[k] = Math.min(chandlery[k].max, Math.floor(v));

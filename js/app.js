@@ -5,6 +5,7 @@ const apple = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.userAge
 
 let offer = null, waiting = null, asked = false;
 export const app = {
+  get installed() { return inApp; },
   /** "ask" if the browser can do it, "tell" if only the person can, or null. */
   get install() { return inApp ? null : offer ? "ask" : apple ? "tell" : null; },
   get update() { return !!waiting; },

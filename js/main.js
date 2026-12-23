@@ -40,7 +40,18 @@ let left = 0, last = 0, endT = 0, shownAt = 0, speed = 1, bot = null, botMove = 
 let guide = createGuide(store.taught);
 const touch = matchMedia("(pointer: coarse)").matches;
 const setup = { keeper: store.keeper, night: store.nights, omens: [], omen: null };
-const input = createInput(canvas, document.getElementById("stick"), () => mode === "play");
+const input = createInput(canvas, document.getElementById("stick"), () => mode === "play", store.settings);
+const sides = () => { document.body.classList.toggle("lefty", store.settings.lefty && touch); document.body.classList.toggle("locked", store.settings.stick === "locked" && touch); };
+/** Browsers only allow this straight after a press, so it is asked for by whatever starts the night. */
+function fill(on) {
+  const now = !!document.fullscreenElement;
+  if (on && !now && store.settings.full && document.fullscreenEnabled && !app.installed) document.documentElement.requestFullscreen({ navigationUI: "hide" }).catch(() => {});
+  else if (!on && now) document.exitFullscreen().catch(() => {});
+}
+// Leaving full screen by a swipe or Escape should never cost anybody the night.
+document.addEventListener("fullscreenchange", () => { if (!document.fullscreenElement) pause(); });
+const buzz = (ms) => { if (store.settings.buzz && touch) navigator.vibrate?.(ms); };
+const BUZZ = { hurt: 28, level: [18, 40, 18], evolve: [30, 50, 60], skill: 22, relight: 80, dead: 160, boss: [60, 80, 60] };
 
 /* Grain: one small noise tile, moved about by CSS. */
 {
@@ -84,6 +95,7 @@ function begin(seed = (Math.random() * 2 ** 32) >>> 0, where = null, daily = nul
   run.counts = !!daily && keepDaily(store, resultOf(run, run.daily));
   if (run.counts) save(store);
   view.reset(); input.clear(); ui.hide(); ui.quiet(); ui.showHud(true); ui.hud(run); vitals(run, 0, 0); minimap(run, 0, 1);
+  fill(true); sides();
   mode = "play"; left = 0; botMove = null; guide = createGuide(store.taught);
   ui.card([places[run.place].name, places[run.place].text], 4200);
   text.openings[run.place].forEach((l, i) => setTimeout(() => { if (run?.t < 16 && mode === "play") ui.caption(l, 3600); }, 700 + i * 4300));
@@ -115,7 +127,7 @@ function finish() {
   const paid = settle();
   const daily = run.daily ? { result: resultOf(run, run.daily), counted: run.counts } : null;
   run.counts = false;
-  ui.showHud(false); ui.quiet();
+  ui.showHud(false); ui.quiet(); input.clear();
   mode = "menu"; shownAt = performance.now();
   ui.screens.end(run, { ...paid, daily });
   const day = daily?.counted ? daily.result.day : 0;
@@ -126,7 +138,7 @@ function finish() {
 function atDawn() {
   if (run.daily) return finish();
   settle();
-  ui.showHud(false); ui.quiet();
+  ui.showHud(false); ui.quiet(); input.clear();
   mode = "menu"; shownAt = performance.now();
   ui.screens.dawn(run);
 }
@@ -144,14 +156,14 @@ addEventListener("pagehide", keep);
 document.addEventListener("visibilitychange", () => { if (document.hidden) keep(); });
 
 function pause() { if (mode !== "play") return; mode = "paused"; ui.hint(null); input.clear(); ui.screens.pause(run); audio.play({ t: "ui" }); }
-function resume() { ui.hide(); mode = "play"; left = 0; input.clear(); }
+function resume() { fill(true); sides(); ui.hide(); mode = "play"; left = 0; input.clear(); }
 
 /** Everything a button can ask for. */
 function act(name, value, el) {
   audio.start();
   if (name !== "set" && name !== "choose" && name !== "rarity" && name !== "reveal") audio.play({ t: "ui" });
   if (name === "accept") { ui.screens.title(); sync(); }
-  else if (name === "title") { scene = attract(); run = null; view.reset(); ui.screens.title(); sync(); }
+  else if (name === "title") { fill(false); scene = attract(); run = null; view.reset(); ui.screens.title(); sync(); }
   else if (name === "setup") { newOmens(); ui.screens.setup(setup); }
   else if (["shop", "best", "settings", "help", "register", "daily", "goals"].includes(name)) ui.screens[name]();
   else if (name === "keeper") {
@@ -178,7 +190,8 @@ function act(name, value, el) {
   else if (name === "share") share(Number(value));
   else if (name === "buy") { const n = store.meta[value] ?? 0, cost = upgradeCost(value, n); if (n < chandlery[value].max && store.stubs >= cost) { store.stubs -= cost; store.meta[value] = n + 1; save(store); ui.screens.shop(); refocus(`buy:${value}`); } }
   else if (name === "toggle") { store.settings[value] = !store.settings[value]; el.setAttribute("aria-pressed", store.settings[value]); el.textContent = store.settings[value] ? "On" : "Off"; save(store); }
-  else if (name === "set") { store.settings[value] = Number(el.value); audio.mix(); save(store); }
+  else if (name === "stick") { store.settings.stick = store.settings.stick === "locked" ? "dynamic" : "locked"; el.textContent = store.settings.stick === "locked" ? "Locked" : "Dynamic"; save(store); }
+  else if (name === "set") { store.settings[value] = Number(el.value); audio.mix(); if (value === "effects" || value === "volume") audio.play({ t: "hit" }); save(store); }
   else if (name === "wipe") { if (el.dataset.sure) { wipe(store); setup.keeper = "maud"; setup.night = 0; ui.screens.settings(); } else { el.dataset.sure = "1"; el.textContent = "Press again to erase everything"; } }
   else if (name === "reteach") { store.taught.length = 0; store.settings.hints = true; save(store); el.textContent = "They will be back tonight"; el.disabled = true; }
   else if (name === "carry") ui.screens.carry(toCode(store));
@@ -357,6 +370,7 @@ function present(e) {
   if (store.settings.hints) guide.hear(e);
   if (e.t === "face" && !store.settings.scares) return audio.play({ t: "scream" }, run);
   audio.play(e, run);
+  if (BUZZ[e.t]) buzz(BUZZ[e.t]);
   const say = (l, ms) => store.settings.captions && ui.caption(l, ms);
   if (e.t === "face") view.showFace();
   else if (e.t === "voice") ui.caption(text.voices[e.n % text.voices.length], 3400);
@@ -397,6 +411,7 @@ function frame(now) {
     }
     if (left > STEP * 6) left = 0; // a stall is not paid back as a burst
     ui.hint(store.settings.hints && mode === "play" ? guide.step(run, dt, { touch, map: store.settings.map }) : null, guide.current === "skill");
+    if (mode === "play") input.rest();
     ui.hud(run); vitals(run, now / 1000, dt); minimap(run, now / 1000, dt);
     view.pace(raw);
   } else if (mode === "ending" && (endT -= dt) <= 0) run.status === "won" ? atDawn() : finish();

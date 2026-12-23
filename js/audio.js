@@ -2,11 +2,15 @@
  * All sound is synthesised here with the Web Audio API: no samples, no downloads.
  * Ambience follows the director's tension; cues are panned to where they come from.
  */
+import { cookAll, climb, marks } from "./impacts.js";
+
+/** How loud the mood is next to the fighting. Set by measuring both, not by ear. */
+const MOOD = 0.46;
 const rnd = (a, b) => a + Math.random() * (b - a);
 
 export function createAudio(settings) {
-  let ctx = null, master, amb, sfx, wet, noiseBuf, drone, wind, dread, choirGain, ring;
-  let beat = 0, breath = 6, hymn = 14, place = 5, hushT = 0, tension = 0, lastAt = {};
+  let ctx = null, master, amb, mood, duck, sfx, made, wet, noiseBuf, drone, wind, dread, choirGain, ring;
+  let beat = 0, breath = 6, hymn = 14, place = 5, hushT = 0, tension = 0, lastAt = {}, row = { drip: 0, dripAt: -9, kill: 0, killAt: -9 };
 
   /** Pass an OfflineAudioContext to measure the mix without speakers. */
   function start(context) {
@@ -25,8 +29,12 @@ export function createAudio(settings) {
     const half = ctx.createGain(), round = ctx.createWaveShaper();
     half.gain.value = 0.5; round.curve = Float32Array.from({ length: 1025 }, (_, i) => Math.tanh((i / 512 - 1) * 2) * 0.96);
     master = ctx.createGain(); master.connect(limit); limit.connect(half); half.connect(round); round.connect(ctx.destination);
-    amb = ctx.createGain(); amb.connect(master);
+    // Everything that is mood goes through one door, which closes a little whenever something lands.
+    duck = ctx.createGain(); duck.connect(master);
+    amb = ctx.createGain(); amb.connect(duck);
+    mood = ctx.createGain(); mood.connect(duck);
     sfx = ctx.createGain(); sfx.connect(master);
+    made = cookAll(ctx);
 
     // A cold stone room.
     const ir = ctx.createBuffer(2, ctx.sampleRate * 2.8, ctx.sampleRate);
@@ -57,7 +65,8 @@ export function createAudio(settings) {
     if (!ctx) return;
     const t = ctx.currentTime;
     master.gain.setTargetAtTime(settings.volume * 0.9, t, 0.05);
-    amb.gain.setTargetAtTime(settings.ambience, t, 0.05);
+    amb.gain.setTargetAtTime(settings.ambience * MOOD, t, 0.05);
+    mood.gain.setTargetAtTime(settings.ambience * 1.1, t, 0.05);
     sfx.gain.setTargetAtTime(settings.effects * 2.3, t, 0.05);
   }
 
@@ -67,16 +76,24 @@ export function createAudio(settings) {
     if (send) { const s = ctx.createGain(); s.gain.value = send * settings.effects; p.connect(s); s.connect(wet); }
     return p;
   }
+  /** One of the recordings. No two in a row are quite the same. */
+  function strikeOf(id, { gain = 0.5, rate = 1, pan = 0, send = 0, vary = 0.07 } = {}) {
+    const s = ctx.createBufferSource(), g = ctx.createGain(), takes = made[id];
+    s.buffer = takes[Math.floor(Math.random() * takes.length)]; s.playbackRate.value = rate * rnd(1 - vary, 1 + vary); g.gain.value = gain;
+    s.connect(g); g.connect(out(pan, send)); s.start();
+  }
+  /** The mood steps back for a moment. */
+  function dip(to, back) { const t = ctx.currentTime; duck.gain.cancelScheduledValues(t); duck.gain.setTargetAtTime(to, t, 0.012); duck.gain.setTargetAtTime(1, t + 0.07, back); }
   function env(g, t, peak, a, dur) { g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(peak, t + a); g.gain.exponentialRampToValueAtTime(0.0001, t + dur); }
-  function tone({ type = "sine", f, to = f, dur = 0.3, gain = 0.2, a = 0.005, pan = 0, send = 0, at = 0 }) {
+  function tone({ type = "sine", f, to = f, dur = 0.3, gain = 0.2, a = 0.005, pan = 0, send = 0, at = 0, bus: b = sfx }) {
     const t = ctx.currentTime + at, o = ctx.createOscillator(), g = ctx.createGain();
     o.type = type; o.frequency.setValueAtTime(f, t); o.frequency.exponentialRampToValueAtTime(Math.max(20, to), t + dur);
-    env(g, t, gain, a, dur); o.connect(g); g.connect(out(pan, send)); o.start(t); o.stop(t + dur + 0.05);
+    env(g, t, gain, a, dur); o.connect(g); g.connect(out(pan, send, b)); o.start(t); o.stop(t + dur + 0.05);
   }
-  function hiss({ kind = "bandpass", f = 1000, to = f, q = 1, dur = 0.2, gain = 0.2, a = 0.004, pan = 0, send = 0, at = 0 }) {
+  function hiss({ kind = "bandpass", f = 1000, to = f, q = 1, dur = 0.2, gain = 0.2, a = 0.004, pan = 0, send = 0, at = 0, bus: b = sfx }) {
     const t = ctx.currentTime + at, s = ctx.createBufferSource(), x = filter(kind, f, q), g = ctx.createGain();
     s.buffer = noiseBuf; x.frequency.setValueAtTime(f, t); x.frequency.exponentialRampToValueAtTime(Math.max(30, to), t + dur);
-    env(g, t, gain, a, dur); s.connect(x); x.connect(g); g.connect(out(pan, send)); s.start(t, Math.random() * 1.5, dur + 0.05);
+    env(g, t, gain, a, dur); s.connect(x); x.connect(g); g.connect(out(pan, send, b)); s.start(t, Math.random() * 1.5, dur + 0.05);
   }
   const every = (name, gap) => { const t = ctx.currentTime; if (t - (lastAt[name] ?? -9) < gap) return false; lastAt[name] = t; return true; };
 
@@ -104,7 +121,7 @@ export function createAudio(settings) {
         o.type = "sawtooth"; o.frequency.setValueAtTime(f * det, t); o.frequency.linearRampToValueAtTime(f * det * bend, t + each * 1.3);
         v.frequency.value = rnd(4.2, 5.6); vg.gain.value = f * 0.009; v.connect(vg); vg.connect(o.frequency);
         g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(gain, t + each * 0.4); g.gain.linearRampToValueAtTime(0.0001, t + each * 1.35);
-        o.connect(a); o.connect(b); a.connect(g); b.connect(g); g.connect(choirGain); const s = ctx.createGain(); s.gain.value = 0.9 * settings.ambience; g.connect(s); s.connect(wet);
+        o.connect(a); o.connect(b); a.connect(g); b.connect(g); g.connect(choirGain); const s = ctx.createGain(); s.gain.value = 0.5 * settings.ambience; g.connect(s); s.connect(wet);
         o.start(t); v.start(t); o.stop(t + each * 1.4); v.stop(t + each * 1.4);
       }
     });
@@ -117,24 +134,36 @@ export function createAudio(settings) {
   }
 
   const sounds = {
-    hit: () => every("hit", 0.05) && hiss({ kind: "lowpass", f: rnd(900, 1500), to: 260, dur: 0.08, gain: 0.2 }),
-    die: (e, pan) => { if (e.boss) { shriek(0.7, 2.2); thud(0.7); } else if (every("die", 0.045)) { hiss({ kind: "lowpass", f: rnd(500, 900), to: 120, dur: 0.19, gain: 0.3, pan }); if (Math.random() < 0.13) tone({ type: "sawtooth", f: rnd(170, 260), to: rnd(80, 120), dur: 0.36, gain: 0.03, a: 0.04, pan, send: 0.7 }); } },
-    throw: () => every("throw", 0.12) && hiss({ f: 900, to: 420, q: 1.4, dur: 0.14, gain: 0.07 }),
+    hit: (e, pan) => {
+      if (e.crit && every("crit", 0.09)) { strikeOf("crit", { gain: 0.24, pan }); dip(0.55, 0.2); }
+      else if (every("hit", 0.06)) { strikeOf("hit", { gain: 0.15, pan, vary: 0.13 }); dip(0.7, 0.16); }
+    },
+    die: (e, pan) => { if (e.boss) { shriek(0.7, 2.2); strikeOf("heavy", { gain: 0.9, send: 0.4 }); dip(0.15, 0.9); return; }
+      const t = ctx.currentTime; row.kill = t - row.killAt < 1.6 ? row.kill + 1 : 1; row.killAt = t;
+      // Marked rather than counted out loud: a deep bell that climbs each time.
+      if (marks(row.kill)) { const n = row.kill < 100 ? [10, 25, 50].indexOf(row.kill) : Math.min(6, 2 + row.kill / 100); bell(131 * climb(n), 0.13, 1.6); strikeOf("heavy", { gain: 0.3, rate: 1.5 }); dip(0.35, 0.4); }
+      if (every("die", 0.055)) { strikeOf("kill", { gain: 0.21, pan, rate: 1 + Math.min(row.kill, 40) * 0.004, vary: 0.1 }); dip(0.5, 0.22); if (Math.random() < 0.13) tone({ type: "sawtooth", f: rnd(170, 260), to: rnd(80, 120), dur: 0.36, gain: 0.03, a: 0.04, pan, send: 0.7 }); } },
+    throw: () => every("throw", 0.12) && hiss({ f: 900, to: 420, q: 1.4, dur: 0.14, gain: 0.3 }),
     nails: () => every("nails", 0.12) && [0, 0.025].forEach((at) => tone({ type: "triangle", f: rnd(2100, 2700), to: 1500, dur: 0.08, gain: 0.035, at })),
-    swing: () => every("swing", 0.1) && hiss({ f: 340, to: 1300, q: 1.1, dur: 0.2, gain: 0.17, a: 0.06 }),
+    swing: () => every("swing", 0.1) && hiss({ f: 340, to: 1300, q: 1.1, dur: 0.2, gain: 0.24, a: 0.05 }),
     toll: (e) => every("toll", 0.2) && bell(e.big ? 98 : 262, e.big ? 0.2 : 0.075, e.big ? 3.6 : 1.7),
     salt: () => every("salt", 0.2) && hiss({ kind: "highpass", f: 4200, dur: 0.26, gain: 0.045, a: 0.03 }),
     moths: () => every("moths", 0.4) && [0, 0.05, 0.1, 0.15, 0.2].forEach((at) => hiss({ f: 2400, q: 3, dur: 0.04, gain: 0.05, at, pan: rnd(-0.4, 0.4) })),
-    burst: (e, pan) => every("burst", 0.07) && hiss({ kind: "lowpass", f: 1500, to: 170, dur: 0.3, gain: 0.13, pan }),
+    burst: (e, pan) => { if (every("burst", 0.08)) { strikeOf("hit", { gain: 0.16, rate: 0.7, pan }); hiss({ kind: "lowpass", f: 2200, to: 170, dur: 0.3, gain: 0.17, pan }); } },
     take: (e) => {
-      if (e.kind === "tallow") return every("tallow", 0.045) && tone({ f: rnd(500, 620), to: 350, dur: 0.08, gain: 0.07 });
+      if (e.kind === "tallow") {
+        if (!every("tallow", 0.05)) return;
+        const t = ctx.currentTime; row.drip = t - row.dripAt < 0.7 ? row.drip + 1 : 0; row.dripAt = t;
+        // Climbs while they keep coming, and gets out of the way when there are a great many.
+        return strikeOf("drip", { gain: 0.13 / (1 + Math.max(0, row.drip - 10) * 0.05), rate: climb(row.drip), vary: 0.004 });
+      }
       if (e.kind === "oil") { hiss({ kind: "lowpass", f: 400, to: 1700, dur: 0.7, gain: 0.2, a: 0.25 }); } else if (e.kind !== "reliquary") [0, 0.09, 0.2].forEach((at) => tone({ f: 330 - at * 500, to: 200, dur: 0.12, gain: 0.12, at }));
     },
-    hurt: () => { thud(0.5); hiss({ f: 1300, to: 500, q: 2, dur: 0.22, gain: 0.17 }); },
+    hurt: () => { strikeOf("heavy", { gain: 0.5, rate: 1.7 }); dip(0.35, 0.35); hiss({ f: 1300, to: 500, q: 2, dur: 0.22, gain: 0.17 }); },
     snuff: () => { hiss({ kind: "highpass", f: 2600, to: 900, dur: 0.6, gain: 0.24, send: 0.4 }); },
     crouch: (e, pan) => every("crouch", 0.25) && [0, 0.06, 0.11, 0.19, 0.24].forEach((at) => hiss({ f: rnd(900, 2300), q: 9, dur: 0.035, gain: 0.6, at, pan, send: 0.3 })),
     spit: (e, pan) => every("spit", 0.2) && tone({ type: "sawtooth", f: 190, to: 95, dur: 0.24, gain: 0.05, pan, send: 0.5 }),
-    pop: (e, pan) => { if (every("pop", 0.07)) { hiss({ kind: "lowpass", f: 1300, to: 120, dur: 0.32, gain: 0.32, pan, send: 0.2 }); tone({ f: 150, to: 48, dur: 0.2, gain: 0.26, pan }); } },
+    pop: (e, pan) => { if (every("pop", 0.07)) { hiss({ kind: "lowpass", f: 1300, to: 120, dur: 0.32, gain: 0.32, pan, send: 0.2 }); strikeOf("kill", { gain: 0.4, rate: 0.72, pan }); dip(0.45, 0.25); } },
     swell: (e, pan) => every("swell", 0.2) && tone({ type: "sawtooth", f: 90, to: 260, dur: 0.75, gain: 0.045, a: 0.4, pan, send: 0.3 }),
     beckon: (e, pan) => { if (every("beckon", 0.5)) { tone({ f: 311, to: 294, dur: 1.2, gain: 0.06, a: 0.4, pan, send: 0.9 }); tone({ f: 370, to: 349, dur: 1.2, gain: 0.045, a: 0.5, pan, send: 0.9 }); } },
     raise: (e, pan) => every("raise", 0.12) && hiss({ kind: "lowpass", f: 300, to: 900, dur: 0.4, gain: 0.16, a: 0.2, pan }),
@@ -142,16 +171,16 @@ export function createAudio(settings) {
     erupt: (e, pan) => every("erupt", 0.1) && thud(0.6, pan),
     fling: () => every("fling", 0.2) && [0, 0.05, 0.11].forEach((at) => tone({ type: "triangle", f: rnd(1300, 1900), to: 900, dur: 0.06, gain: 0.03, at })),
     settrap: () => every("settrap", 0.3) && tone({ type: "square", f: 640, to: 420, dur: 0.04, gain: 0.025 }),
-    jaws: (e, pan) => { if (every("jaws", 0.09)) { tone({ type: "square", f: 880, to: 260, dur: 0.07, gain: 0.07, pan, send: 0.3 }); hiss({ f: 2600, to: 900, q: 3, dur: 0.09, gain: 0.25, pan }); } },
+    jaws: (e, pan) => { if (every("jaws", 0.09)) { tone({ type: "square", f: 880, to: 260, dur: 0.07, gain: 0.07, pan, send: 0.3 }); hiss({ f: 2600, to: 900, q: 3, dur: 0.09, gain: 0.25, pan }); strikeOf("crit", { gain: 0.24, rate: 0.85, pan }); } },
     stitch: () => every("stitch", 0.12) && [0, 0.03, 0.06].forEach((at) => tone({ type: "triangle", f: 700 + at * 7000, to: 520, dur: 0.05, gain: 0.03, at })),
     breath: (e, pan) => every("breath", 0.09) && hiss({ kind: "lowpass", f: 500, to: 1900, dur: 0.34, gain: 0.2, a: 0.05, pan, send: 0.2 }),
     snap: (e, pan) => every("snap", 0.09) && [0, 0.03].forEach((at) => hiss({ f: rnd(1500, 2300), q: 6, dur: 0.03, gain: 0.4, at, pan })),
     clamp: (e, pan) => every("clamp", 0.12) && bell(rnd(168, 180), 0.12, 0.9, pan),
     heave: (e, pan) => every("heave", 0.3) && tone({ type: "sawtooth", f: 62, to: 118, dur: 0.85, gain: 0.09, a: 0.5, pan, send: 0.4 }),
-    slam: (e, pan) => { if (every("slam", 0.1)) { thud(0.8, pan); hiss({ kind: "lowpass", f: 420, to: 90, dur: 0.4, gain: 0.3, pan, send: 0.3 }); } },
+    slam: (e, pan) => { if (every("slam", 0.1)) { strikeOf("heavy", { gain: 0.85, pan, send: 0.3 }); dip(0.3, 0.5); hiss({ kind: "lowpass", f: 420, to: 90, dur: 0.4, gain: 0.3, pan, send: 0.3 }); } },
     weep: (e, pan) => every("weep", 0.3) && tone({ f: rnd(420, 470), to: 330, dur: 0.6, gain: 0.035, a: 0.2, pan, send: 0.8 }),
-    level: () => { bell(196, 0.1, 2.4); bell(233, 0.07, 2.4); },
-    evolve: () => { bell(98, 0.2, 4); sing([233, 277, 349], 0.7, 0.07); },
+    level: () => { dip(0.2, 1.1); strikeOf("heavy", { gain: 0.42, rate: 1.25, send: 0.3 }); [196, 233, 294, 392].forEach((f, i) => bell(f, 0.1, 1.8, 0, i * 0.075)); hiss({ kind: "lowpass", f: 300, to: 3600, dur: 0.7, gain: 0.2, a: 0.25, send: 0.4 }); },
+    evolve: () => { dip(0.1, 1.6); strikeOf("heavy", { gain: 0.85, send: 0.5 }); [392, 466, 587, 784].forEach((f, i) => bell(f, 0.07, 2.6, 0, 0.12 + i * 0.1)); bell(98, 0.2, 4); sing([233, 277, 349], 0.7, 0.07); },
     reliquary: () => { hiss({ f: 500, to: 180, q: 7, dur: 0.8, gain: 0.32, a: 0.2, send: 0.5 }); bell(147, 0.11, 3); },
     vent: (e, pan) => { if (every("vent", 0.12)) { const far = Math.min(1, Math.abs(pan) / 2); hiss({ kind: "lowpass", f: 260, to: 1500, dur: 1.3, gain: 0.34 * (1 - far * 0.7), a: 0.12, pan, send: 0.3 }); tone({ f: 70, to: 44, dur: 0.7, gain: 0.24 * (1 - far * 0.7), pan }); } },
     wade: () => every("wade", 0.4) && [0, 0.13].forEach((at) => hiss({ kind: "lowpass", f: 900, to: 260, dur: 0.24, gain: 0.26, a: 0.03, at })),
@@ -185,7 +214,7 @@ export function createAudio(settings) {
     flood: () => { hiss({ kind: "lowpass", f: 240, to: 900, dur: 1.6, gain: 0.45, a: 0.5, send: 0.4 }); thud(0.4); },
     stoke: () => { bell(98, 0.16, 2.4); hiss({ kind: "lowpass", f: 200, to: 1700, dur: 1.5, gain: 0.42, a: 0.9 }); },
     bossstate: (e, pan) => { if (e.state === "reach") hiss({ f: 300, to: 2100, q: 5, dur: 0.85, gain: 0.3, a: 0.7, pan, send: 0.4 }); else if (e.state === "sing") sing([311, 293], 0.8, 0.12, 0.96); else if (e.state === "wind") tone({ type: "sawtooth", f: 64, to: 150, dur: 0.95, gain: 0.16, a: 0.7, pan }); else if (e.state === "sink" || e.state === "rise") hiss({ kind: "lowpass", f: 900, to: 160, dur: 0.7, gain: 0.4, a: 0.05, pan }); else if (e.state === "cast") tone({ type: "triangle", f: 90, to: 210, dur: 0.9, gain: 0.14, a: 0.6, pan }); else if (e.state === "stamp") thud(0.5); else if (e.state === "sermon") sing([155.6, 164.8], 0.9, 0.1); },
-    strike: () => every("strike", 0.1) && thud(0.6), splash: () => every("splash", 0.1) && hiss({ kind: "lowpass", f: 700, to: 140, dur: 0.4, gain: 0.28 }),
+    strike: () => every("strike", 0.1) && strikeOf("heavy", { gain: 0.6, rate: 1.2 }), splash: () => every("splash", 0.1) && hiss({ kind: "lowpass", f: 700, to: 140, dur: 0.4, gain: 0.28 }),
     work: (e, pan) => { if (e.kind === "grave") { hiss({ f: 700, to: 240, q: 1.6, dur: 0.26, gain: 0.3, a: 0.05, pan }); thud(0.16, pan, 0.16); } else if (e.kind === "bell") bell(131, 0.05, 1.4, pan); else tone({ f: 98, to: 92, dur: 0.6, gain: 0.14, a: 0.1, pan, send: 0.6 }); },
     offering: () => { thud(0.5); hiss({ kind: "lowpass", f: 700, to: 90, dur: 0.9, gain: 0.35, a: 0.05, send: 0.5 }); },
     bargain: () => { bell(73, 0.26, 5); shriek(0.12, 1.4); },
@@ -195,6 +224,7 @@ export function createAudio(settings) {
     path: () => { bell(196, 0.16, 3); bell(294, 0.1, 3); },
     skillready: () => tone({ type: "triangle", f: 523, to: 520, dur: 0.5, gain: 0.05, a: 0.02, send: 0.6 }),
     skill: (e) => {
+      dip(0.2, 0.9); strikeOf("heavy", { gain: 0.6, rate: e.id === "charge" ? 1.3 : 0.95, send: 0.3 });
       if (e.id === "flare") { hiss({ kind: "lowpass", f: 300, to: 3200, dur: 0.8, gain: 0.45, a: 0.03, send: 0.4 }); bell(196, 0.14, 2.6); }
       else if (e.id === "charge") { hiss({ f: 260, to: 900, q: 1.2, dur: 0.45, gain: 0.5, a: 0.05 }); thud(0.6); }
       else { bell(82, 0.3, 5); hiss({ kind: "lowpass", f: 1600, to: 90, dur: 1.1, gain: 0.3, a: 0.02 }); }
@@ -202,7 +232,7 @@ export function createAudio(settings) {
     relight: () => { hiss({ kind: "lowpass", f: 200, to: 2600, dur: 1.1, gain: 0.34, a: 0.4, send: 0.5 }); bell(131, 0.2, 4); },
     dead: () => { hiss({ kind: "highpass", f: 3000, to: 400, dur: 1.3, gain: 0.3, send: 0.6 }); tone({ f: 82, to: 30, dur: 3.4, gain: 0.42, a: 0.05, send: 0.4 }); sing([155.6, 146.8, 130.8], 2.2, 0.06, 0.96); },
     won: () => { [0, 1, 2, 3].forEach((i) => bell(174.6, 0.18, 4.5, 0, i * 1.5)); sing([174.6, 207.7, 233, 261.6, 246.9], 1.8, 0.07); },
-    ui: () => tone({ type: "triangle", f: 210, to: 150, dur: 0.07, gain: 0.09 }),
+    ui: () => tone({ type: "triangle", f: 210, to: 150, dur: 0.07, gain: 0.17 }),
   };
 
   function play(e, run) {
@@ -229,21 +259,21 @@ export function createAudio(settings) {
     const fear = Math.max(1 - run.player.hp / run.player.maxHp, quiet ? 0.75 : tension * 0.85);
     if ((beat -= dt) <= 0) {
       beat = 1.15 - fear * 0.62;
-      if (fear > 0.28) { const v = 0.12 + fear * 0.32; tone({ f: 74, to: 44, dur: 0.15, gain: v, a: 0.008 }); tone({ f: 66, to: 40, dur: 0.17, gain: v * 0.75, a: 0.008, at: 0.19 }); }
+      if (fear > 0.28) { const v = 0.12 + fear * 0.32; tone({ f: 74, to: 44, dur: 0.15, gain: v, a: 0.008, bus: mood }); tone({ f: 66, to: 40, dur: 0.17, gain: v * 0.75, a: 0.008, at: 0.19, bus: mood }); }
     }
     // Something breathing, from wherever the nearest unlit thing really is.
     if ((breath -= dt) <= 0) {
       breath = rnd(4.5, 9);
       let near = null, bd = 420;
       for (const e of run.enemies) { const d = Math.hypot(e.x - run.player.x, e.y - run.player.y); if (d > run.light && d < bd) { bd = d; near = e; } }
-      if (near && !quiet) { const pan = (near.x - run.player.x) / 260; hiss({ f: 620, to: 400, q: 3, dur: 0.95, gain: 0.15, a: 0.4, pan, send: 0.4 }); hiss({ f: 430, to: 720, q: 3, dur: 0.8, gain: 0.1, a: 0.35, pan, send: 0.4, at: 1.1 }); }
+      if (near && !quiet) { const pan = (near.x - run.player.x) / 260; hiss({ f: 620, to: 400, q: 3, dur: 0.95, gain: 0.15, a: 0.4, pan, send: 0.3, bus: mood }); hiss({ f: 430, to: 720, q: 3, dur: 0.8, gain: 0.1, a: 0.35, pan, send: 0.3, at: 1.1, bus: mood }); }
     }
     // Dripping in the fen; chains and settling iron in the rendering house.
     if ((place -= dt) <= 0) {
       place = rnd(2.5, 7); const pan = rnd(-0.9, 0.9);
       if (quiet) return;
-      if (run.place === "fen") [0, rnd(0.2, 0.5)].forEach((at) => tone({ f: rnd(700, 1100), to: rnd(1300, 1700), dur: 0.07, gain: 0.05, at, pan, send: 0.9 }));
-      else if (run.place === "works") [0, 0.11, 0.27].forEach((at) => tone({ type: "triangle", f: rnd(900, 1500), to: 700, dur: 0.12, gain: 0.03, at, pan, send: 0.9 }));
+      if (run.place === "fen") [0, rnd(0.2, 0.5)].forEach((at) => tone({ f: rnd(700, 1100), to: rnd(1300, 1700), dur: 0.07, gain: 0.05, at, pan, send: 0.7, bus: mood }));
+      else if (run.place === "works") [0, 0.11, 0.27].forEach((at) => tone({ type: "triangle", f: rnd(900, 1500), to: 700, dur: 0.12, gain: 0.03, at, pan, send: 0.7, bus: mood }));
     }
     if ((hymn -= dt) <= 0) { hymn = rnd(26, 44); if (!quiet) sing([[196, 233, 220, 185], [174.6, 207.7, 196, 164.8], [220, 207.7, 174.6, 185]][Math.floor(Math.random() * 3)], 3, 0.028, 0.985); }
   }

@@ -44,3 +44,12 @@ test("the same progress makes the same code, before and after the page is loaded
   s.meta = Object.fromEntries(Object.keys(chandlery).reverse().map((k) => [k, 1]));
   assert.equal(toCode(mergeSave(JSON.parse(JSON.stringify(s)))), toCode(s)); assert.equal(toCode({ ...mergeSave({}), ...fromCode(toCode(s)) }), toCode(s));
 });
+
+test("the joystick is one of the two there are", () => {
+  assert.equal(mergeSave({ settings: { stick: "locked", lefty: true } }).settings.stick, "locked"); const odd = mergeSave({ settings: { stick: "sideways", lefty: "yes" } }).settings; assert.equal(odd.stick, "dynamic"); assert.equal(odd.lefty, false);
+});
+
+test("pickups climb without ever running out of notes, and rows of kills are marked", async () => {
+  const { climb, marks } = await import("../js/impacts.js"); for (let n = 1; n < 11; n++) assert.ok(climb(n) > climb(n - 1)); for (let n = 0; n < 500; n++) assert.ok(climb(n) >= 1 && climb(n) <= 4);
+  assert.deepEqual([...Array(301).keys()].filter(marks), [10, 25, 50, 100, 200, 300]);
+});

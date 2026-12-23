@@ -3,6 +3,15 @@
 To release a version: add a section here, then change the number in `js/version.js` and `package.json`.
 Fixes raise the last number (1.0.1), new content the middle one (1.1.0), and a big overhaul the first (2.0.0).
 
+## 2.13.0 (23 December 2026)
+
+Better in the hand, and in the ear.
+
+- Two joysticks to choose from on phones: dynamic, which appears where you press, or locked in the corner. The sides can be swapped
+- Full screen while you play, where the browser allows it, and a short buzz when you are hurt or grow stronger
+- Hits, kills and pickups have been made again with real weight. Pickups climb a scale, and long rows of kills ring a bell
+- The music now sits well under the fighting, and steps back when something lands
+
 ## 2.12.0 (23 December 2026)
 
 Somewhere to come back to.
