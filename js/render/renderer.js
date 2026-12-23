@@ -26,7 +26,7 @@ const CHUNK = 270;
 
 // What still catches the light from outside it: [x, y, size, brightness].
 const EYES = {
-  kneeler: [[1, -70, 12, 0.85]], snuffer: [[6, -57, 8, 0.32]], handmaid: [[14, -28, 7, 0.9], [18, -29, 7, 0.9]],
+  kneeler: [[-2, -65, 13, 0.85]], snuffer: [[6, -57, 8, 0.32]], handmaid: [[14, -28, 7, 0.9], [18, -29, 7, 0.9]],
   still: [[18, -74, 7, 1], [18, -67, 7, 1]], weeper: [[2.7, -55, 6, 0.75], [7, -55, 6, 0.75]], tub: [[7, -91, 7, 0.8], [14, -91, 7, 0.8]],
   deacon: [[-1.5, -167, 14, 1], [9.5, -167, 14, 1]], chorister: [[1, -32, 6, 0.24]],
   bearer: [[18, -66, 6, 0.8], [23, -65, 6, 0.8]], wife: [[2, -86, 9, 1], [8.5, -86, 9, 1], [0, -30, 26, 0.32]], blister: [[0, -28, 20, 0.35]],
@@ -38,7 +38,7 @@ const EYES = {
   verger: [[16, -117, 7, 1], [23, -116, 7, 1]], digger: [[-13, -22, 22, 0.6]], mute: [[6, -92, 5, 0.7], [14, -92, 5, 0.7]],
   usher: [[9, -86, 6, 0.8], [14, -86, 6, 0.8]], cloak: [[-3, -60, 6, 1], [4, -60, 6, 1]], headmaster: [[7, -170, 10, 1], [19, -170, 10, 1]],
 };
-const TOP = { verger: 146, digger: 96, mute: 132, kneeler: 74, chorister: 38, snuffer: 86, handmaid: 42, still: 82, weeper: 70, tub: 102, bearer: 98, wife: 98, saint: 100, drowned: 78, stilt: 112, stoker: 82, melted: 84, sweep: 60, taper: 106, dipped: 92, usher: 100, dunce: 114, cloak: 82, barker: 98, galloper: 92, juggler: 100 };
+const TOP = { verger: 146, digger: 96, mute: 132, kneeler: 76, chorister: 38, snuffer: 86, handmaid: 42, still: 82, weeper: 70, tub: 102, bearer: 98, wife: 98, saint: 100, drowned: 78, stilt: 112, stoker: 82, melted: 84, sweep: 60, taper: 106, dipped: 92, usher: 100, dunce: 114, cloak: 82, barker: 98, galloper: 92, juggler: 100 };
 const GAIT = { verger: 5, digger: 8, mute: 5, chorister: 18, snuffer: 9, handmaid: 15, weeper: 7, tub: 6, deacon: 9, render: 4, bearer: 9, wife: 6, blister: 15, saint: 4, drowned: 9, stilt: 8, stoker: 8, melted: 7, ferryman: 6, overseer: 8, sweep: 13, taper: 9, dipped: 6, morning: 4, usher: 8, dunce: 6, cloak: 6, headmaster: 6, before: 6, barker: 8, galloper: 13, juggler: 9, showman: 6 }; // frames a second
 const at = (list, k) => list[clamp(Math.floor(k * list.length), 0, list.length - 1)];
 

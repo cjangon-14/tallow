@@ -3,6 +3,10 @@
 To release a version: add a section here, then change the number in `js/version.js` and `package.json`. Players read this in the game, so run `npm run offline` afterwards.
 Fixes raise the last number (1.0.1), new content the middle one (1.1.0), and a big overhaul the first (2.0.0).
 
+## 3.9.4 (24 December 2026)
+
+- The Kneelers have been drawn again. The candle has burned down as far as the jaw, and the rest of the head hangs behind them, still awake
+
 ## 3.9.3 (24 December 2026)
 
 - The Dipped in the chimney have been drawn again. Whoever is inside never got out. The wax is over the whole face now, and it moves when they try to breathe

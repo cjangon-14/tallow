@@ -7,33 +7,53 @@ import { INK, TAU, C, blob, poly, oval, line, curve, limb, flesh, hand, pressedF
 const mix = (a, b, k) => a + (b - a) * k;
 
 // Shuffles on its knees with a taper forced down its throat. When it bows, the fire comes out.
-export function kneeler(g, { p, w, a }) {
-  const s = Math.sin(p), c = Math.cos(p), sway = s * 2, bow = a * 9 - w * (1 - a) * 5;
-  // Bare soles, trailing.
-  flesh(g, [[-9, -6], [-17 - s * 2, -4], [-24 - s * 2.5, -2]], 5, 3.2); hand(g, C.skinMid, -24 - s * 2.5, -2, 2.7, 4.5, 4, 0.8, 1.3, 0);
+const WD = "#5e4a28", WM = "#9c824f", WL = "#cdb67c";
+/* Skin that has been kneeling in the dark a long time. */
+const DK = "#5c4a3c", MD = "#8b775f", LT = "#bba987";
+const waxRun = (g, x, y, l, w, col = C.wax) => { limb(g, col, [[x, y], [x + 0.3, y + l]], w, w * 0.6); oval(g, col, x + 0.3, y + l, w * 0.62, w * 0.9); };
+// The body is the one it always had.
+const kneeling = (g, s, bow) => {
+  flesh(g, [[-9, -6], [-17 - s * 2, -4], [-24 - s * 2.5, -2]], 4.6, 2.8, DK, MD); hand(g, MD, -24 - s * 2.5, -2, 2.8, 6, 5, 0.7, 1.2, 0);
   poly(g, C.clothDark, [[-22 - s, 1], [-17, -8], [-9, -13], [10, -11], [14 + s, 1], [9, -2], [5, 2], [0, -2], [-5, 2], [-10, -1], [-15, 2]]);
   blob(g, C.cloth, [[-15, 0], [-15 + bow * 0.2, -20], [-11 + bow * 0.6, -35], [-2 + bow, -40], [6 + bow, -32], [8 + bow * 0.4, -14], [12 + s, 0], [0, 2]]);
   blob(g, C.clothLight, [[-3, -3], [-3 + bow * 0.4, -20], [1 + bow, -36], [5 + bow, -29], [6 + bow * 0.3, -12], [7, -3]]);
   folds(g, [[[-9 + bow * 0.5, -33], [-11 + bow * 0.2, -17], [-13 - s * 0.5, 0]], [[-3 + bow * 0.8, -34], [-5 + bow * 0.3, -17], [-5, 1]], [[3 + bow * 0.8, -28], [3 + bow * 0.3, -14], [7 + s * 0.6, 0]]]);
-  // The spine has come through the habit.
-  for (let i = 0; i < 6; i++) { const k = i / 5, x = mix(-14, -9 + bow * 0.6, k) - Math.sin(k * 3) * 1.5, y = mix(-10, -36, k); oval(g, C.skinMid, x, y, 2.3, 1.7, -0.5); oval(g, C.tooth, x - 0.4, y - 0.5, 1.3, 0.9, -0.5); }
-  curve(g, C.waxMid, 1.8, [1 + bow, -36], [4 + bow * 0.7, -26], [2, -16]); curve(g, C.wax, 1, [3 + bow, -35], [7 + bow * 0.6, -24], [6, -18]);
-  // Head: thrown back, jaw broken wide open.
-  g.save(); g.translate(-3 + bow, -38); g.rotate(-0.12 + s * 0.05 - w * (1 - a) * 0.4 + a * 1.75);
-  limb(g, C.skinDark, [[0, 4], [-2, -3]], 6.5, 6); line(g, C.skin, 1, [1.6, 3], [0.6, -3]);
-  blob(g, C.skinMid, [[-11, -4], [-13, -13], [-8, -20], [-2, -18], [0, -9], [-2, -1]]); blob(g, C.skin, [[-9, -7], [-10, -14], [-6, -18], [-2, -15], [-2, -7]]);
-  blob(g, C.skinMid, [[-1, -3], [7, -6], [12, -16], [9, -19], [5, -12], [0, -8]]); line(g, C.skin, 1.4, [7, -7], [10.5, -15]);
-  blob(g, C.hole, [[-4, -16], [0, -7], [5, -10], [9, -18], [3, -20]]); oval(g, w > 0.4 || a ? "#d2581a" : C.rawDark, 1.8, -13, 3.6, 3.4);
-  teeth(g, -4, -17, -0.5, -9, 4, -2.6, 0.9); teeth(g, 9, -17, 4, -10, 4, -2.6, 0.9);
-  gaunt(g, [[-7.2, -14.5, 1.7], [-9.6, -9, 1.2]], { cheeks: [[-3.6, -7, 2.4, 0.9]], cracks: [[[-12, -12], [-10.6, -13.4], [-11, -15.4], [-9.4, -17.4]]] });
-  oval(g, C.hole, -7.2, -14.5, 2.2, 1.8, 0.7); oval(g, C.hole, -9.6, -9, 1.6, 1.3, 0.7); curve(g, C.wax, 1.2, [-7, -13.5], [-10, -10], [-10, -3]);
-  limb(g, C.waxMid, [[2, -12], [3, -27]], 5.4, 4.6); line(g, C.wax, 2, [3, -13], [3.8, -26]); curve(g, C.wax, 1.6, [0.4, -26], [-1.6, -20], [-1, -15]); line(g, C.waxMid, 1.5, [5.4, -25], [6, -19]);
-  flame(g, 3.2, -28.5, 9 + s * 0.8 + w * 6 + a * 5, s * 1.4);
+  for (let i = 0; i < 7; i++) { const k = i / 6, x = mix(-14, -9 + bow * 0.6, k) - Math.sin(k * 3) * 1.5, y = mix(-9, -36, k); poly(g, "#6d5c48", [[x + 1.5, y - 2], [x - 4.4, y - 2.6], [x + 1, y + 1.8]]); oval(g, C.skinMid, x, y, 2.2, 1.6, -0.5); oval(g, C.tooth, x - 0.5, y - 0.5, 1.2, 0.8, -0.5); }
+};
+// Hands pressed together for so long that the wax has made them one.
+const praying = (g, s, c, w, a, bow) => { const hy = -25 + s * 0.8 - w * 5 + a * 7;
+  flesh(g, [[-1 + bow, -33], [7 + bow * 0.5, -19], [14, hy]], 3.9, 2.4, DK, MD); hand(g, MD, 13.4, hy, -1.46, 13, 4, 0.36, 1.2, -0.04); flesh(g, [[3 + bow, -32], [10 + bow * 0.4, -18], [15.4, hy + 1]], 3.7, 2.4, DK, LT); hand(g, LT, 15.6, hy, -1.32, 13.5, 4, 0.46, 1.25, 0.04);
+  blob(g, C.waxMid, [[12.6, hy - 6], [14.6, hy - 9], [18, hy - 8], [19, hy - 4], [17, hy - 1], [13, hy - 2]]); for (const [x, l] of [[13.6, 6], [16, 9 + c], [18.2, 5]]) waxRun(g, x, hy - 4, l, 1.4);
+  for (const k of [2, 4]) line(g, C.linenMid, 1.4, [11.6, hy + k], [17.6, hy + k + 1]); curve(g, C.linenMid, 1, [13, hy + 5], [12 + s, hy + 10], [14 + s, hy + 14]); };
+/** What is left of the candle: a stub, run all over the teeth, and a flame too big for it. */
+const stub = (g, x, y, s, fire) => {
+  g.save(); g.translate(x, y);
+  blob(g, WD, [[-8, 2], [-6, -4], [-5.4, -10], [-3, -8.6], [-1, -11.6], [2, -9], [5, -12.6], [6, -6], [8.6, -1], [9, 3], [1, 4]]);
+  blob(g, C.waxMid, [[-5, 1], [-3.4, -5], [-3, -7.4], [0, -9], [2.6, -7.4], [4.6, -10.6], [4.8, -5], [7, 0], [1, 2.6]]);
+  for (const [a, b, l] of [[-6.6, 0, 9], [-3, 1, 5], [3.6, 1, 6], [8, 0, 10]]) waxRun(g, a, b, l, 2.2);
+  curve(g, "#0d0706", 1.7, [1, -8], [0.4, -11.5], [2.2, -14]);
+  // Torn at the top, and leaning. Each tongue is a wide foot, a waist and a point.
+  const h = fire, k = s * 1.6;
+  const tongue = (col, x0, r, tx, ty) => { g.fillStyle = col; g.beginPath(); g.moveTo(x0, -11); g.bezierCurveTo(x0 - r * 1.5, -12, x0 - r, -17 - h * 0.25, tx, ty); g.bezierCurveTo(tx + r * 0.3, ty + h * 0.5, x0 + r * 1.6, -15, x0, -11); g.fill(); };
+  tongue("#a83a0c", 0, 4, -4 + k * 0.4, -16 - h * 0.75); tongue("#c2480f", 3, 4, 7 + k * 0.6, -16 - h * 0.95); tongue("#d2581a", 1.4, 5, 1 + k, -17 - h * 1.35);
+  tongue("#f08a24", 1.6, 3.4, 1.4 + k * 0.7, -16 - h * 0.85); tongue("#ffe9a8", 1.8, 1.9, 1.7 + k * 0.4, -15 - h * 0.4);
   g.restore();
-  // Praying hands, tied, and grown together.
-  const hy = -24 + s * 0.8 - w * 5 + a * 7;
-  flesh(g, [[-1 + bow, -32], [6 + bow * 0.5, -21], [14, hy]], 4.4, 3); flesh(g, [[3 + bow, -31], [10 + bow * 0.4, -20], [15, hy]], 4, 3);
-  hand(g, C.skin, 15, hy, -1.15, 8, 4, 0.3, 1.7, -0.1); line(g, C.linenMid, 1.7, [11.5, hy + 2], [16.5, hy + 3.4]); line(g, C.linenMid, 1.7, [11.5, hy + 4.4], [16, hy + 5.4]); curve(g, C.linenMid, 1, [13, hy + 5], [12 + s, hy + 10], [14 + s, hy + 13]);
+};
+const hangs = (g, t, x, y, l, sw = 0, col = C.hair, w = 1) => { const S = Math.sin(t), K = Math.cos(t); curve(g, col, w, [x, y], [x + S * l * 0.5 - 1, y + K * l * 0.5], [x + S * l + K * sw, y + K * l - S * sw]); };
+const litThroat = (g, hot) => { limb(g, DK, [[1, 6], [0, 0], [-1.4, -4]], 7.5, 8.6); limb(g, MD, [[2, 5], [1.4, -1], [0.4, -4]], 3.6, 4.6); oval(g, `rgba(226,104,30,${0.3 + hot * 0.5})`, 0.6, -1, 2.6, 5); for (const x of [-2.4, 1, 3.6]) line(g, "rgba(40,14,10,.7)", 0.8, [x + 1, 6], [x * 0.8, -3]); };
+/** It burned down as far as the hinge. The top of the head went over backwards, and is still awake. */
+export function kneeler(g, { p, w, a }) {
+  const s = Math.sin(p), c = Math.cos(p), up = w * (1 - a), bow = a * 9 - up * 5, hot = Math.max(w, a);
+  kneeling(g, s, bow);
+  g.save(); g.translate(-3 + bow, -38); const t = -0.06 + s * 0.05 - up * 0.35 + a * 1.45; g.rotate(t);
+  litThroat(g, hot); curve(g, DK, 7, [-2, -5], [-9, -9], [-13, -3]); curve(g, "#7a2b20", 2.4, [-1, -7], [-9, -10], [-15, -4]);
+  g.save(); g.translate(-13.5, -3); g.rotate(0.24 + s * 0.1 - a * 0.5); g.scale(1.12, 1.12);
+  for (let i = 0; i < 7; i++) hangs(g, t + 0.24 + s * 0.1 - a * 0.5, -6 + i * 2, 13, 11 + (i % 3) * 4, s * 2);
+  blob(g, DK, [[-9, 0], [-10, 8], [-7, 15], [0, 18], [7, 15], [10, 8], [9, 0], [5, -4], [-5, -4]]); blob(g, LT, [[-5, 0], [-6, 8], [-3, 14], [3, 15], [7, 9], [7, 1], [3, -2]]); gaunt(g, [[-3.4, 7, 2.8], [4.6, 7, 2.6]], { nose: [0.8, 2.6, 1.6], cracks: [[[1, 16], [2, 13.6], [0.6, 11.6]]] });
+  for (const x of [-3.4, 4.6]) { oval(g, C.hole, x, 7, 3, 3.6); oval(g, "#c9a05a", x + 0.3, 7.4, 0.8); } teeth(g, 6.4, -2.6, -5.6, -2.6, 7, 3, 0.9); for (const [x, l] of [[-6, 9], [-1, 5], [6.6, 12]]) waxRun(g, x, -3, l, 1.6); g.restore();
+  // What stayed: a jaw, a tongue, and the candle.
+  blob(g, "#2a0a07", [[-5, -5], [-3, -10], [6, -11], [12, -14], [9, -5], [2, -1]]); blob(g, DK, [[-4, -1], [5, 1], [12, -5], [16, -15], [13, -17], [9, -9], [3, -5], [-2, -5]]); blob(g, LT, [[4, -1.4], [10, -6], [14.4, -14], [12.6, -14], [8, -7], [3, -3.6]]); teeth(g, 13, -15.4, 0, -4.8, 8, -3, 0.9); curve(g, "#8a3226", 2.6, [2, -6], [8, -9], [12, -7 + s]);
+  stub(g, 1.6, -6, s, 9 + s * 1.2 + w * 6 + a * 6); g.restore(); praying(g, s, c, w, a, bow);
 }
 
 // A small robe with no head, running on its hands. The neck is the mouth.
@@ -395,7 +415,6 @@ export function stoker(g, { p, w, a }) {
 
 // Rendering house. It was let out before it had finished.
 /* Rendered: old wax, dirtier than a candle. */
-const WD = "#5e4a28", WM = "#9c824f", WL = "#cdb67c";
 const puddle = (g, s) => { blob(g, WD, [[-28, 1], [-21, -6], [0, -9], [22, -6], [29 + s * 2, 1], [9, 6], [-13, 6]]); blob(g, WM, [[-19, 0], [-10, -5], [6, -6], [20, -2], [10, 3], [-8, 3]]); };
 const drip = (g, x, y, l, w, col = WL) => { limb(g, col, [[x, y], [x + 0.4, y + l]], w, w * 0.6); oval(g, col, x + 0.4, y + l, w * 0.62, w * 0.9); };
 // Everything below the ribs has gone soft: a spine, and wax hanging down to the floor in ropes.

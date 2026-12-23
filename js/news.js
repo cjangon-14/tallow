@@ -1,5 +1,6 @@
 /** Every version and what it brought. Written from CHANGELOG.md by `npm run offline`, so change it there. */
 export const news = [
+  {"v":"3.9.4","date":"24 December 2026","lead":"","lines":["The Kneelers have been drawn again. The candle has burned down as far as the jaw, and the rest of the head hangs behind them, still awake"]},
   {"v":"3.9.3","date":"24 December 2026","lead":"","lines":["The Dipped in the chimney have been drawn again. Whoever is inside never got out. The wax is over the whole face now, and it moves when they try to breathe"]},
   {"v":"3.9.2","date":"24 December 2026","lead":"","lines":["The Half-Rendered in the Rendering House have been drawn again. Their faces have run down off their heads and onto their chests, and are still screaming there"]},
   {"v":"3.9.1","date":"24 December 2026","lead":"","lines":["The arms of the Snuffers, Underfolk, Drowned, Blisters and Dipped now come from their shoulders. The Snuffer looked as if it had an arm in its mouth"]},
