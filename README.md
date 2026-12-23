@@ -24,6 +24,7 @@ A night lasts eight minutes, with the place's own boss in the middle and the sam
 - **Graves, bells and shrines** to risk something at, and **cursed relics** you can refuse
 - **12 goals**, some of which unlock new relics and charms
 - **An endless night** for anyone who will not go in at dawn
+- **20 torn pages** that tell what happened, found in the dark or carried by the great ones
 - **A daily night**, the same for everyone, with one scored try and a result to share
 - **A parish register** to fill with everything you meet and find
 - **Night events**: fog, a hungry minute, falling tallow, and a funeral you can rob
@@ -78,7 +79,7 @@ Some decisions worth explaining:
 
 The daily night has a leaderboard. Progress can be kept online too. These are the only parts of the game with a server: a Cloudflare Worker and a D1 (SQLite) database, all in `server/`.
 
-- **Private by design.** There are no accounts. Names are picked from a list, never typed. A row holds the night, the name, the result and a random number, and is deleted after 30 days.
+- **Private by design.** There are no accounts. Names are typed or picked, checked for rude words on the server, and shown to everyone. A row holds the night, the name, the result and a random number, and is deleted after 30 days.
 - **Two people can share a name, never a number.** The database refuses the same pair twice, even at the same moment.
 - **Six words instead of an account.** The browser works out a key from them with PBKDF2 and sends only that, so the words themselves are never stored anywhere but the player's device.
 - **The browser's save comes first.** Every online save carries a version, so an old copy cannot replace a newer one. If two devices have both moved on, the player chooses.
@@ -94,6 +95,10 @@ npx wrangler d1 create tallow-board --binding DB --update-config
 npx wrangler d1 execute tallow-board --remote --file=schema.sql
 npx wrangler deploy
 ```
+
+Run the last two again whenever `server/` or `js/names.js` changes. The first only adds what is missing.
+
+To take a name off the board, `npm run takedown -- "Some Name" 123` prints the command to run. The player keeps their scores as Nameless and cannot choose another name.
 
 Then put the address it prints in `LIVE` in `js/board.js`.
 

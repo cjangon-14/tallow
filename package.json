@@ -1,12 +1,13 @@
 {
   "name": "tallow",
-  "version": "2.14.0",
+  "version": "2.15.0",
   "private": true,
   "description": "Tallow: a horror survival roguelike for the browser. Keep the lamp lit until dawn.",
   "type": "module",
   "scripts": {
     "dev": "node scripts/serve.mjs",
     "offline": "node scripts/offline.mjs",
+    "takedown": "node scripts/takedown.mjs",
     "board": "node scripts/board.mjs",
     "test": "node --test tests/*.test.js",
     "sim": "node scripts/sim.mjs",

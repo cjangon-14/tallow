@@ -157,7 +157,8 @@ export function createAudio(settings) {
         // Climbs while they keep coming, and gets out of the way when there are a great many.
         return strikeOf("drip", { gain: 0.13 / (1 + Math.max(0, row.drip - 10) * 0.05), rate: climb(row.drip), vary: 0.004 });
       }
-      if (e.kind === "oil") { hiss({ kind: "lowpass", f: 400, to: 1700, dur: 0.7, gain: 0.2, a: 0.25 }); } else if (e.kind !== "reliquary") [0, 0.09, 0.2].forEach((at) => tone({ f: 330 - at * 500, to: 200, dur: 0.12, gain: 0.12, at }));
+      if (e.kind === "leaf") { [0, 0.07, 0.16].forEach((at) => hiss({ kind: "highpass", f: 2600, to: 5200, dur: 0.09, gain: 0.3, a: 0.02, at })); bell(294, 0.06, 1.6); }
+      else if (e.kind === "oil") { hiss({ kind: "lowpass", f: 400, to: 1700, dur: 0.7, gain: 0.2, a: 0.25 }); } else if (e.kind !== "reliquary") [0, 0.09, 0.2].forEach((at) => tone({ f: 330 - at * 500, to: 200, dur: 0.12, gain: 0.12, at }));
     },
     hurt: () => { strikeOf("heavy", { gain: 0.5, rate: 1.7 }); dip(0.35, 0.35); hiss({ f: 1300, to: 500, q: 2, dur: 0.22, gain: 0.17 }); },
     snuff: () => { hiss({ kind: "highpass", f: 2600, to: 900, dur: 0.6, gain: 0.24, send: 0.4 }); },

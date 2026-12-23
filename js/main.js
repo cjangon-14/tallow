@@ -3,6 +3,7 @@ import { relics, RANKS } from "./engine/relics.js";
 import { createRun, step, choose, reroll, closeReliquary, answer, stayOut, choosePath, stubsEarned, STEP } from "./engine/world.js";
 import { omens, keepers, chandlery, upgradeCost, nights } from "./engine/data.js";
 import { places, placeIds } from "./engine/places.js";
+import { lying } from "./engine/leaves.js";
 import { happenings } from "./engine/happenings.js";
 import { spawnEnemy } from "./engine/combat.js";
 import { buildSprites } from "./render/sprites.js";
@@ -19,8 +20,8 @@ import { record, REWARD } from "./register.js";
 import { reach, unlocked } from "./goals.js";
 import { push, pull, forget, newWords, readWords, wrongWord, markOf } from "./cloud.js";
 import { app, startApp } from "./app.js";
-import { BOARD, readBoard, readWeek, sendScore, leaveBoard, newId } from "./board.js";
-import { someNames } from "./names.js";
+import { BOARD, readBoard, readWeek, sendScore, rename, leaveBoard, newId } from "./board.js";
+import { someNames, tidyName, whyNot } from "./names.js";
 import { createGuide } from "./guide.js";
 import { claim, onTaken, keepNight, dropNight, waiting as nightLeft, playable, fetchNight } from "./left.js";
 import * as text from "./text.js";
@@ -91,7 +92,7 @@ function begin(seed = (Math.random() * 2 ** 32) >>> 0, where = null, daily = nul
   if (first) where ??= "yard";
   setup.place = where ?? placeIds.filter((id) => id !== setup.place)[Math.floor(Math.random() * (setup.place ? placeIds.length - 1 : placeIds.length))];
   // Nothing bought or unlocked comes along on a daily night, so that everyone starts level.
-  run = createRun(daily ? { ...daily, night: 0, meta: {} } : { seed, place: setup.place, keeper: setup.keeper, night: setup.night, meta: store.meta, omen: setup.omen, unlocked: unlocked(store.goals), gentle: first });
+  run = createRun(daily ? { ...daily, night: 0, meta: {} } : { seed, place: setup.place, keeper: setup.keeper, night: setup.night, meta: store.meta, omen: setup.omen, unlocked: unlocked(store.goals), gentle: first, leaves: lying(setup.place).filter((id) => !store.seen[id]) });
   run.daily = daily?.day ?? 0;
   // The try is spent at the door, or closing the page would be a way to have another.
   run.counts = !!daily && keepDaily(store, resultOf(run, run.daily));
@@ -228,8 +229,9 @@ function act(name, value, el) {
   else if (name === "week") openWeek(Number(value));
   else if (name === "install") { if (app.install === "ask") app.ask().then(retitle); else ui.screens.install(); }
   else if (name === "renew") { el.disabled = true; el.textContent = "Loading it"; app.renew(); }
-  else if (name === "names") { board.names = someNames(); ui.screens.board(board); }
-  else if (name === "sign") { store.board.name = value; store.board.id ||= newId(); store.board.auto = true; save(store); openBoard(board.day, true); }
+  else if (name === "names") { board.names = someNames(); board.typed = document.getElementById("myname")?.value ?? ""; ui.screens.board(board); }
+  else if (name === "rename") { board.naming = true; board.names = someNames(); ui.screens.board(board); document.getElementById("myname")?.focus(); }
+  else if (name === "sign") sign(value ?? tidyName(document.getElementById("myname")?.value));
   else if (name === "hush") { store.board.auto = false; save(store); el.disabled = true; el.textContent = "Stopped. You choose each night now"; }
   else if (name === "leave") { if (el.dataset.sure) leave(el); else { el.dataset.sure = "1"; el.textContent = "Press again to delete your name and scores"; } }
   else if (name === "safe") { ui.screens.safe(); }
@@ -256,6 +258,21 @@ function act(name, value, el) {
 function signed(day, data) {
   if (data.you) Object.assign(store.board, data.you);
   store.board.sent = day; save(store);
+}
+/** Takes a name, typed or picked. Somebody already on the board keeps their scores under the new one. */
+async function sign(name) {
+  const say = (s) => { const at = document.getElementById("namesaid"); if (at) at.textContent = s; }, me = store.board, no = whyNot(name), day = board.day;
+  if (no) return say(no);
+  if (me.id && me.tag && me.name !== name) {
+    say("Changing it.");
+    try { const { you } = await rename(me.id, name); if (you) Object.assign(me, you); }
+    catch (e) {
+      if (e.status === 404) { me.name = name; me.tag = 0; }
+      else return say({ 400: "The board would not take that name. Try another.", 403: "Your name was taken down, so it cannot be changed.", 429: "That was too many at once. Wait a minute and try again." }[e.status] ?? "The board cannot be reached. Try again later.");
+    }
+  } else me.name = name;
+  me.id ||= newId(); me.auto = true; save(store); sync();
+  if (document.getElementById("board")) openBoard(day, true);
 }
 async function leave(el) {
   el.disabled = true;
@@ -432,6 +449,7 @@ function present(e) {
   else if (e.t === "arrive") ui.card(text.arrivals[e.type]);
   else if (e.t === "box") say(`Something rattles in a box, ${text.side(e.a)}`, 3400);
   else if (e.t === "cursed") say(`Something is scratching at a lid, ${text.side(e.a)}`, 3400);
+  else if (e.t === "take" && e.kind === "leaf") ui.caption(`A torn page. ${touch ? "Tap pause" : "Pause"} to read it, or wait until the night is over`, 4600);
   else if (e.t === "site") ui.caption(text.siteLines[e.kind], 3000);
   else if (e.t === "hap") ui.card([happenings[e.id].name, happenings[e.id].text], 4200);
   else if (e.t === "called" || e.t === "occupied" || e.t === "refused") ui.caption(text[e.t], 3000);

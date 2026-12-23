@@ -1,6 +1,7 @@
 /** Things worth doing on purpose. Each is done once, and some of them add something new to every night after. */
 import { relics } from "./engine/relics.js";
 import { charms } from "./engine/data.js";
+import { leafIds } from "./engine/leaves.js";
 import { placeIds } from "./engine/places.js";
 
 const dawn = (r) => r.status === "won" || !!r.endless;
@@ -18,6 +19,7 @@ export const goals = {
   oils: { name: "Holy Orders", text: "Carry three anointed weapons at once", gives: { stubs: 60 }, done: (r) => r.weapons.filter((w) => w.evolved).length >= 3 },
   third: { name: "Nobody Left to Tell", text: "See the dawn on the third night", gives: { stubs: 150 }, done: (r) => dawn(r) && r.nightIndex === 2 },
 };
+goals.book = { name: "The Whole Story", text: "Find every torn page", gives: { stubs: 200 }, done: (r, s) => leafIds.every((id) => s.seen[id]) };
 export const goalIds = Object.keys(goals);
 
 /** What a save has added to the chests and the level-ups. */

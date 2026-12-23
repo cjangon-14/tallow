@@ -244,6 +244,12 @@ h2 small { font: italic 19px/1 var(--serif); color: var(--dim); }
 }
 .toggle.word { font-size: 21px; padding-inline: 10px; justify-content: center; text-align: center; } .toggle.word::before { content: none; }
 
+[data-mat=leather].tall { background: linear-gradient(rgba(12, 5, 2, .28), rgba(12, 5, 2, .28)), var(--leather); }
+@media (max-width: 680px) { .board td:nth-child(2) { max-width: 44vw; white-space: normal; overflow-wrap: anywhere; } }
+/* Torn pages. */
+.leaf { margin: 12px 0; padding: 16px 20px 14px; color: #2a1609; background: linear-gradient(170deg, #e3cf9d, #cdb27a 70%, #b99a63); clip-path: polygon(0 1%, 22% 0, 48% 1.5%, 76% 0, 100% 1.2%, 99.2% 34%, 100% 66%, 99% 99%, 70% 100%, 41% 98.8%, 14% 100%, .8% 98.6%, 0 60%, .9% 28%); }
+.leaf h3 { margin: 0 0 6px; font: 400 24px/1.15 var(--black); color: #5a1710; } .leaf p { margin: 0 0 8px; font-size: 20px; line-height: 1.42; color: inherit; text-shadow: none; } .leaves .lost { margin: 6px 0; }
+
 /* Thumbs the other way round. */
 .lefty #skill { right: auto; left: 12px; } .lefty #kit { left: auto; right: 12px; justify-content: end; }
 @media (max-height: 499px) { .locked:not(.lefty) #kit { left: 182px; } .locked.lefty #kit { right: 182px; } }
@@ -253,5 +259,6 @@ h2 small { font: italic 19px/1 var(--serif); color: var(--dim); }
 /* Moving progress between devices */
 .carry label { display: block; margin: 14px 0 6px; color: var(--bone, #d8c8a0); }
 .carry textarea { width: 100%; box-sizing: border-box; resize: none; padding: 10px 12px; font: 14px/1.4 ui-monospace, Consolas, monospace; color: #e6d8b4; background: #120b08; border: 1px solid #5a4030; border-radius: 3px; word-break: break-all; }
-.carry textarea:focus-visible { outline: 2px solid #d8853a; outline-offset: 2px; }
+.row.name { align-items: stretch; margin-top: 4px; } #myname { flex: 1 1 190px; min-width: 0; min-height: 50px; padding: 6px 14px; font: 24px/1.2 var(--serif); color: #f0e2ba; background: #120b08; border: 1px solid #6a4c34; border-radius: 3px; } #namesaid { min-height: 1.3em; margin: 6px 0; color: var(--wax); }
+#myname:focus-visible, .carry textarea:focus-visible { outline: 2px solid #d8853a; outline-offset: 2px; }
 .carry #carried { min-height: 1.4em; margin: 8px 0 0; }

@@ -1,8 +1,8 @@
--- One row for each player on each daily night. No accounts, emails, typed names or addresses.
+-- One row for each player on each daily night. No accounts, emails or addresses.
 CREATE TABLE IF NOT EXISTS entries (
   day    INTEGER NOT NULL,
   id     TEXT    NOT NULL, -- a random number made by the player's browser, never shown to anyone
-  name   TEXT    NOT NULL, -- picked from the lists in js/names.js
+  name   TEXT    NOT NULL, -- typed or picked by the player, and checked by js/names.js
   score  INTEGER NOT NULL,
   t      INTEGER NOT NULL,
   kills  INTEGER NOT NULL,
@@ -23,6 +23,9 @@ CREATE TABLE IF NOT EXISTS players (
   UNIQUE (name, tag)
 ) WITHOUT ROWID;
 CREATE INDEX IF NOT EXISTS seen ON players (at);
+
+-- Players whose name was taken down. They keep their scores, but cannot choose another name.
+CREATE TABLE IF NOT EXISTS held (id TEXT PRIMARY KEY) WITHOUT ROWID;
 
 -- Progress kept for people who asked for it. Nothing here says who they are.
 CREATE TABLE IF NOT EXISTS saves (

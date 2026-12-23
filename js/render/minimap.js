@@ -70,7 +70,7 @@ export function createMinimap(canvas, sprites, settings) {
     g.fill(); g.globalAlpha = 1;
     for (const d of run.drops) {
       if (d.kind === "tallow") continue;
-      const q = plot(d.x - p.x, d.y - p.y), chest = d.kind === "poorbox" || d.kind === "reliquary" || d.kind === "cursebox";
+      const q = plot(d.x - p.x, d.y - p.y), chest = d.kind === "poorbox" || d.kind === "reliquary" || d.kind === "cursebox" || d.kind === "leaf";
       if (chest) item(d.kind, q, q.out ? 18 : 25, time);
       else if (!q.out) { g.fillStyle = "#1a0b04"; g.fillRect(q.x - 3.2, q.y - 3.2, 6.4, 6.4); g.fillStyle = "#f3cf7a"; g.fillRect(q.x - 2, q.y - 2, 4, 4); }
     }

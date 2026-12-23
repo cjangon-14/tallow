@@ -3,6 +3,15 @@
 To release a version: add a section here, then change the number in `js/version.js` and `package.json`.
 Fixes raise the last number (1.0.1), new content the middle one (1.1.0), and a big overhaul the first (2.0.0).
 
+## 2.15.0 (23 December 2026)
+
+What happened to the parish, and a name of your own.
+
+- Twenty torn pages to find: five in each place, one on each of the great ones, and one more for whoever reads the rest
+- Pages can be read on the pause screen, at the end of the night, and in the Collection
+- Type your own name for the leaderboard, or pick one as before. It can be changed later, and your old scores follow it
+- Names are checked for rude words, and a bad one can be taken down
+
 ## 2.14.0 (23 December 2026)
 
 A night can be put down and taken up again.

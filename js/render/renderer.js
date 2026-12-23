@@ -626,7 +626,7 @@ export function createRenderer(canvas, sprites, settings) {
     const pad = 30, top = Math.min(150, H * 0.24), low = Math.min(W < 680 ? 170 : 110, H * 0.24);
     for (const it of [...run.drops, ...run.sites.filter((s) => !s.used)]) {
       const place = !!sprites.sites[it.kind];
-      if (!place && it.kind !== "poorbox" && it.kind !== "reliquary" && it.kind !== "cursebox") continue;
+      if (!place && it.kind !== "poorbox" && it.kind !== "reliquary" && it.kind !== "cursebox" && it.kind !== "leaf") continue;
       const x = toX(it.x), y = toY(it.y - 14);
       if (x > 8 && x < W - 8 && y > 8 && y < H - 8) continue;
       // Slide it in along the line from the middle of the screen until it fits.

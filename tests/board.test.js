@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import worker, { believable } from "../server/worker.js";
 import { localBoard } from "../scripts/d1.mjs";
 import { newWords, readWords, wrongWord, keyOf, markOf, WORDS } from "../js/cloud.js";
-import { isName, someNames, withTag, crestOf } from "../js/names.js";
+import { isName, whyNot, tidyName, someNames, withTag, crestOf } from "../js/names.js";
 import { cleanBoard, newId } from "../js/board.js";
 import { utcDay, scoreOf, resultOf, weekStart, dateOf } from "../js/daily.js";
 import { mergeSave, toCode, fromCode } from "../js/store.js";
@@ -38,7 +38,7 @@ test("ties go to whoever was first, only twenty are shown, and everyone still ha
 
 test("what does not add up is refused", async () => {
   const s = server(), ok = entry(); assert.ok(believable(ok, day));
-  const bad = { more: { score: ok.score + 1 }, less: { score: ok.score - 11 }, name: { name: "Rude Word" }, tag: { name: "<b>Old</b> Wick" }, list: { name: ["Old Wick"] }, id: { id: "me" }, old: { day: day - 2 }, soon: { day: day + 2 }, crowd: { t: 10, kills: 401 }, early: { won: true, bosses: 2, t: 400 }, lonely: { won: true, bosses: 0, t: 500 }, half: { t: 20.5 }, minus: { kills: -1 }, word: { t: "200" }, truth: { won: 1 }, bosses: { bosses: 3 } };
+  const bad = { more: { score: ok.score + 1 }, less: { score: ok.score - 11 }, name: { name: "Sh1t Wick" }, tag: { name: "<b>Old</b> Wick" }, list: { name: ["Old Wick"] }, id: { id: "me" }, old: { day: day - 2 }, soon: { day: day + 2 }, crowd: { t: 10, kills: 401 }, early: { won: true, bosses: 2, t: 400 }, lonely: { won: true, bosses: 0, t: 500 }, half: { t: 20.5 }, minus: { kills: -1 }, word: { t: "200" }, truth: { won: 1 }, bosses: { bosses: 3 } };
   for (const [k, o] of Object.entries(bad)) assert.equal((await s.post(entry(o))).status, 400, k);
   for (const text of ["", "null", "[]", "{", "x".repeat(5000)]) assert.equal((await s.post(text)).status, 400);
   assert.equal((await s.post(ok, "https://elsewhere.test")).status, 403); assert.equal((await s.post(ok, null)).status, 403); assert.equal((await s.get(day)).body.total, 0);
@@ -61,15 +61,15 @@ test("the server lets the game in, slows floods, forgets old nights and admits w
   const log = console.error; console.error = () => {}; const b = await server({ DB: null }).get(1); console.error = log; assert.equal(b.status, 500); assert.ok(!/null|prepare/.test(JSON.stringify(b.body)));
 });
 
-test("names are only ever ones from the lists, and the page trusts nothing it is sent", () => {
+test("names from the lists always pass, and the page trusts nothing it is sent", () => {
   for (let i = 0; i < 300; i++) { const l = someNames(); assert.equal(new Set(l.flatMap((x) => x.split(" "))).size, 6); assert.ok(l.every(isName)); }
-  assert.ok(!isName("Old") && !isName("Old Wick Wick") && !isName("") && !isName(null));
+  assert.ok(isName("Old") && isName("Mother Fenn") && !isName("") && !isName(null) && !isName(["Old Wick"]));
   assert.deepEqual(cleanBoard({ total: "9", rows: [{ name: "<img>", score: 1 }, { name: "Old Wick", score: "<b>", t: 5, kills: 2, won: 1 }, null] }), { total: 0, place: 0, you: null, rows: [{ name: "Old Wick", tag: 0, score: 0, t: 5, kills: 2, nights: 0, dawns: 0, won: true, me: false }] }); assert.deepEqual(cleanBoard(null).rows, []);
 });
 
 test("who you are on the board is saved, moves with your progress, and is checked", () => {
   const none = { id: "", name: "", tag: 0, sent: 0, auto: false }, who = { id: newId(), name: "Old Wick", tag: 315, sent: 4, auto: true }; assert.deepEqual(mergeSave({ board: who }).board, who);
-  assert.deepEqual(mergeSave({ board: { id: "zz", name: "Bad Name", tag: 1e6, sent: -1, auto: 1 } }).board, none); assert.deepEqual(mergeSave({}).board, none);
+  assert.deepEqual(mergeSave({ board: { id: "zz", name: "Bad  <Name>", tag: 1e6, sent: -1, auto: 1 } }).board, none); assert.deepEqual(mergeSave({}).board, none);
   const s = mergeSave({ board: who }); assert.deepEqual(fromCode(toCode(s)).board, who);
 });
 
@@ -127,4 +127,23 @@ test("a week runs from Monday, adds up every first try, and says where you stand
 
 test("the copy kept on the device lists everything the game loads", async () => {
   const { offline } = await import("../scripts/offline.mjs"), { fresh } = await offline(); assert.ok(fresh, "run npm run offline");
+});
+
+test("typed names are tidied, kept plain, and refused when they are rude", () => {
+  assert.equal(tidyName("  Mary   Ann "), "Mary Ann"); assert.equal(tidyName("O\u2019Brien"), "O'Brien");
+  for (const n of ["CJ", "Mary Ann", "O'Brien", "Jean-Luc", "José", "Cassandra", "Dickens", "Scott", "Classy", "Sussex", "Titan", "Therapist", "Moth3r", "Nameless", "CJ 2026"]) assert.equal(whyNot(n), "", n);
+  for (const n of ["", "x", "<b>x</b>", "a  b", " ab", "Mary-", "12345", "ab12345", "a\u202eb", "www.site.com", "🕯️🕯️", "W".repeat(17)]) assert.ok(!isName(n), n);
+  // Scrambled, so that this file is not a list of them either.
+  for (const n of ["ZnVjaw==", "RiB1IGMgaw==", "ZnV1dWNr", "NWhpdA==", "bjFnZ2E=", "YXNzc3M=", "UHV0YW5nIEluYQ==", "R2FnMA=="].map(atob)) assert.ok(!isName(n), n);
+  assert.ok(!isName("Admin") && !isName("Tallow"));
+});
+
+test("a changed name follows every score, keeps its number if it can, and stops at a takedown", async () => {
+  const s = server(), a = entry({ name: "Old Wick" }), b = entry({ name: "Mary", t: 300 }); const { tag } = (await s.post(a)).body.you; await s.post({ ...a, day: day + 1 }); await s.post(b);
+  const done = await send(s, "/name", { id: a.id, name: "Josie" }); assert.equal(done.status, 200); assert.deepEqual(done.body.you, { name: "Josie", tag });
+  for (const d of [day, day + 1]) assert.ok((await s.get(d)).body.rows.some((r) => r.name === "Josie" && r.tag === tag)); assert.ok((await s.get(day)).body.rows.some((r) => r.name === "Mary"));
+  assert.deepEqual((await s.post({ ...a, day: day + 1, name: "Old Wick" })).body.you, { name: "Josie", tag }, "an old device cannot change it back");
+  await s.env.DB.prepare("UPDATE players SET tag = ? WHERE id = ?").bind(tag, b.id).run(); const moved = (await send(s, "/name", { id: b.id, name: "Josie" })).body.you; assert.equal(moved.name, "Josie"); assert.notEqual(moved.tag, tag);
+  assert.equal((await send(s, "/name", { id: newId(), name: "Josie" })).status, 404); for (const o of [{ id: a.id, name: "Sh1t" }, { id: a.id }, { id: "%", name: "Josie" }]) assert.equal((await send(s, "/name", o)).status, 400); assert.equal((await send(s, "/name", { id: a.id, name: "Anne" }, "https://elsewhere.test")).status, 403);
+  await s.env.DB.prepare("INSERT INTO held SELECT id FROM players WHERE id = ?").bind(a.id).run(); assert.equal((await send(s, "/name", { id: a.id, name: "Anne" })).status, 403);
 });

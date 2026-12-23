@@ -96,6 +96,13 @@ export const items = {
   // A dead hand with a light in it. The fat knows its own.
   lure(g) { blob(g, C.linenDark, [[-8, 3], [-7, -6], [7, -6], [8, 3]]); line(g, C.blood, 2, [-6, -5], [6, -5]); blob(g, C.skinMid, [[-8, -5], [-9, -15], [0, -18], [8, -14], [7, -5]]); blob(g, C.skin, [[0, -6], [0, -15], [6, -13], [5, -6]]); for (let i = 0; i < 4; i++) { const x = -6.5 + i * 4.2; limb(g, C.skinMid, [[x, -14], [x * 1.2, -25 - (i % 3) * 1.5]], 3.7, 2.5); line(g, C.skin, 1.1, [x + 0.6, -15], [x * 1.2 + 0.5, -24]); flame(g, x * 1.2, -27 - (i % 3) * 1.5, 5); } limb(g, C.skinMid, [[7, -10], [13, -17]], 3.7, 2.5); flame(g, 13.5, -19, 5); },
   passing(g) { blob(g, C.brassDark, [[-16, 2], [-10, -10], [-8, -24], [8, -24], [10, -10], [16, 2]]); blob(g, C.brass, [[-4, 0], [-1, -10], [0, -22], [6, -22], [8, -9], [12, 0]]); line(g, C.brassLight, 1.4, [6, -5], [4, -20]); blob(g, C.hole, [[-7, -2], [-4, -11], [4, -11], [7, -2], [0, 1]]); teeth(g, -5, -9.5, 5, -9.5, 5, 4, 0.9); teeth(g, 6, -1, -5, -1, 5, 4, 0.9); oval(g, C.raw, 0, 3, 3, 4); oval(g, C.brassDark, 0, -26, 3.5); line(g, INK, 1.3, [-6, -22], [-3, -17], [-6, -13]); },
+  // Torn out of something, and written on in a hurry.
+  leaf(g) {
+    g.save(); g.translate(0, -13); g.rotate(-0.16);
+    poly(g, "#3a2413", [[-13, -15], [11, -17], [15, 13], [-10, 17]]); poly(g, "#d9c491", [[-12, -15], [-3, -13], [2, -17], [10, -15], [12, -4], [10, 2], [13, 12], [4, 14], [-1, 11], [-10, 15], [-9, 3], [-12, -3]]);
+    poly(g, "#f1e2b4", [[-9, -11], [6, -12], [7, 0], [-8, 2]]); for (let i = 0; i < 7; i++) line(g, "#5b3a20", 1.2, [-8, -10 + i * 3.3], [i === 6 ? 0 : 7 - (i % 3) * 2.5, -10.6 + i * 3.3]);
+    oval(g, C.blood, 6, 9, 4, 3); oval(g, C.blood, 10, 4, 1.4, 1.4); g.restore();
+  },
   // For the poor of the parish. Something behind the slot is looking out.
   poorbox(g) {
     poly(g, C.woodDark, [[-19, 3], [-18, -19], [18, -19], [19, 3]]); poly(g, C.wood, [[-3, 2], [-2, -18], [15, -18], [16, 2]]); line(g, C.woodDark, 1, [-17, -8], [17, -8]);

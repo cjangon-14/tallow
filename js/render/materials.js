@@ -111,6 +111,8 @@ export function dress(root) {
   const scale = Math.min(window.devicePixelRatio || 1, 2);
   root.querySelectorAll("[data-mat]").forEach((el, i) => {
     const w = el.offsetWidth, h = el.offsetHeight;
+    // Too tall to paint in one piece. The plain hide will do.
+    el.classList.toggle("tall", h > 2600);
     if (!w || !h || h > 2600) return;
     const old = el.querySelector(":scope > .mat");
     if (old && old.dataset.size === `${w}x${h}`) return;

@@ -12,6 +12,7 @@ import { stepWeapons, stepShots, stepZones, hurtEnemy, eachInCircle, enemyScale 
 import { stepEnemies, snuffed } from "./ai.js";
 import { planNight, createDirector, stepDirector, wakeGuards, stayOut, ease } from "./director.js";
 import { stepSites } from "./sites.js";
+import { stepLeaves, readLeaf, freshLeaves } from "./leaves.js";
 import { stepHappenings, now } from "./happenings.js";
 import { useSkill, stepDash, stepWard, stepPaths, choosePath, sheltered } from "./skills.js";
 import { stepPlace, placeIds, WADE } from "./places.js";
@@ -19,7 +20,7 @@ import { stepPlace, placeIds, WADE } from "./places.js";
 export { answer, stayOut, choosePath };
 export const STEP = 1 / 60;
 
-export function createRun({ seed = 1, keeper = "maud", night = 0, meta = {}, omen = null, unlocked = [], gentle = false, place = placeIds[(seed >>> 0) % placeIds.length] } = {}) {
+export function createRun({ seed = 1, keeper = "maud", night = 0, meta = {}, omen = null, unlocked = [], gentle = false, leaves = [], place = placeIds[(seed >>> 0) % placeIds.length] } = {}) {
   const rng = createRng(seed);
   const run = {
     seed, rng, keeper, place, near: [], nearT: 0, beat: 0, wading: false, snag: 0, pull: null, skillT: 0, skillMax: 1, path: null, second: 0, glow: null, hap: null, haps: [], hapAt: 125, lastHap: null, unlocked, gentle, sites: [], bargain: null, endless: false, dawnAt: 0, hurtAt: 0,
@@ -28,7 +29,7 @@ export function createRun({ seed = 1, keeper = "maud", night = 0, meta = {}, ome
     player: { x: 0, y: 0, px: 0, py: 0, r: 11, fx: 1, fy: 0, mx: 0, my: 0, hurtT: 0, hp: undefined, maxHp: undefined, moving: false },
     weapons: [], charms: [], relics: [], chain: 0, opened: null, enemies: [], bosses: [], shots: [], hostile: [], zones: [], strikes: [], drops: [],
     bossKills: [], events: [], offers: [], reward: [], oil: 100, light: 205, gutter: 0, hush: 0, frenzy: 0,
-    bonusStubs: 0, by: null, grid: createGrid(), plan: planNight(rng, place), director: createDirector(),
+    ...freshLeaves(leaves), bonusStubs: 0, by: null, grid: createGrid(), plan: planNight(rng, place), director: createDirector(),
   };
   run.hurtPlayer = (amount, by) => hurtPlayer(run, amount, by);
   applyUpgrade(run, { kind: "weapon", id: keepers[keeper].weapon });
@@ -63,6 +64,7 @@ export function step(run, dt, input = { x: 0, y: 0 }) {
   stepHostile(run, dt);
   run.enemies = run.enemies.filter((e) => !e.dead);
   if (run.bosses.some((b) => b.dead)) run.bosses = run.bosses.filter((b) => !b.dead);
+  stepLeaves(run, dt);
   stepDrops(run, dt);
   if (run.status === "play") stepSites(run, dt);
   run.deeds.unhurt = Math.max(run.deeds.unhurt, run.t - run.hurtAt);
@@ -221,6 +223,7 @@ function take(run, d) {
     // Some of them were left there to be found.
     if (d.v) wakeGuards(run, d.x, d.y);
   } else if (d.kind === "cursebox") offerCurse(run);
+  else if (d.kind === "leaf") readLeaf(run, d.v);
 }
 
 function levelCheck(run) {

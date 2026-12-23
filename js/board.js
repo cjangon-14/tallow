@@ -23,6 +23,8 @@ export const readBoard = (day) => ask(`/board?day=${day}`);
 /** Sending the same night twice changes nothing. It only says where you stand now. */
 export const sendScore = (who, { day, score, t, kills, bosses, won }) => ask("/score", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ id: who.id, name: who.name, day, score, t, kills, bosses, won }) });
 
+/** Changes the name on everything already sent. */
+export const rename = (id, name) => ask("/name", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ id, name }) });
 export const readWeek = (day, id) => ask("/week", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ day, id }) });
 export const leaveBoard = (id) => ask("/leave", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ id }) });
 

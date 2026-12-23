@@ -3,6 +3,7 @@
  *   GET  /board?day=N   the best twenty
  *   POST /score         adds a first try, and says where it stands
  *   POST /week          every score from Monday to Sunday, added up
+ *   POST /name          changes a player's name, on old scores too
  *   POST /leave         takes a player and everything they scored off the board
  *   POST /save, /load, /forget   one save for each set of six words
  */
@@ -63,6 +64,22 @@ async function known(db, id, name) {
   return who;
 }
 
+/** A new name for somebody already on the board. They keep their number unless another player has that pair. */
+async function rename(db, id, name) {
+  const have = () => db.prepare("SELECT name, tag FROM players WHERE id = ?").bind(id).first();
+  let who = await have();
+  if (!who) return [404, { error: "nobody" }];
+  if (await db.prepare("SELECT id FROM held WHERE id = ?").bind(id).first()) return [403, { error: "this name was taken down" }];
+  for (let i = 0; who.name !== name && i < 12; i++) {
+    const tag = i ? 1 + Math.floor(Math.random() * 9999) : who.tag;
+    await db.prepare("UPDATE OR IGNORE players SET name = ?, tag = ?, at = ? WHERE id = ?").bind(name, tag, Date.now(), id).run();
+    who = await have();
+  }
+  if (who.name !== name) return [507, { error: "no numbers left for that name" }];
+  await db.prepare("UPDATE entries SET name = ? WHERE id = ?").bind(name, id).run();
+  return [200, { you: who }];
+}
+
 const saves = {
   async "/save"(db, { key, save, rev }) {
     if (typeof save !== "string" || save.length > BIGGEST || !/^TALLOW1\.[\w-]+\.[0-9a-z]+$/.test(save) || !int(rev, 0, 1e9)) return [400, { error: "not a save" }];
@@ -101,7 +118,7 @@ export default {
         return int(day, 1, 1e6) ? say(200, await board(env.DB, day), { "Cache-Control": "public, max-age=15" }) : say(400, { error: "bad day" });
       }
       const quiet = { "Cache-Control": "no-store" }, keeps = Object.hasOwn(saves, pathname);
-      if (request.method === "POST" && (keeps || ["/score", "/leave", "/week"].includes(pathname))) {
+      if (request.method === "POST" && (keeps || ["/score", "/leave", "/week", "/name"].includes(pathname))) {
         if (!ours) return say(403, { error: "not from here" });
         const text = await request.text(), today = utcDay();
         let e = null;
@@ -112,6 +129,11 @@ export default {
           return say(status, body, quiet);
         }
         if (pathname === "/week") return int(e?.day, 1, 1e6) ? say(200, await week(env.DB, e.day, hex(e.id, 32) ? e.id : ""), quiet) : say(400, { error: "bad day" });
+        if (pathname === "/name") {
+          if (!hex(e?.id, 32) || !isName(e.name)) return say(400, { error: "not a name" });
+          const [status, body] = await rename(env.DB, e.id, e.name);
+          return say(status, body, quiet);
+        }
         if (pathname === "/leave") {
           if (!hex(e?.id, 32)) return say(400, { error: "nobody" });
           await env.DB.batch(["DELETE FROM entries WHERE id = ?", "DELETE FROM players WHERE id = ?"].map((sql) => env.DB.prepare(sql).bind(e.id)));

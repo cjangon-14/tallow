@@ -1,5 +1,7 @@
 /** The parish register: everything you have met, found or stood in, and what is written beside it. */
 import { evolutions } from "./engine/data.js";
+import { leafIds, carried, LAST } from "./engine/leaves.js";
+import { story } from "./story.js";
 
 export const REWARD = 3; // stubs for each new entry
 
@@ -45,6 +47,7 @@ const ground = {
 };
 
 export const pages = [
+  { id: "leaves", title: "Torn pages", lines: Object.fromEntries(leafIds.map((id) => [id, story[id][1]])), count: () => "" },
   { id: "dead", title: "The congregation", lines: dead, count: (n) => `${n.toLocaleString("en")} put down` },
   { id: "great", title: "The great ones", lines: great, count: (n) => `Put down ${n === 1 ? "once" : `${n} times`}` },
   { id: "places", title: "Places", lines: ground, count: (n) => `${n} ${n === 1 ? "night" : "nights"} spent here` },
@@ -62,6 +65,9 @@ export function record(seen, run, noted = {}) {
   for (const [id, n] of Object.entries(run.tally)) if (dead[id] || great[id]) add(id, n);
   for (const r of run.relics) add(r.id, r.n);
   for (const w of run.weapons) if (w.evolved) add(w.evolved);
+  for (const id of [...(run.read ?? []), ...run.bossKills.map(carried)]) if (leafIds.includes(id) && !(seen[id] && !noted[id])) add(id);
+  // The last one is only there to be found when the rest have been read, and the sun is up.
+  if (!seen[LAST] && (run.status === "won" || run.endless) && leafIds.every((id) => id === LAST || seen[id])) add(LAST);
   return fresh;
 }
 /** Only real entries, only whole counts. */
