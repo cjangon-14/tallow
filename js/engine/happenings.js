@@ -123,7 +123,7 @@ export function stepHappenings(run, dt) {
     run.events.push({ t: "haps-end", id: h.id });
     return;
   }
-  if (run.t < run.hapAt || !clear(run)) return;
+  if (run.t < run.hapAt || run.terror || !clear(run)) return;
   if (!run.haps.length) run.haps = run.rng.shuffle(Object.keys(happenings).filter((id) => id !== run.lastHap && !(run.climb && WIDE.includes(id))));
   const id = run.haps.shift();
   run.lastHap = id;

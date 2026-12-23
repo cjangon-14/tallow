@@ -83,7 +83,17 @@ export function upgradePool(run) {
     const wanted = run.weapons.some((w) => weapons[w.id].charm === id);
     pool.push({ kind: "charm", id, level: (c?.level ?? 0) + 1, missing, weight: c ? 6 : wanted ? 11 : 3.5 });
   }
-  return pool;
+  // Whatever was sent away tonight does not come back.
+  return run.banished?.length ? pool.filter((o) => o.kind === "evolve" || !run.banished.includes(`${o.kind}:${o.id}`)) : pool;
+}
+
+/** One card to take the place of the one at `index`, and not the same as either of the others. */
+export function drawAnother(run, index) {
+  const rest = run.offers.filter((_, i) => i !== index), has = (o) => rest.some((x) => x.kind === o.kind && x.id === o.id), pool = upgradePool(run).filter((o) => !has(o));
+  if (!pool.length) return ["broth", "oil", "stubs"].filter((id) => id !== "broth" || !sworn(run, "bread")).map((id) => ({ kind: "gift", id })).find((o) => !has(o)) ?? { kind: "gift", id: "stubs" };
+  let r = run.rng.next() * pool.reduce((a, o) => a + o.weight, 0), i = 0;
+  while (i < pool.length - 1 && (r -= pool[i].weight) > 0) i++;
+  return pool[i];
 }
 
 export function drawOffers(run, n = 3) {

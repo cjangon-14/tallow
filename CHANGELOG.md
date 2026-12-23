@@ -3,6 +3,22 @@
 To release a version: add a section here, then change the number in `js/version.js` and `package.json`. Players read this in the game, so run `npm run offline` afterwards.
 Fixes raise the last number (1.0.1), new content the middle one (1.1.0), and a big overhaul the first (2.0.0).
 
+## 3.7.0 (24 December 2026)
+
+- Four new horrors come for you during the night: the Listener, the Tall One, Something Has Your Feet, and It Has Your Lamp. You cannot kill any of them. Each one tells you what to do about it, and doing it is always enough
+- Many more jump scares. There are six different faces now, each with its own sound, and you see all of them before any comes back. Settings can still turn jump scares off
+- More dread in between: a dawn that is not one, footsteps that stop just after yours, a crowd that turns to stare, somebody calling, and somebody right behind you. The edges of the screen get darker as the night goes on
+- Upgrade cards show what kind they are. New weapons, weapon upgrades, charms and evolutions each have their own colour, ribbon and sound, and the card you are about to pick stands out from the rest
+- Banish: twice a night you can send a weapon or a charm away when you level up. It is not offered again that night. Press B, or the left button on a controller
+- Evolve, a new page in the pause menu, shows every weapon, the charm it needs, what it turns into and what it pairs with
+- Your last lamp stays where you fell, with the best relic you were carrying. You can choose to go straight back for it. Somebody has been keeping it lit
+- Stay out all night: after your first dawn there is a switch for this where you choose your keeper. At dawn you are not asked, and you go straight on to the next place
+- Practice: any five weapons, as strong as you like, in any place. Nothing you do there counts
+- Six short scenes, one for each keeper's first time home
+- The Collection has shelves, and a Book of the Dead that tells you what everything does and how often it has killed you
+- Daily nights and weekly challenges that had already begun stay as they were. The new horrors and banishing start with the daily night on 26 December and with next week's challenges
+- A night you had left unfinished cannot be carried on after this update. It pays what it had earned
+
 ## 3.6.1 (24 December 2026)
 
 - Full screen works on a computer. It starts as soon as you turn it on, and stays on in the menus

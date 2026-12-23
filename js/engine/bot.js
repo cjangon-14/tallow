@@ -11,6 +11,10 @@ import { needle, STAND } from "./stalls.js";
 export function botInput(run, skill = 1) {
   const p = run.player, h = run.hap;
   if (kneeling(run)) return { x: 0, y: 0 };
+  // Somebody who has read the card: stands still, faces it, pulls both ways, gives chase.
+  const T = run.terror;
+  if (T?.id === "listener") return { x: 0, y: 0 };
+  if (T?.id === "grip") return { x: Math.floor(T.age * 3.5) % 2 ? 1 : -1, y: 0 };
   const close = run.enemies.filter((e) => Math.abs(e.x - p.x) < 240 && Math.abs(e.y - p.y) < 240);
   const c = run.climb, here = c && floorOf(p.y), shade = run.bosses.find((b) => b.spots)?.spots.reduce((a, s) => (!a || Math.hypot(s.x - p.x, s.y - p.y) < Math.hypot(a.x - p.x, a.y - p.y) ? s : a), null);
   // Through the hatch as soon as there is one: first to the foot of it, and then up.
@@ -31,6 +35,8 @@ export function botInput(run, skill = 1) {
         const d = Math.hypot(e.x - x, e.y - y) - e.r - p.r;
         if (d < 80) score -= (d < 6 ? 9 : 34 / (d + 8)) * (e.boss ? 3 : 1) * skill;
       }
+      if (T?.id === "thief") score -= Math.hypot(T.x - x, T.y - y) * 0.12;
+      if (T?.id === "tall") { const d = Math.hypot(T.x - p.x, T.y - p.y) || 1; if (!still && ((T.x - p.x) * ux + (T.y - p.y) * uy) / d < -0.15) score -= 8; if (Math.hypot(T.x - x, T.y - y) < 70) score -= 9; }
       // Never mind the rest of them.
       if (run.hunter) { const d = Math.hypot(run.hunter.x - x, run.hunter.y - y); if (d < 210) score -= (4200 / (d + 20)) * 0.5 * skill; }
       for (const b of run.hostile) {

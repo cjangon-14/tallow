@@ -6,12 +6,12 @@
  */
 import { createRng } from "./rng.js";
 import { createGrid } from "./grid.js";
-import { keepers, nights, omens, weapons, PATH_LEVEL, lastOf, bent } from "./data.js";
+import { keepers, nights, omens, weapons, PATH_LEVEL, MAX_LEVEL, MAX_WEAPONS, lastOf, bent } from "./data.js";
 import { boons, blessed, HITS } from "./boons.js";
 import { heal, vowPay } from "./vows.js";
-import { rollRelic } from "./relics.js";
-import { recalc, drawOffers, applyUpgrade, openReliquary, openPoorBox, offerCurse, answer, xpNeed } from "./upgrades.js";
-import { stepWeapons, stepShots, stepZones, hurtEnemy, eachInCircle, enemyScale } from "./combat.js";
+import { rollRelic, relics, RANKS } from "./relics.js";
+import { recalc, drawOffers, drawAnother, applyUpgrade, openReliquary, openPoorBox, offerCurse, answer, xpNeed } from "./upgrades.js";
+import { stepWeapons, stepShots, stepZones, hurtEnemy, eachInCircle, enemyScale, drop } from "./combat.js";
 import { stepEnemies, snuffed } from "./ai.js";
 import { planNight, createDirector, stepDirector, wakeGuards, ease } from "./director.js";
 import { stayOut, stepJourney } from "./journey.js";
@@ -20,7 +20,8 @@ import { stepJob } from "./jobs.js";
 import { stepStalls } from "./stalls.js";
 import { stepLeaves, readLeaf, freshLeaves } from "./leaves.js";
 import { stepHappenings, now } from "./happenings.js";
-import { stepHunter, stepDouble, dread, FIRST } from "./hunter.js";
+import { stepHunter, stepDouble, stepBehind, dread, FIRST } from "./hunter.js";
+import { stepTerrors, silent, dimmed, during } from "./terrors.js";
 import { stepPal, freshPal, sparing } from "./pals.js";
 import { freshRush, rushPlace, rushXp, rushDone } from "./bossnight.js";
 import { useSkill, stepDash, stepWard, stepPaths, choosePath, sheltered } from "./skills.js";
@@ -30,15 +31,15 @@ import { freshClimb } from "./climb.js";
 export { answer, stayOut, choosePath };
 export const STEP = 1 / 60;
 
-export function createRun({ seed = 1, keeper = "maud", night = 0, meta = {}, omen = null, unlocked = [], tonight = [], brings = [], vows = [], gentle = false, mastery = {}, pal = null, palRank = 0, rush = false, tame = false, leaves = [], place = placeIds[(seed >>> 0) % placeIds.length] } = {}) {
+export function createRun({ seed = 1, keeper = "maud", night = 0, meta = {}, omen = null, unlocked = [], tonight = [], brings = [], vows = [], gentle = false, mastery = {}, pal = null, palRank = 0, rush = false, tame = false, leaves = [], lamp = null, practice = null, place = placeIds[(seed >>> 0) % placeIds.length] } = {}) {
   const rng = createRng(seed), nightOf = rush ? freshRush(rng) : null;
   if (rush) place = rushPlace(nightOf);
   const run = {
-    seed, rng, keeper, place, rush: nightOf, pal: pal && freshPal(pal, palRank), hunter: null, huntT: FIRST + (seed % 40), double: null, ring: null, chalk: {}, climb: place === "chimney" ? freshClimb() : null, near: [], nearT: 0, beat: 0, wading: false, snag: 0, pull: null, skillT: 0, skillMax: 1, path: null, second: 0, glow: null, alight: 0, pit: null, sun: null, smoulderT: 0, tonight, vows: [...vows], boons: {}, guard: 0, hap: null, haps: [], hapAt: 125, lastHap: null, unlocked, gentle, sites: [], bargain: null, endless: false, dawnAt: 0, leg: 0, legAt: 0, rest: 0, road: [], dawned: [], dawnKills: 0, last: false, job: null, jobAt: gentle ? 175 : 100, stalls: [], stalled: false, juggle: null, tame, hurtAt: 0,
+    seed, rng, keeper, place, rush: nightOf, pal: pal && freshPal(pal, palRank), hunter: null, huntT: FIRST + (seed % 40), double: null, behind: null, terror: null, terrorAt: 150 + (seed % 30), terrorBag: [], lastTerror: null, ring: null, chalk: {}, climb: place === "chimney" ? freshClimb() : null, near: [], nearT: 0, beat: 0, wading: false, snag: 0, pull: null, skillT: 0, skillMax: 1, path: null, second: 0, glow: null, alight: 0, pit: null, sun: null, smoulderT: 0, tonight, vows: [...vows], boons: {}, guard: 0, hap: null, haps: [], hapAt: 125, lastHap: null, unlocked, gentle, sites: [], bargain: null, endless: false, dawnAt: 0, leg: 0, legAt: 0, rest: 0, road: [], dawned: [], dawnKills: 0, last: false, job: null, jobAt: gentle ? 175 : 100, stalls: [], stalled: false, juggle: null, tame, hurtAt: 0,
     deeds: { boxes: 0, curses: 0, grave: 0, bell: 0, shrine: 0, unhurt: 0, jobs: 0, shy: 0, scales: 0 }, dash: null, ward: null, tally: {}, floods: [], stoke: -99, nightIndex: night, night: nights[night], meta, omen,
     status: "play", t: 0, clock: 0, kills: 0, level: 1, xp: 0, need: xpNeed(1), nextId: 0,
     player: { x: 0, y: 0, px: 0, py: 0, r: 11, fx: 1, fy: 0, mx: 0, my: 0, hurtT: 0, hp: undefined, maxHp: undefined, moving: false },
-    weapons: [], pairs: [], bound: [], mastery, charms: [], relics: [], chain: 0, opened: null, enemies: [], bosses: [], shots: [], hostile: [], zones: [], strikes: [], drops: [],
+    weapons: [], pairs: [], bound: [], banishes: 0, banished: [], met: {}, mastery, charms: [], relics: [], chain: 0, opened: null, enemies: [], bosses: [], shots: [], hostile: [], zones: [], strikes: [], drops: [],
     bossKills: [], events: [], offers: [], reward: [], keep: 0, oil: 100, light: 205, gutter: 0, hush: 0, frenzy: 0,
     ...freshLeaves(leaves), bonusStubs: 0, by: null, grid: createGrid(), plan: planNight(rng, place), director: createDirector(),
   };
@@ -50,13 +51,35 @@ export function createRun({ seed = 1, keeper = "maud", night = 0, meta = {}, ome
   }
   if (tonight.includes("sack")) applyUpgrade(run, { kind: "weapon", id: rng.pick(Object.keys(weapons).filter((id) => !run.weapons.some((w) => w.id === id))) });
   run.oil = run.stats.oilMax;
-  run.rerolls = run.stats.rerolls;
+  run.rerolls = run.stats.rerolls; run.banishes = tame ? 0 : BANISHES;
   run.revives = run.stats.revives;
   // Whatever a keeper never goes out without.
   for (const id of brings) applyUpgrade(run, { kind: "relic", id, n: 1 });
   if (tonight.includes("key")) applyUpgrade(run, rollRelic(run, "crowned"));
   if (rush) { run.xp = rushXp(); run.hapAt = 1e9; }
+  if (lamp) leaveLamp(run, lamp);
+  if (practice) rehearse(run, practice);
   return run;
+}
+/** Cards that can be sent away for the rest of a night. */
+export const BANISHES = 2;
+
+/** Your lamp, still burning where you fell the last time you were here. Never on top of you, and never too far to walk. */
+export function leaveLamp(run, { x, y, relic }) {
+  const l = Math.hypot(x, y), d = Math.min(1500, Math.max(460, l)), [ux, uy] = l > 1 ? [x / l, y / l] : [1, 0];
+  run.drops.push(drop("oldlamp", ux * d, uy * d, relic && relics[relic] ? relic : null));
+}
+/** The best thing somebody was carrying. That is what stays with the lamp. Nothing cursed does. */
+export const kept = (run) => [...run.relics].filter((r) => relics[r.id].rarity !== "cursed").sort((a, b) => RANKS.indexOf(relics[b.id].rarity) - RANKS.indexOf(relics[a.id].rarity))[0]?.id ?? null;
+
+/** A practice night begins with whatever was asked for, as strong as was asked for. `how` is 0 for new, 1 for a full bar, 2 for evolved. */
+function rehearse(run, { weapons: list = [], how = 0, safe = false }) {
+  const chosen = [...new Set(list)].filter((id) => weapons[id]).slice(0, MAX_WEAPONS);
+  run.practice = true; run.safe = !!safe;
+  if (chosen.length) { run.weapons = []; run.pairs = []; run.bound = []; }
+  for (const id of chosen) for (let i = 0; i < (how ? MAX_LEVEL : 1); i++) applyUpgrade(run, { kind: "weapon", id });
+  if (how === 2) for (const id of chosen) applyUpgrade(run, { kind: "evolve", id });
+  run.events.length = 0;
 }
 
 export function step(run, dt, input = { x: 0, y: 0 }) {
@@ -77,9 +100,11 @@ export function step(run, dt, input = { x: 0, y: 0 }) {
   stepHappenings(run, dt);
   stepHunter(run, dt);
   stepDouble(run, dt);
+  stepBehind(run, dt);
+  stepTerrors(run, dt);
   stepPal(run, dt);
   run.grid.rebuild(run.enemies);
-  stepWeapons(run, dt);
+  if (!silent(run)) stepWeapons(run, dt);
   stepShots(run, dt);
   stepZones(run, dt);
   stepHostile(run, dt);
@@ -115,6 +140,7 @@ function movePlayer(run, dt, input) {
   p.moving = l > 0.08;
   p.mx = p.moving ? x : 0; p.my = p.moving ? y : 0;
   if (stepDash(run, dt)) { /* the charge decides where he goes */ }
+  else if (p.moving && during(run, "grip")) { p.fx = x / Math.min(1, l); p.fy = y / Math.min(1, l); }
   else if (p.moving) {
     if (run.snag > 0) { x *= 0.5; y *= 0.5; }
     if (run.wading) { x *= WADE; y *= WADE; }
@@ -147,13 +173,13 @@ function stepLamp(run, dt) {
   run.hush = Math.max(0, run.hush - dt);
   run.frenzy = Math.max(0, run.frenzy - dt);
   const full = s.light * (0.5 + 0.5 * Math.pow(run.oil / s.oilMax, 0.6));
-  const want = run.gutter > 0 ? full * 0.3 : (now(run, "fog") ? full * 0.62 : full) * (1 - 0.38 * dread(run));
+  const want = run.gutter > 0 ? full * 0.3 : (now(run, "fog") ? full * 0.62 : full) * (1 - 0.38 * dread(run)) * dimmed(run);
   run.light += (want - run.light) * Math.min(1, dt * (run.gutter > 0 ? 9 : 4));
 }
 
 export function hurtPlayer(run, amount, by) {
   const p = run.player;
-  if (p.hurtT > 0 || amount <= 0 || run.status !== "play" || sheltered(run, by) || (run.sun && run.path === "golden")) return;
+  if (p.hurtT > 0 || amount <= 0 || run.safe || run.status !== "play" || sheltered(run, by) || (run.sun && run.path === "golden")) return;
   if (run.juggle) { p.hurtT = 0.25; run.juggle.n += 2; run.events.push({ t: "catch", x: p.x, y: p.y, n: run.juggle.n }); return; }
   if (blessed(run, "shield")) {
     p.hurtT = 0.5; run.guard--;
@@ -267,6 +293,14 @@ function take(run, d) {
     if (d.v || bent(run, "watched")) wakeGuards(run, d.x, d.y);
   } else if (d.kind === "cursebox") offerCurse(run);
   else if (d.kind === "leaf") readLeaf(run, d.v);
+  else if (d.kind === "oldlamp") {
+    const found = d.v ? { kind: "relic", id: d.v, n: 1 } : rollRelic(run, "crowned");
+    applyUpgrade(run, found); run.oil = run.stats.oilMax;
+    run.reward = [found]; run.opened = "oldlamp"; run.status = "reliquary";
+    run.events.push({ t: "oldlamp" }, { t: "reliquary" });
+    // It was not burning all by itself.
+    wakeGuards(run, d.x, d.y);
+  }
 }
 
 function levelCheck(run) {
@@ -298,6 +332,16 @@ export function reroll(run) {
   run.offers = drawOffers(run);
   return true;
 }
+
+/** Sends a weapon or a charm away for the rest of the night. Another card takes its place. */
+export function banish(run, index) {
+  const o = run.offers[index];
+  if (run.status !== "levelup" || !(run.banishes > 0) || !canBanish(o)) return false;
+  run.banishes--; run.banished.push(`${o.kind}:${o.id}`);
+  run.offers[index] = drawAnother(run, index);
+  return true;
+}
+export const canBanish = (o) => o?.kind === "weapon" || o?.kind === "charm";
 
 export function closeReliquary(run) {
   if (run.status !== "reliquary" || run.keep) return;

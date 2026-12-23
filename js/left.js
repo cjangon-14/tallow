@@ -15,7 +15,7 @@ export const mine = () => { try { return localStorage.getItem(HOLDER) === me; } 
 export const onTaken = (fn) => addEventListener("storage", (e) => { if (e.key === HOLDER && e.newValue && e.newValue !== me) fn(); });
 
 export function keepNight(run) {
-  if (!mine()) return false;
+  if (!mine() || run.practice) return false;
   try {
     const { place, t, level, kills, status, endless, dawnAt } = run;
     localStorage.setItem(NIGHT, JSON.stringify({ v: VERSION, about: { place, t, level, kills, status, endless, dawnAt, day: run.daily, week: run.week, counts: run.counts }, night: putAway(run) }));

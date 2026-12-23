@@ -32,7 +32,7 @@ function arrive(run, place) {
   run.leg++; run.legAt = t; run.rest = 0; run.place = place;
   run.enemies = []; run.bosses = []; run.hostile = []; run.strikes = []; run.zones = []; run.shots = []; run.floods = []; run.drops = run.drops.filter((x) => x.kind === "reliquary"); run.sites = [];
   for (const x of run.drops) { x.x = x.px = run.player.x + 60; x.y = x.py = run.player.y; }
-  run.near = []; run.nearT = 0; run.ring = null; run.chalk = {}; run.wading = false; run.stoke = -99; run.pull = run.hunter = run.double = run.hap = run.ward = run.glow = run.pit = null; run.leaves = []; run.job = run.juggle = null; run.jobAt = t + 100; run.stalls = []; run.stalled = false;
+  run.near = []; run.nearT = 0; run.ring = null; run.chalk = {}; run.wading = false; run.stoke = -99; run.pull = run.hunter = run.double = run.hap = run.ward = run.glow = run.pit = null; run.leaves = []; run.job = run.juggle = run.terror = run.behind = null; run.terrorAt = t + 65; run.jobAt = t + 100; run.stalls = []; run.stalled = false;
   run.hush = run.frenzy = 0; run.hapAt = t + 125; run.huntT = Math.max(run.huntT, 90);
   if (run.last) {
     // Nothing else will come near it.
@@ -46,7 +46,7 @@ function arrive(run, place) {
   run.rng.shuffle(Object.keys(enemies).filter((id) => !enemies[id].boss && !["kneeler", "chorister", ...places.chimney.own, ...here].includes(id))).forEach((type, i) => plan.joins.push({ type, at: t + 170 + i * 20 }));
   plan.elites = plan.elites.map((at) => at + t);
   run.plan = plan;
-  Object.assign(d, { midBoss: false, render: false, extra: false, boxed: false, boxT: 100, curseT: 75, calm: 4, nextScare: 30, spawnT: 1.5, pending: [], seen: { ...d.seen } });
+  Object.assign(d, { midBoss: false, render: false, extra: false, boxed: false, boxT: 100, curseT: 75, facesAt: d.faces, falsed: false, calm: 4, nextScare: 30, spawnT: 1.5, pending: [], seen: { ...d.seen } });
   run.events.push({ t: "elsewhere", place, leg: run.leg });
 }
 /** The sun has been up in every one of them tonight. */

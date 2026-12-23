@@ -22,7 +22,7 @@ import { createRng } from "../js/engine/rng.js";
 import { createGrid } from "../js/engine/grid.js";
 
 const still = { x: 0, y: 0 };
-const quietRun = (opts) => { const r = createRun({ place: "yard", ...opts }); r.director.spawnT = r.director.nextScare = r.director.giftT = 1e9; return r; };
+const quietRun = (opts) => { const r = createRun({ place: "yard", ...opts }); r.director.spawnT = r.director.nextScare = r.director.giftT = r.terrorAt = 1e9; return r; };
 const run = (r, seconds, input = still) => { for (let i = 0; i < seconds / STEP; i++) step(r, STEP, input); return r; };
 function play(r, until) {
   let input = still, n = 0;

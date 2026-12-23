@@ -11,7 +11,7 @@
 | | |
 |---|---|
 | **Move** | WASD or arrow keys, or press anywhere and drag (mouse or thumb) |
-| **Choose an upgrade** | Click, tap, or 1 / 2 / 3. R redraws |
+| **Choose an upgrade** | Click, tap, or 1 / 2 / 3. R redraws, B banishes |
 | **Pause** | Esc, P or the button. It also pauses when you look away. **Leave it for later** keeps the night on this device |
 
 A night lasts eight minutes, with the place's own boss in the middle and the same one always at the end. You will probably not finish the first one.

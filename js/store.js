@@ -1,6 +1,7 @@
 /** Everything kept between visits. Survives missing, blocked or damaged storage. */
 import { chandlery, keepers, wares, panes, coats, trails, nights, weapons } from "./engine/data.js";
-import { cleanSeen } from "./register.js";
+import { cleanSeen, deadly } from "./register.js";
+import { relics } from "./engine/relics.js";
 import { lessonIds, basics } from "./guide.js";
 import { isName } from "./names.js";
 import { readWords } from "./cloud.js";
@@ -16,8 +17,8 @@ const calm = typeof matchMedia === "function" && matchMedia("(prefers-reduced-mo
 const coarse = typeof matchMedia === "function" && matchMedia("(pointer: coarse)").matches;
 
 const fresh = () => ({
-  settings: { volume: 0.8, ambience: 0.9, effects: 0.85, shake: calm ? 0 : 0.8, flashes: !calm, scares: true, captions: true, hints: true, map: true, stick: "dynamic", lefty: false, full: coarse, buzz: true, spin: true },
-  news: "", stubs: 0, meta: {}, tonight: [], panes: ["amber"], pane: "amber", coats: ["own"], coat: "own", trails: ["none"], trail: "none", keepers: ["maud"], keeper: "maud", nights: 0, best: [], runs: 0, wins: 0, seen: {}, taught: [], goals: [], dawns: [], marks: {}, endless: { t: 0, kills: 0, dawns: 0 }, endings: [], home: 0, daily: { streak: 0, best: 0, nights: [] }, weekly: { nights: [] }, rush: { nights: [] }, mastery: {}, pal: "", friends: {}, jobs: [], board: { id: "", name: "", tag: 0, sent: 0, week: 0, rush: 0, auto: false }, cloud: { words: "", rev: 0, at: 0, mark: "" },
+  settings: { volume: 0.8, ambience: 0.9, effects: 0.85, shake: calm ? 0 : 0.8, flashes: !calm, scares: true, captions: true, hints: true, map: true, stick: "dynamic", lefty: false, full: coarse, buzz: true, spin: true, out: false },
+  news: "", stubs: 0, meta: {}, tonight: [], panes: ["amber"], pane: "amber", coats: ["own"], coat: "own", trails: ["none"], trail: "none", keepers: ["maud"], keeper: "maud", nights: 0, best: [], runs: 0, wins: 0, seen: {}, taught: [], goals: [], dawns: [], marks: {}, endless: { t: 0, kills: 0, dawns: 0 }, endings: [], home: 0, lamp: null, deaths: {}, daily: { streak: 0, best: 0, nights: [] }, weekly: { nights: [] }, rush: { nights: [] }, mastery: {}, pal: "", friends: {}, jobs: [], board: { id: "", name: "", tag: 0, sent: 0, week: 0, rush: 0, auto: false }, cloud: { words: "", rev: 0, at: 0, mark: "" },
 });
 
 export function mergeSave(raw) {
@@ -60,6 +61,10 @@ export function mergeSave(raw) {
   }
   if (raw.mastery && typeof raw.mastery === "object") for (const id of Object.keys(weapons)) if (Object.hasOwn(raw.mastery, id) && num(raw.mastery[id], 0) >= 1) out.mastery[id] = Math.floor(raw.mastery[id]);
   if (raw.friends && typeof raw.friends === "object") for (const id of Object.keys(pals)) if (Object.hasOwn(raw.friends, id) && num(raw.friends[id], 0) >= 1) out.friends[id] = Math.floor(raw.friends[id]);
+  // Where the last light went out, and what was left lying with it.
+  const lamp = raw.lamp;
+  if (lamp && placeIds.includes(lamp.place) && Number.isFinite(lamp.x) && Number.isFinite(lamp.y)) out.lamp = { place: lamp.place, x: Math.round(lamp.x), y: Math.round(lamp.y), relic: Object.hasOwn(relics, lamp.relic ?? "") && relics[lamp.relic].rarity !== "cursed" ? lamp.relic : null };
+  if (raw.deaths && typeof raw.deaths === "object") for (const id of deadly) if (Object.hasOwn(raw.deaths, id) && num(raw.deaths[id], 0) >= 1) out.deaths[id] = Math.floor(raw.deaths[id]);
   if (Array.isArray(raw.jobs)) out.jobs = placeIds.filter((id) => raw.jobs.includes(id));
   if (Object.hasOwn(pals, raw.pal) && pals[raw.pal].has(out)) out.pal = raw.pal;
   for (const [list, mine] of [["weekly", isWeek], ["rush", isRush]]) if (Array.isArray(raw[list]?.nights)) out[list].nights = raw[list].nights.filter((n) => n && [n.day, n.score, n.t, n.kills, n.bosses].every((v) => Number.isInteger(v) && v >= 0) && mine(n.day)).map(({ day, score, t, kills, bosses, won, dawn, tries }) => ({ day, score, t, kills, bosses, won: !!won, dawn: !!dawn, tries: Math.max(1, Math.floor(num(tries, 1))) })).sort((a, b) => b.day - a.day).slice(0, 10);

@@ -15,14 +15,14 @@ export function lean(x = 0, y = 0) {
   const k = Math.min(1, (l - DEAD) / (1 - DEAD - 0.06)) / l;
   return { x: x * k, y: y * k };
 }
-const XBOX = { a: "A", b: "B", y: "Y", start: "Menu", mark: "A", top: "Y" };
+const XBOX = { a: "A", b: "B", y: "Y", start: "Menu", mark: "A", top: "Y", side: "X" };
 /**
  * What the buttons are called on the one in your hands. The browser numbers them by where they are, so `a` is always
  * the bottom one and `y` the top one, whatever is printed on them. Nintendo prints its letters the other way round.
  */
 export const namesFor = (id = "") => (/045e|xbox|xinput/i.test(id) ? XBOX
-  : /057e|nintendo|switch|joy-?con|^pro controller/i.test(id) ? { a: "B", b: "A", y: "X", start: "Plus", mark: "B", top: "X" }
-  : /054c|dualsense|dualshock|playstation|wireless controller/i.test(id) ? { a: "Cross", b: "Circle", y: "Triangle", start: "Options", mark: "✕", top: "△" } : XBOX);
+  : /057e|nintendo|switch|joy-?con|^pro controller/i.test(id) ? { a: "B", b: "A", y: "X", start: "Plus", mark: "B", top: "X", side: "Y" }
+  : /054c|dualsense|dualshock|playstation|wireless controller/i.test(id) ? { a: "Cross", b: "Circle", y: "Triangle", start: "Options", mark: "✕", top: "△", side: "□" } : XBOX);
 /** Of some boxes, the one that is next in a direction. Straight ahead is worth more than close by. */
 export function nextBox(from, boxes, [dx, dy]) {
   let best = -1, least = Infinity;
@@ -68,6 +68,7 @@ export function createPad(o) {
     else if (n === B) BACK.some(push);
     else if (n === START) push("resume");
     else if (n === Y) push("reroll");
+    else if (n === X) push("banish");
     else if (n === LB || n === RB) { const tabs = [...screen.querySelectorAll(".tabs .tab")], i = tabs.findIndex((t) => t.getAttribute("aria-pressed") === "true"); if (i >= 0) tabs[(i + (n === RB ? 1 : -1) + tabs.length) % tabs.length].click(); }
   }
   return {

@@ -11,6 +11,7 @@ import * as U from "./climbers.js";
 import * as Z from "./school.js";
 import * as J from "./fair.js";
 import * as Q from "./errands.js";
+import * as D from "./frights.js";
 import { arms, bits } from "./arms.js";
 import { lands, pool, vent } from "./places.js";
 import { keeper, keeperIds } from "./keepers.js";
@@ -143,6 +144,8 @@ export function buildSprites(scale) {
     }),
     land,
     before: a(130, 152, 12, Z.before, { rough: 0.8, wind: false }),
+    terrors: { listener: a(196, 150, 12, D.listener, { rough: 1.2, wind: false }), tall: a(120, 250, 10, D.tall, { rough: 1.3, wind: false }), thief: a(96, 92, 10, D.thief, { rough: 0.6, wind: false }), grip: one(120, 74, 26, D.grip) },
+    fright: D.fright,
     pals: { dog: a(80, 62, 8, Z.dog, { rough: 0.5, wind: false, extra: { dig: [Z.dog, beats(4, { dig: 1 })], bite: [Z.dog, [{ a: 1 }]] } }), child: a(66, 78, 8, Z.child, { rough: 0.5, wind: false }) },
     items: map(items, 50, 68, 20),
     sites: map(sites, 90, 100, 24),

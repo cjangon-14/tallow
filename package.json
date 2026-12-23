@@ -1,6 +1,6 @@
 {
   "name": "tallow",
-  "version": "3.6.1",
+  "version": "3.7.0",
   "private": true,
   "description": "Tallow: a horror survival roguelike for the browser. Keep the lamp lit until dawn.",
   "type": "module",

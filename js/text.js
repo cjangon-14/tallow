@@ -9,6 +9,17 @@ export const voices = [
   "It smells like Sunday.", "You burned your own brother an hour ago.",
 ];
 
+/** The helpless ones, and the slow ones. */
+export const dreadful = {
+  after: { listener: "It has gone to listen somewhere else", tall: "There is nobody there. There is a hat", grip: "They have let go. You still have both boots", thief: "The lamp is yours again. It has tooth marks on it" },
+  dropped: "It got bored of your lamp, and put it out",
+  behind: "Somebody is walking behind you. Do not turn round",
+  dawn: "It is getting light. It is over. You can go home",
+  dusk: "That was not the sun",
+  stares: "There are more of them than you thought",
+  calling: ["\u201cI am cold. Which house is ours?\u201d", "\u201cIt is only me. Put the lamp down.\u201d", "\u201cYou said you would come back.\u201d", "It is calling your name. It has your mother's voice nearly right", "\u201cCome and look. You are down here as well.\u201d", "Somebody is laughing exactly the way you laugh"],
+};
+
 export const arrivals = {
   snuffer: ["Snuffers", "They want the lamp, not you. Watch for the bell."],
   handmaid: ["Handmaids", "When they crouch, move."],
@@ -106,6 +117,9 @@ const killers = {
   juggler: "You were the one he dropped.",
   showman: "The Showman thanks you for coming. Please leave by the way you came in.",
   before: "The One Before wanted its lamp back.",
+  listener: "The Listener heard you.",
+  tall: "You turned your back on the Tall One.",
+  grip: "You are down there with them now.",
   wax: "The wax caught up with you. It was as warm as a bath.",
   morning: "Morning came, and then you were part of it.",
   vent: "The floor opened its mouth, and you were standing on it.",
@@ -313,6 +327,11 @@ export const pickups = {
   poorbox: ["Poor Box", "A chest. Gives you one relic"],
   reliquary: ["Reliquary", "A chest with three relics. Keep two of them"],
   cursebox: ["Cursed Box", "A strong relic with a price"],
+};
+/** The lamp you were carrying the last time, and what it says when you are near it. */
+export const oldlamp = {
+  start: ["Your last lamp is here", "It is still lit. Go and see who has been keeping it."],
+  found: "It is yours. Your hand is still on the handle.",
 };
 /** In a word or two, for the pause menu on a small screen. */
 export const inShort = {

@@ -17,7 +17,7 @@ export function stepHunter(run, dt) {
   if (run.climb || run.rush || run.last) return;
   if (!h) {
     // It has manners. It never comes while one of the great ones is about, and never on anybody's first night.
-    if (run.gentle || run.bosses.length || run.hush > 0 || run.gutter > 0 || (run.huntT -= dt) > 0) return;
+    if (run.gentle || run.terror || run.behind || run.bosses.length || run.hush > 0 || run.gutter > 0 || (run.huntT -= dt) > 0) return;
     const a = Math.atan2(-p.fy, -p.fx) + run.rng.range(-0.7, 0.7), r = run.light + 130;
     run.hunter = { x: p.x + Math.cos(a) * r, y: p.y + Math.sin(a) * r, px: p.x + Math.cos(a) * r, py: p.y + Math.sin(a) * r, left: STAYS, age: 0, face: 1, foot: 0 };
     run.events.push({ t: "hunter", a });
@@ -43,6 +43,20 @@ export function stepHunter(run, dt) {
   run.hurtPlayer(p.maxHp * 0.38 * ease(run, 0.5), "before");
   run.oil = Math.min(run.oil, 12); run.gutter = Math.max(run.gutter, 1.6);
   run.events.push({ t: "caught", x: h.x, y: h.y });
+}
+
+/** Somebody walking just behind you. If you turn round while they are there, you will see who it is. */
+export const BEHIND = 9;
+export function stepBehind(run, dt) {
+  const b = run.behind, p = run.player;
+  if (!b) return;
+  b.age += dt; b.px = b.x; b.py = b.y;
+  // They keep to where your back was, so walking on is all you have to do.
+  const k = Math.min(1, dt * 5); b.x += (p.x - b.fx * 30 - b.x) * k; b.y += (p.y - b.fy * 30 - b.y) * k;
+  const turned = p.fx * b.fx + p.fy * b.fy < -0.35;
+  if (!turned) { const n = Math.hypot(b.fx + (p.fx - b.fx) * dt * 3, b.fy + (p.fy - b.fy) * dt * 3) || 1; b.fx = (b.fx + (p.fx - b.fx) * dt * 3) / n; b.fy = (b.fy + (p.fy - b.fy) * dt * 3) / n; }
+  if (turned && b.age > 1.4) { run.behind = null; run.events.push({ t: "face", kind: "press" }, { t: "turned" }); return; }
+  if (b.age > BEHIND || run.bosses.length) { run.behind = null; run.events.push({ t: "unbehind", x: b.x, y: b.y }); }
 }
 
 /** Somebody at the edge of the light with your face and your coat. It stands there until you go and look. */

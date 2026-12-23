@@ -3,6 +3,7 @@ import { evolutions } from "./engine/data.js";
 import { leafIds, allLeaves, carried, LAST } from "./engine/leaves.js";
 import { pairs } from "./engine/pairs.js";
 import { story } from "./story.js";
+import { homecomings } from "./homes.js";
 
 export const REWARD = 3; // stubs for each new entry
 
@@ -33,6 +34,15 @@ const dead = {
   juggler: "He learned with apples, then knives, then fire. He says fire is the only one that wants to be caught.",
   dipped: "Forty coats, and between each one and the next she let them have a little rest.",
 };
+/** The ones that are not part of the crowd. */
+const dark = {
+  listener: "The organist went blind in the spring, and then he played better. He is still waiting for one wrong note.",
+  tall: "The boy in the corner said that there was a tall man standing behind him. There was.",
+  grip: "They were buried two deep. The ones underneath would like to change places.",
+  thief: "It only wants to look at its own hands.",
+};
+/** What was waiting at home, the first time each of them got there. */
+const homes = Object.fromEntries(Object.entries(homecomings).map(([who, h]) => [`home-${who}`, h.lines.join(" ")]));
 const great = {
   deacon: "He measured himself against the door frame every Sunday. The marks go up past the lintel.",
   ferryman: "Everyone paid. Nobody was told there was no other side.",
@@ -68,6 +78,8 @@ export const pages = [
   { id: "leaves", title: "Torn pages", lines: Object.fromEntries(allLeaves.map((id) => [id, story[id][1]])), count: () => "" },
   { id: "dead", title: "The congregation", lines: dead, count: (n) => `${n.toLocaleString("en")} killed` },
   { id: "great", title: "The great ones", lines: great, count: (n) => `Defeated ${n === 1 ? "once" : `${n} times`}` },
+  { id: "dark", title: "What comes for the lamp", lines: dark, count: (n) => `Met ${n === 1 ? "once" : `${n} times`}` },
+  { id: "homes", title: "Going in", lines: homes, count: () => "" },
   { id: "places", title: "Places", lines: ground, count: (n) => `${n} ${n === 1 ? "night" : "nights"} spent here` },
   { id: "relics", title: "Relics", lines: found, count: (n) => `Found ${n === 1 ? "once" : `${n} times`}` },
   { id: "anointed", title: "Evolved weapons", lines: Object.fromEntries(Object.entries(evolutions).map(([id, e]) => [id, e.blurb])), count: (n) => `Carried on ${n} ${n === 1 ? "night" : "nights"}` },
@@ -83,6 +95,8 @@ export function record(seen, run, noted = {}) {
   // On Boss Night they are only passing through.
   if (!run.rush) for (const id of new Set([...(run.dawned ?? []), run.place])) add(id);
   for (const [id, n] of Object.entries(run.tally)) if (dead[id] || great[id]) add(id, n);
+  for (const [id, n] of Object.entries(run.met ?? {})) if (dark[id]) add(id, n);
+  if (run.indoors && homes[`home-${run.keeper}`]) add(`home-${run.keeper}`);
   for (const r of run.relics) add(r.id, r.n);
   for (const w of run.weapons) if (w.evolved) add(w.evolved);
   for (const id of run.pairs ?? []) add(id);
@@ -91,6 +105,8 @@ export function record(seen, run, noted = {}) {
   if (!seen[LAST] && !run.rush && (run.status === "won" || run.endless) && leafIds.every((id) => id === LAST || seen[id])) add(LAST);
   return fresh;
 }
+/** Everything that can put a light out and has a page of its own. */
+export const deadly = [...Object.keys(dead), ...Object.keys(great), ...Object.keys(dark)];
 /** Only real entries, only whole counts. */
 export function cleanSeen(raw) {
   const out = {};

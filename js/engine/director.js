@@ -12,6 +12,7 @@ import { spawnEnemy, drop, past } from "./combat.js";
 import { HALF } from "./climb.js";
 import { stepRush, rushCrowd } from "./bossnight.js";
 import { seeDouble } from "./hunter.js";
+import { silent } from "./terrors.js";
 
 const TAU = Math.PI * 2;
 
@@ -32,7 +33,7 @@ export function planNight(rng, place = "yard") {
 export function createDirector() {
   return {
     spawnT: 0, nextScare: 34, last: null, faces: 0, lastFace: -999, giftT: 14, boonT: 24, boonBag: [], boxT: 100, boxed: false, calm: 0,
-    pending: [], tension: 0, curseT: 75, midBoss: false, render: false, extra: false, seen: {},
+    pending: [], tension: 0, curseT: 75, midBoss: false, render: false, extra: false, seen: {}, frights: [], facesAt: 0, falsed: false,
   };
 }
 
@@ -71,8 +72,12 @@ soon.burst = (run, { face }) => {
   const d = run.director;
   run.frenzy = 2.6;
   run.events.push({ t: "burst-out" });
-  if (face) { d.faces++; d.lastFace = run.t; run.events.push({ t: "face" }); }
+  if (face) fright(run);
   else run.events.push({ t: "scream" });
+};
+soon.dusk = (run) => {
+  run.hush = 0; run.gutter = Math.max(run.gutter, 2.6); run.frenzy = 2; run.events.push({ t: "dusk" });
+  if (ready(run)) later(run, 1.1, "fright"); later(run, 1.6, "closer");
 };
 soon.knock = (run, { a }) => {
   const type = run.t > 150 && run.rng.chance(0.4) ? "kneeler" : "chorister";
@@ -90,7 +95,27 @@ soon.closer = (run) => {
   run.events.push({ t: "closer" });
 };
 soon.flick = (run, { dur, last }) => { run.gutter = Math.max(run.gutter, dur); run.events.push({ t: last ? "lampout" : "flick", dur }); };
+/** How they may look. Every one is seen before any of them comes back, and they come in a different order each night. */
+export const FRIGHTS = ["face", "hand", "hang", "eyes", "press", "wick"];
+export function fright(run) {
+  const d = run.director; d.faces++; d.lastFace = run.t;
+  if (run.tame) return run.events.push({ t: "face" });
+  if (!d.frights.length) d.frights = run.rng.shuffle([...FRIGHTS]);
+  run.events.push({ t: "face", kind: d.frights.shift() });
+}
+/** Few enough that nobody gets used to them, and never when the last one is still fresh. */
+const ready = (run) => { const d = run.director; return run.tame ? d.faces < 2 && run.t - d.lastFace > 110 && run.t > 95 : d.faces - (d.facesAt ?? 0) < 5 && run.t - d.lastFace > 55 && run.t > (run.gentle ? 95 : 50); };
+soon.fright = (run) => { if (!run.bosses.length && !run.terror) fright(run); };
 const scares = {
+  // It gets light. Everything lies down. For a moment you believe it.
+  falsedawn(run) { run.hush = 6.4; run.events.push({ t: "falsedawn", dur: 5 }); later(run, 5, "dusk"); return 6; },
+  // Every one of them opens its eyes, and there are a great many more than you thought.
+  stares(run) { run.events.push({ t: "stares", dur: 4.6 }); if (ready(run) && run.rng.chance(0.35)) later(run, 5.4, "fright"); return 5; },
+  // Footsteps behind yours, and one more after you have stopped.
+  steps(run) { run.events.push({ t: "footsteps", dur: 15 }); return 9; },
+  behind(run) { const p = run.player; run.behind = { x: p.x - p.fx * 60, y: p.y - p.fy * 60, px: p.x, py: p.y, fx: p.fx, fy: p.fy, age: 0 }; run.events.push({ t: "behind" }); return 9; },
+  // Somebody you know is out there, asking to be let in.
+  calling(run) { run.events.push({ t: "calling", n: run.rng.int(1000), a: run.rng.next() * TAU }); if (ready(run) && run.rng.chance(0.25)) later(run, 3.4, "fright"); return 3; },
   // It flickers twice, and then it is out, and it stays out for longer than it should.
   lampout(run) {
     run.events.push({ t: "whisper", a: run.rng.next() * TAU });
@@ -109,7 +134,7 @@ const scares = {
     run.hush = 6;
     run.events.push({ t: "hush", dur: 4.4 });
     const d = run.director;
-    const face = d.faces < 2 && run.t - d.lastFace > 110 && run.t > 95 && run.rng.chance(0.7);
+    const face = ready(run) && run.rng.chance(0.7);
     later(run, 4.4, "burst", { face });
     return 4;
   },
@@ -134,6 +159,7 @@ const scares = {
   // Something very large is standing just past the light. It never does anything.
   watcher(run) {
     run.events.push({ t: "watcher", a: run.rng.next() * TAU, dur: 6 });
+    if (!run.tame && ready(run) && run.rng.chance(0.3)) later(run, 5.2, "fright");
     return 2;
   },
   voice(run) {
@@ -184,7 +210,7 @@ export function stepDirector(run, dt) {
   cursedBox(run, dt);
 
   // Scares: never during a boss, never on top of each other, slower after a rough patch.
-  if (run.bosses.length || run.hush > 0 || run.gutter > 0 || run.hunter) return;
+  if (run.bosses.length || run.hush > 0 || run.gutter > 0 || run.hunter || run.terror || run.behind) return;
   d.nextScare -= dt * (d.tension > 0.75 ? 0.45 : 1);
   if (d.nextScare > 0) return;
   const deck = ["gutter", "knock", "voice", "watcher"];
@@ -193,11 +219,12 @@ export function stepDirector(run, dt) {
   // The last few minutes have some that nobody has got used to yet.
   if (run.t > 230 && !run.gentle && !run.climb) deck.push("lampout", "double");
   if (run.t > 340 && !run.gentle && !run.climb) deck.push("lampout");
+  if (!run.tame && !run.climb) { deck.push("steps", "calling"); if (run.t > 80) deck.push("stares", "behind"); if (run.t > 210 && !run.gentle && !d.falsed) deck.push("falsedawn", "falsedawn", "falsedawn"); }
   const id = run.rng.pick(deck.filter((s) => s !== d.last));
-  d.last = id;
+  d.last = id; if (id === "falsedawn") d.falsed = true;
   const spent = scares[id](run);
   d.calm = 5;
-  d.nextScare = spent + (id === "voice" || id === "watcher" ? run.rng.range(10, 17) : run.rng.range(19, 31));
+  d.nextScare = spent + (["voice", "watcher", "steps", "calling", "stares"].includes(id) ? run.rng.range(10, 17) : run.rng.range(19, 31));
 }
 
 /** Everyone who can turn up halfway through a night. */
@@ -232,7 +259,7 @@ function spawn(run, dt) {
   d.calm = Math.max(0, d.calm - dt);
   if ((d.spawnT -= dt) > 0) return;
   d.spawnT = 0.5;
-  if (run.hush > 0) return;
+  if (run.hush > 0 || silent(run)) return;
   let target = swarmTarget(run), rate = 1 + target * (0.02 + run.t * 0.00011);
   if (run.bosses.length) { target *= 0.4; rate *= 0.45; }
   if (run.hap?.id === "feast") { target *= 1.4; rate *= 1.9; }
@@ -323,7 +350,7 @@ function gifts(run, dt) {
   const d = run.director, p = run.player;
   if ((d.giftT -= dt) > 0) return;
   d.giftT = run.rng.range(15, 22);
-  const loose = run.drops.filter((x) => x.kind !== "tallow" && x.kind !== "reliquary" && x.kind !== "poorbox" && x.kind !== "cursebox" && x.kind !== "leaf" && !BOONS[x.kind]);
+  const loose = run.drops.filter((x) => x.kind !== "tallow" && x.kind !== "reliquary" && x.kind !== "poorbox" && x.kind !== "cursebox" && x.kind !== "leaf" && x.kind !== "oldlamp" && !BOONS[x.kind]);
   if (loose.length >= 4) {
     const far = loose.find((x) => Math.hypot(x.x - p.x, x.y - p.y) > 900);
     if (!far) return;

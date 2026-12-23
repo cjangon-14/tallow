@@ -242,7 +242,42 @@ export function createAudio(settings) {
     hush: (e) => { hushT = e.dur; },
     "burst-out": () => { hushT = 0; thud(0.8); },
     scream: () => shriek(0.42, 1.1),
-    face: () => { shriek(1.25, 1.05); thud(0.8); },
+    face: (e) => {
+      const kind = e.kind ?? "face"; dip(0.05, 1.6);
+      if (kind === "hand") { strikeOf("heavy", { gain: 1, send: 0.3 }); thud(1); shriek(0.6, 0.7); tone({ type: "triangle", f: 900, to: 1500, dur: 0.6, gain: 0.07, a: 0.1, at: 0.35 }); }
+      else if (kind === "hang") { [0, 0.05].forEach((at) => strikeOf("heavy", { gain: 0.7, rate: 1.4 + at })); shriek(1.05, 0.9); [0, 0.13, 0.24, 0.33].forEach((at) => hiss({ f: 700 + at * 900, q: 9, dur: 0.07, gain: 0.7, at, send: 0.4 })); }
+      else if (kind === "eyes") { [0, 0.03, 0.07, 0.1, 0.14, 0.19].forEach((at) => hiss({ f: rnd(700, 1700), q: 6, dur: 0.05, gain: 0.8, at, pan: rnd(-0.8, 0.8) })); [233, 247, 262, 277, 294, 311].forEach((f, i) => tone({ type: "sawtooth", f: f * 2, to: f * 2.1, dur: 1, gain: 0.12, a: 0.02, at: 0.08, pan: i / 3 - 0.8, send: 0.5 })); thud(0.9, 0, 0.08); }
+      // Something breathing in for longer than it should, and then not.
+      else if (kind === "press") { hiss({ f: 320, to: 1500, q: 2, dur: 1.28, gain: 0.7, a: 1.2, send: 0.3 }); tone({ f: 52, to: 104, dur: 1.28, gain: 0.4, a: 1.2 }); setTimeout(() => { if (ctx) { shriek(1.3, 0.9); thud(1); } }, 1290); }
+      else if (kind === "wick") { hiss({ f: 2600, to: 1200, q: 1, dur: 0.3, gain: 0.5, a: 0.02 }); shriek(1.1, 0.95); hiss({ kind: "lowpass", f: 900, to: 2200, dur: 0.9, gain: 0.5, a: 0.1 }); }
+      else if (kind === "tall") { thud(1); [349, 370, 392, 415].forEach((f, i) => tone({ type: "sawtooth", f, to: f * 1.5, dur: 0.8, gain: 0.17, a: 0.01, pan: i * 0.5 - 0.75, send: 0.5 })); shriek(0.7, 0.8); tone({ f: 58, to: 30, dur: 1.4, gain: 0.7 }); }
+      else if (kind === "listener") { tone({ type: "sawtooth", f: 92, to: 41, dur: 1.1, gain: 0.7, a: 0.01, send: 0.3 }); tone({ type: "sawtooth", f: 139, to: 58, dur: 1, gain: 0.5, a: 0.01, send: 0.3 }); hiss({ f: 900, to: 300, q: 1, dur: 1, gain: 0.9, a: 0.01 }); shriek(0.8, 0.8); thud(1); }
+      else { shriek(1.25, 1.05); thud(0.8); }
+    },
+    terror: (e) => {
+      dip(0.2, 2);
+      if (e.id === "listener") { hiss({ kind: "lowpass", f: 800, to: 80, dur: 1.4, gain: 0.4, a: 0.02, send: 0.4 }); tone({ f: 49, to: 37, dur: 5, gain: 0.36, a: 0.2 }); }
+      else if (e.id === "tall") { sing([155.6, 164.8, 155.6], 1.4, 0.08, 1.04); tone({ f: 44, to: 42, dur: 4, gain: 0.34, a: 0.8 }); }
+      else if (e.id === "grip") { [0, 0.06, 0.13, 0.22].forEach((at) => hiss({ kind: "lowpass", f: rnd(260, 480), to: 110, dur: 0.16, gain: 0.6, at })); strikeOf("heavy", { gain: 0.8, rate: 0.8 }); shriek(0.3, 0.6); }
+      else { hiss({ f: 1500, to: 500, q: 0.8, dur: 0.4, gain: 0.4, a: 0.02 }); [0, 0.12, 0.24, 0.36].forEach((at, i) => tone({ type: "triangle", f: 620 + (i % 2) * 90, to: 520, dur: 0.1, gain: 0.12, at, send: 0.6 })); }
+    },
+    // Its tongue against its teeth, to find out where you are.
+    click: (e, pan) => { const g = 0.25 + e.near * 0.75; (e.sure ? [0, 0.05, 0.1, 0.14] : [0, 0.09, 0.21]).forEach((at) => hiss({ f: rnd(1100, 1900), q: 10, dur: 0.03, gain: g, at, pan, send: 0.4 })); if (e.near > 0.6 && !e.sure) hiss({ f: 480, to: 300, q: 2, dur: 0.8, gain: 0.3 * e.near, a: 0.3, pan }); },
+    scuttle: (e, pan) => { thud(0.24, pan); hiss({ f: rnd(1200, 1900), q: 6, dur: 0.04, gain: 0.35, pan }); },
+    watched: () => { strikeOf("heavy", { gain: 0.35, rate: 1.5 }); },
+    unwatched: () => { [370, 392].forEach((f) => tone({ type: "sawtooth", f, to: f * 1.12, dur: 0.5, gain: 0.07, a: 0.3, send: 0.4 })); },
+    pull: (e, pan) => { hiss({ kind: "lowpass", f: 520 + e.n * 60, to: 160, dur: 0.18, gain: 0.5, a: 0.01 }); strikeOf("kill", { gain: 0.35, rate: 0.7 + e.n * 0.05 }); },
+    giggle: (e, pan) => [0, 0.1, 0.2, 0.32].forEach((at, i) => tone({ type: "triangle", f: rnd(560, 760) - i * 40, to: 430, dur: 0.09, gain: 0.1, at, pan, send: 0.6 })),
+    terrorend: (e) => { if (e.good) { bell(196, 0.1, 2.4); hiss({ kind: "lowpass", f: 160, to: 700, dur: 1, gain: 0.26, a: 0.5, send: 0.3 }); } },
+    footsteps: (e) => { followT = e.dur; pace = 0.3; went = 0; },
+    behind: () => { followT = 9; pace = 0.2; tone({ f: 46, to: 44, dur: 6, gain: 0.26, a: 2 }); whisper(0, 1.4, 0.9); },
+    unbehind: () => { followT = 0; hiss({ kind: "lowpass", f: 420, to: 120, dur: 1, gain: 0.2, a: 0.2, send: 0.4 }); },
+    // Birds, and the bells for a morning that is not there. They go flat before the light does.
+    falsedawn: () => { hushT = 0; [131, 196, 262, 330].forEach((f, i) => tone({ f, to: f * 0.97, dur: 5 - i * 0.3, gain: 0.1, a: 1.6 + i * 0.3, send: 0.6 })); for (let i = 0; i < 9; i++) tone({ f: rnd(1700, 2300), to: rnd(2300, 2900), dur: 0.09, gain: 0.05, at: 1.2 + i * rnd(0.2, 0.4), pan: rnd(-0.8, 0.8), send: 0.6 }); [262, 330, 392].forEach((f, i) => bell(f, 0.06, 3, 0, 1.6 + i * 0.8)); },
+    dusk: () => { dip(0.05, 2); thud(1); tone({ f: 131, to: 33, dur: 2.6, gain: 0.5, a: 0.01, send: 0.4 }); hiss({ kind: "lowpass", f: 1600, to: 70, dur: 1.6, gain: 0.5, a: 0.01, send: 0.4 }); },
+    stares: () => { hushT = 4.2; [0, 0.5, 0.9, 1.2, 1.4, 1.55].forEach((at) => hiss({ f: rnd(500, 1300), q: 8, dur: 0.05, gain: 0.4, at, pan: rnd(-0.9, 0.9), send: 0.5 })); },
+    // A child, or something that has heard one.
+    calling: (e) => { const pan = Math.cos(e.a) * 0.9; [[523, 392, 0], [494, 370, 1.05], [466, 311, 2.2]].forEach(([f, to, at], i) => { for (const m of [1, 2.01]) tone({ type: "triangle", f: f * m, to: to * m, dur: 0.75 + i * 0.12, gain: 0.09 / m, a: 0.12, at, pan, send: 0.9 }); }); },
     knock: (e) => [0, 0.42, 0.84].forEach((at) => { thud(0.5, Math.cos(e.a) * 0.95, at); }),
     procession: (e) => sing([196, 185, 174.6, 164.8], 2.6, 0.06, 0.985),
     watcher: () => { tone({ f: 49, to: 46, dur: 5, gain: 0.28, a: 1.8 }); hiss({ f: 260, to: 210, q: 4, dur: 4.5, gain: 0.15, a: 1.6, send: 0.5 }); },
@@ -357,6 +392,15 @@ export function createAudio(settings) {
     // A knife across a palm, and one bell, a long way down.
     vow: () => { hiss({ f: 1500, to: 620, q: 1.2, dur: 0.16, gain: 0.12, a: 0.02 }); thud(0.3, 0, 0.18); bell(98, 0.16, 3.4, 0, 0.1); bell(147, 0.06, 2.6, 0, 0.1); },
     refused: () => [0, 0.12].forEach((at) => tone({ f: 118, to: 92, dur: 0.1, gain: 0.26, at })),
+    burnt: () => { hiss({ f: 900, to: 3200, q: 1.2, dur: 0.5, gain: 0.34, a: 0.02 }); strikeOf("heavy", { gain: 0.3, rate: 0.8 }); },
+    oldlamp: () => { [220, 233].forEach((f, i) => bell(f, 0.08, 3, 0, i * 0.3)); },
+    // Each kind of card is taken with a sound of its own.
+    chosen: (e) => {
+      strikeOf("heavy", { gain: 0.4, rate: 1.5 });
+      if (e.kind === "weapon") { hiss({ f: 2600, to: 1100, q: 3, dur: 0.2, gain: 0.3, a: 0.004 }); bell(220, 0.09, 1.2); }
+      else if (e.kind === "charm") [330, 392].forEach((f, i) => bell(f, 0.08, 1.6, 0, i * 0.08));
+      else if (e.kind === "evolve") [196, 294, 392, 587].forEach((f, i) => bell(f, 0.1, 2.4, 0, i * 0.06));
+    },
     ui: () => tone({ type: "triangle", f: 210, to: 150, dur: 0.07, gain: 0.17 }),
   };
 
@@ -364,6 +408,15 @@ export function createAudio(settings) {
     if (!ctx || !sounds[e.t]) return;
     const pan = run && e.x !== undefined ? (e.x - run.player.x) / 260 : 0;
     sounds[e.t](e, pan);
+  }
+
+  /** Somebody else's feet, a little behind yours. When you stop, they need one more step to notice. */
+  let followT = 0, pace = 0, went = 0;
+  function walkers(run, dt) {
+    if (followT <= 0) return;
+    followT -= dt; const p = run.player, foot = (gain, at = 0) => { const pan = -p.fx * 0.5; tone({ f: 82, to: 48, dur: 0.15, gain, a: 0.006, at, pan }); hiss({ kind: "lowpass", f: 420, to: 150, dur: 0.11, gain: gain * 0.7, a: 0.01, at: at + 0.03, pan, send: 0.35 }); };
+    if (p.moving) { went += dt; if ((pace -= dt) <= 0) { pace = 0.46; foot(0.2); } }
+    else if (went > 0.8) { went = 0; foot(0.34, 0.34); if (Math.random() < 0.5) foot(0.42, 0.95); }
   }
 
   /** Called every frame. `run` may be null on menus. */
@@ -377,6 +430,7 @@ export function createAudio(settings) {
     set(drone, quiet ? 0 : 0.15 + tension * 0.12, quiet ? 0.06 : 0.7);
     set(wind, quiet ? 0 : 0.17 - tension * 0.05, quiet ? 0.06 : 0.9);
     set(dread, quiet ? 0 : live ? Math.pow(tension, 1.7) * 0.085 : 0.004, quiet ? 0.05 : 1.1);
+    if (live) walkers(run, dt);
     set(ring, quiet ? 0.0045 : 0, 0.25);
     if (!live) return;
 

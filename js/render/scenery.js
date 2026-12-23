@@ -94,6 +94,13 @@ export const items = {
     blob(g, C.brassDark, [[-6, -16], [5, -16], [6, -5], [0, -1], [-6, -5]]); blob(g, C.brass, [[-1, -15], [4, -15], [4, -6], [0, -3]]); oval(g, C.hole, 0, -11, 1.8); line(g, C.hole, 1.6, [0, -10], [0, -6]);
     curve(g, C.blood, 2, [-8, -23], [-9, -16], [-8, -9]);
   },
+  // The one you had last time. Whoever dropped it has not quite let go.
+  oldlamp(g) {
+    blob(g, C.skinDark ?? C.skinMid, [[-30, 5], [-16, -2], [-2, 1], [-4, 7], [-18, 9]]); blob(g, C.skinMid, [[-26, 3], [-14, -1], [-3, 1], [-12, 5]]); line(g, C.linenDark, 9, [-32, 5], [-24, 4]);
+    for (let i = 0; i < 4; i++) line(g, C.skinMid, 2.6, [-7, -1 + i * 2], [4, -5 + i * 2.6]);
+    poly(g, C.ironDark, [[-9, 3], [-11, -22], [0, -31], [11, -22], [9, 3]]); poly(g, "#7a4a12", [[-7, 0], [-8, -20], [8, -20], [7, 0]]); flame(g, 0, -3, 13, 0); curve(g, C.ironDark, 2.6, [-9, -24], [0, -44], [9, -24]); for (const x of [-7.5, 0, 7.5]) line(g, C.ironDark, 1.7, [x, 1], [x * 0.95, -21]); g.fillStyle = C.ironDark; g.fillRect(-12, 1, 24, 4); line(g, C.iron, 1.2, [-9, -23], [0, -30]);
+    oval(g, C.blood, 14, 7, 7, 2.4); oval(g, C.blood, 23, 5, 2.4, 1);
+  },
   // The same box, and somebody has nailed it shut from the outside.
   cursebox(g) {
     poly(g, "#160b0b", [[-19, 3], [-18, -19], [18, -19], [19, 3]]); poly(g, "#2e1414", [[-3, 2], [-2, -18], [15, -18], [16, 2]]);
