@@ -1,3 +1,6 @@
+import { goalIds } from "../js/goals.js";
+import { placeIds } from "../js/engine/places.js";
+import { chandlery } from "../js/engine/data.js";
 import test from "node:test";
 import assert from "node:assert/strict";
 import { mergeSave, addBest, toCode, fromCode } from "../js/store.js";
@@ -25,7 +28,7 @@ test("best nights: dawn beats dusk, longer beats shorter, five are kept", () => 
 
 test("a progress code moves everything but the settings, and a damaged one is refused", () => {
   const s = mergeSave({ settings: { volume: 0.1 }, stubs: 321, meta: { coat: 1 }, keepers: ["maud", "isolde"], keeper: "isolde", nights: 2, runs: 9, wins: 3, best: [{ t: 480, kills: 900, won: true, night: 1, keeper: "isolde" }] });
-  const { settings, ...rest } = s, code = toCode(s);
+  const { settings, cloud, ...rest } = s, code = toCode(s);
   assert.deepEqual(fromCode(code), rest);
   assert.deepEqual(fromCode(`  ${code.slice(0, 30)}\n${code.slice(30)} `), rest, "line breaks from pasting are fine");
   for (const bad of ["", "hello", null, code.slice(0, -9), code.replace(".", ".A"), code.toLowerCase()]) assert.equal(fromCode(bad), null);
@@ -34,4 +37,10 @@ test("a progress code moves everything but the settings, and a damaged one is re
 test("upgrades cannot go past their limit or be invented", () => {
   assert.deepEqual(Object.keys(mergeSave({ meta: { nonsense: 4, constructor: 2 } }).meta), []);
   assert.ok(mergeSave({ meta: { coat: 99 } }).meta.coat < 99);
+});
+
+test("the same progress makes the same code, before and after the page is loaded again", () => {
+  const s = mergeSave({ runs: 3 }); s.taught = ["sites", "move", "box"]; s.goals = [...goalIds].reverse().slice(0, 4); s.dawns = [...placeIds].reverse(); s.daily.nights = [{ won: true, t: 500, day: 2, kills: 5, score: 9, bosses: 2 }];
+  s.meta = Object.fromEntries(Object.keys(chandlery).reverse().map((k) => [k, 1]));
+  assert.equal(toCode(mergeSave(JSON.parse(JSON.stringify(s)))), toCode(s)); assert.equal(toCode({ ...mergeSave({}), ...fromCode(toCode(s)) }), toCode(s));
 });

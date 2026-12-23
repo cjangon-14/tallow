@@ -1,12 +1,16 @@
 /**
- * The board for the daily night, as a Cloudflare Worker with a D1 database.
+ * The board for the daily night, and progress for those who want it kept, as a Cloudflare Worker with a D1 database.
  *   GET  /board?day=N   the best twenty
  *   POST /score         adds a first try, and says where it stands
+ *   POST /leave         takes a player and everything they scored off the board
+ *   POST /save, /load, /forget   one save for each set of six words
  */
 import { isName } from "../js/names.js";
 import { utcDay, scoreOf } from "../js/daily.js";
 
-const TOP = 20, KEEP = 30, FULL = 3000;
+const TOP = 20, KEEP = 30, FULL = 3000, YEAR = 365 * 864e5;
+const BIGGEST = 20000, SAVES = 10000;
+const hex = (s, n) => typeof s === "string" && s.length === n && /^[0-9a-f]+$/.test(s);
 /** Good nights reach about 19 kills a second. */
 const FASTEST = 40;
 const int = (n, lo, hi) => Number.isInteger(n) && n >= lo && n <= hi;
@@ -25,7 +29,7 @@ export function believable(e, today) {
 
 async function board(db, day, id = null) {
   const [top, all] = await db.batch([
-    db.prepare("SELECT id, name, score, t, kills, won FROM entries WHERE day = ? ORDER BY score DESC, at LIMIT ?").bind(day, TOP),
+    db.prepare("SELECT e.id, e.name, p.tag, e.score, e.t, e.kills, e.won FROM entries e LEFT JOIN players p ON p.id = e.id WHERE e.day = ? ORDER BY e.score DESC, e.at LIMIT ?").bind(day, TOP),
     db.prepare("SELECT COUNT(*) AS n FROM entries WHERE day = ?").bind(day),
   ]);
   const out = { day, total: all.results[0].n, rows: top.results.map(({ id: who, won, ...r }) => ({ ...r, won: !!won, ...(id && who === id ? { me: true } : {}) })) };
@@ -36,10 +40,46 @@ async function board(db, day, id = null) {
   return out;
 }
 
+/** The name and number that belong to this player, given out the first time they are seen. */
+async function known(db, id, name) {
+  const have = () => db.prepare("SELECT name, tag FROM players WHERE id = ?").bind(id).first();
+  let who = await have();
+  for (let i = 0; !who && i < 12; i++) {
+    const tag = 1 + Math.floor(Math.random() * 9999);
+    // Taken already? Then nothing is written, and another number is tried.
+    await db.prepare("INSERT INTO players (id, name, tag, at) VALUES (?, ?, ?, ?) ON CONFLICT DO NOTHING").bind(id, name, tag, Date.now()).run();
+    who = await have();
+  }
+  return who;
+}
+
+const saves = {
+  async "/save"(db, { key, save, rev }) {
+    if (typeof save !== "string" || save.length > BIGGEST || !/^TALLOW1\.[\w-]+\.[0-9a-z]+$/.test(save) || !int(rev, 0, 1e9)) return [400, { error: "not a save" }];
+    const there = await db.prepare("SELECT save, rev, at FROM saves WHERE key = ?").bind(key).first(), at = Date.now();
+    if (there && there.rev !== rev) return [409, there];
+    if (!there) {
+      await db.prepare("DELETE FROM saves WHERE at < ?").bind(at - YEAR).run();
+      if ((await db.prepare("SELECT COUNT(*) AS n FROM saves").first()).n >= SAVES) return [507, { error: "no room" }];
+    }
+    // Checked again as it is written, in case two devices save at the same moment.
+    const done = await db.prepare("INSERT INTO saves (key, save, rev, at) VALUES (?1, ?2, ?3 + 1, ?4) ON CONFLICT (key) DO UPDATE SET save = ?2, rev = ?3 + 1, at = ?4 WHERE saves.rev = ?3 RETURNING rev, at").bind(key, save, rev, at).first();
+    return done ? [200, done] : [409, await db.prepare("SELECT save, rev, at FROM saves WHERE key = ?").bind(key).first()];
+  },
+  async "/load"(db, { key }) {
+    const there = await db.prepare("SELECT save, rev, at FROM saves WHERE key = ?").bind(key).first();
+    return there ? [200, there] : [404, { error: "nothing under those words" }];
+  },
+  async "/forget"(db, { key }) {
+    await db.prepare("DELETE FROM saves WHERE key = ?").bind(key).run();
+    return [200, {}];
+  },
+};
+
 export default {
   async fetch(request, env) {
-    const origin = request.headers.get("Origin"), known = String(env.ORIGINS ?? "").split(",").map((s) => s.trim()).includes(origin);
-    const headers = { "Content-Type": "application/json; charset=utf-8", "X-Content-Type-Options": "nosniff", Vary: "Origin", ...(known ? { "Access-Control-Allow-Origin": origin } : {}) };
+    const origin = request.headers.get("Origin"), ours = String(env.ORIGINS ?? "").split(",").map((s) => s.trim()).includes(origin);
+    const headers = { "Content-Type": "application/json; charset=utf-8", "X-Content-Type-Options": "nosniff", Vary: "Origin", ...(ours ? { "Access-Control-Allow-Origin": origin } : {}) };
     const say = (status, body, more) => new Response(JSON.stringify(body), { status, headers: { ...headers, ...more } });
     const { pathname, searchParams } = new URL(request.url);
     try {
@@ -50,19 +90,34 @@ export default {
         const day = Number(searchParams.get("day"));
         return int(day, 1, 1e6) ? say(200, await board(env.DB, day), { "Cache-Control": "public, max-age=15" }) : say(400, { error: "bad day" });
       }
-      if (request.method === "POST" && pathname === "/score") {
-        if (!known) return say(403, { error: "not from here" });
+      const quiet = { "Cache-Control": "no-store" }, keeps = Object.hasOwn(saves, pathname);
+      if (request.method === "POST" && (keeps || pathname === "/score" || pathname === "/leave")) {
+        if (!ours) return say(403, { error: "not from here" });
         const text = await request.text(), today = utcDay();
         let e = null;
-        if (text.length < 600) try { e = JSON.parse(text); } catch { /* refused below */ }
+        if (text.length < (keeps ? BIGGEST + 200 : 600)) try { e = JSON.parse(text); } catch { /* refused below */ }
+        if (keeps) {
+          if (!hex(e?.key, 64)) return say(400, { error: "no key" });
+          const [status, body] = await saves[pathname](env.DB, e);
+          return say(status, body, quiet);
+        }
+        if (pathname === "/leave") {
+          if (!hex(e?.id, 32)) return say(400, { error: "nobody" });
+          await env.DB.batch(["DELETE FROM entries WHERE id = ?", "DELETE FROM players WHERE id = ?"].map((sql) => env.DB.prepare(sql).bind(e.id)));
+          return say(200, {}, quiet);
+        }
         if (!believable(e, today)) return say(400, { error: "that does not add up" });
         const { n } = await env.DB.prepare("SELECT COUNT(*) AS n FROM entries WHERE day = ?").bind(e.day).first();
+        const who = await known(env.DB, e.id, e.name);
+        if (!who) return say(507, { error: "no numbers left for that name" });
         if (n < FULL) await env.DB.batch([
           // The first try is the one that counts, so a second is ignored.
-          env.DB.prepare("INSERT INTO entries (day, id, name, score, t, kills, bosses, won, at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?) ON CONFLICT DO NOTHING").bind(e.day, e.id, e.name, e.score, e.t, e.kills, e.bosses, e.won ? 1 : 0, Date.now()),
+          env.DB.prepare("INSERT INTO entries (day, id, name, score, t, kills, bosses, won, at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?) ON CONFLICT DO NOTHING").bind(e.day, e.id, who.name, e.score, e.t, e.kills, e.bosses, e.won ? 1 : 0, Date.now()),
           env.DB.prepare("DELETE FROM entries WHERE day < ?").bind(today - KEEP),
+          env.DB.prepare("UPDATE players SET at = ? WHERE id = ?").bind(Date.now(), e.id),
+          env.DB.prepare("DELETE FROM players WHERE at < ?").bind(Date.now() - YEAR),
         ]);
-        return say(200, await board(env.DB, e.day, e.id), { "Cache-Control": "no-store" });
+        return say(200, { ...(await board(env.DB, e.day, e.id)), you: who }, quiet);
       }
       return say(404, { error: "nothing here" });
     } catch (error) {

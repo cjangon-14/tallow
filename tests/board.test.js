@@ -2,7 +2,8 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import worker, { believable } from "../server/worker.js";
 import { localBoard } from "../scripts/d1.mjs";
-import { isName, someNames } from "../js/names.js";
+import { newWords, readWords, wrongWord, keyOf, markOf, WORDS } from "../js/cloud.js";
+import { isName, someNames, withTag, crestOf } from "../js/names.js";
 import { cleanBoard, newId } from "../js/board.js";
 import { utcDay, scoreOf, resultOf } from "../js/daily.js";
 import { mergeSave, toCode, fromCode } from "../js/store.js";
@@ -63,11 +64,54 @@ test("the server lets the game in, slows floods, forgets old nights and admits w
 test("names are only ever ones from the lists, and the page trusts nothing it is sent", () => {
   for (let i = 0; i < 300; i++) { const l = someNames(); assert.equal(new Set(l.flatMap((x) => x.split(" "))).size, 6); assert.ok(l.every(isName)); }
   assert.ok(!isName("Old") && !isName("Old Wick Wick") && !isName("") && !isName(null));
-  assert.deepEqual(cleanBoard({ total: "9", rows: [{ name: "<img>", score: 1 }, { name: "Old Wick", score: "<b>", t: 5, kills: 2, won: 1 }, null] }), { total: 0, place: 0, rows: [{ name: "Old Wick", score: 0, t: 5, kills: 2, won: true, me: false }] }); assert.deepEqual(cleanBoard(null).rows, []);
+  assert.deepEqual(cleanBoard({ total: "9", rows: [{ name: "<img>", score: 1 }, { name: "Old Wick", score: "<b>", t: 5, kills: 2, won: 1 }, null] }), { total: 0, place: 0, you: null, rows: [{ name: "Old Wick", tag: 0, score: 0, t: 5, kills: 2, won: true, me: false }] }); assert.deepEqual(cleanBoard(null).rows, []);
 });
 
 test("who you are on the board is saved, moves with your progress, and is checked", () => {
-  const who = { id: newId(), name: "Old Wick", sent: 4 }; assert.deepEqual(mergeSave({ board: who }).board, who);
-  assert.deepEqual(mergeSave({ board: { id: "zz", name: "Bad Name", sent: -1 } }).board, { id: "", name: "", sent: 0 }); assert.deepEqual(mergeSave({}).board, { id: "", name: "", sent: 0 });
+  const none = { id: "", name: "", tag: 0, sent: 0, auto: false }, who = { id: newId(), name: "Old Wick", tag: 315, sent: 4, auto: true }; assert.deepEqual(mergeSave({ board: who }).board, who);
+  assert.deepEqual(mergeSave({ board: { id: "zz", name: "Bad Name", tag: 1e6, sent: -1, auto: 1 } }).board, none); assert.deepEqual(mergeSave({}).board, none);
   const s = mergeSave({ board: who }); assert.deepEqual(fromCode(toCode(s)).board, who);
+});
+
+const send = (s, path, body, origin = HOME) => s.call(path, { method: "POST", headers: { Origin: origin }, body: JSON.stringify(body) });
+
+test("everyone gets a number of their own and keeps their name", async () => {
+  const s = server(), marys = []; for (let i = 0; i < 40; i++) marys.push(entry({ name: "Old Wick", t: 100 + i }));
+  const tags = []; for (const e of marys) { const { you } = (await s.post(e)).body; assert.equal(you.name, "Old Wick"); assert.ok(you.tag > 0 && you.tag < 10000); tags.push(you.tag); } assert.equal(new Set(tags).size, 40);
+  const again = (await s.post({ ...marys[0], day: day + 1, name: "Pale Ash" })).body; assert.deepEqual(again.you, { name: "Old Wick", tag: tags[0] }); assert.equal(again.rows[0].name, "Old Wick");
+  assert.equal((await s.get(day)).body.rows[0].tag, tags[39]);
+  const real = Math.random; Math.random = () => 0.5; try { const t = server(); assert.equal((await t.post(entry())).status, 200); assert.equal((await t.post(entry())).status, 507, "never the same pair twice"); } finally { Math.random = real; }
+  assert.equal(withTag("Old Wick", 315), "Old Wick #0315"); assert.deepEqual(crestOf("Old Wick", 315), crestOf("Old Wick", 315)); assert.ok(new Set(tags.map((t) => JSON.stringify(crestOf("Old Wick", t)))).size > 20);
+});
+
+test("leaving takes your name and every score, and nobody else's", async () => {
+  const s = server(), a = entry(), b = entry(); await s.post(a); await s.post({ ...a, day: day + 1 }); await s.post(b);
+  assert.equal((await send(s, "/leave", { id: a.id })).status, 200); assert.equal((await s.get(day)).body.total, 1); assert.equal((await s.get(day + 1)).body.total, 0); assert.equal((await s.env.DB.prepare("SELECT COUNT(*) AS n FROM players").first()).n, 1);
+  assert.equal((await send(s, "/leave", { id: "%" })).status, 400); assert.equal((await send(s, "/leave", { id: b.id }, "https://elsewhere.test")).status, 403);
+});
+
+test("six words are easy to type, hard to guess, and make a key that is not the words", async () => {
+  assert.equal(WORDS.length, 256); assert.equal(new Set(WORDS).size, 256); assert.ok(WORDS.every((w) => /^[a-z]{3,9}$/.test(w)));
+  const w = newWords(); assert.equal(readWords(w), w); assert.equal(readWords(`  ${w.toUpperCase().replaceAll(" ", " - ")}, `), w); assert.equal(readWords(w.split(" ").slice(1).join(" ")), null); assert.equal(readWords(w + " moth"), null); assert.equal(readWords(null), null); assert.equal(wrongWord(w.replace(/^\w+/, "mothh")), "mothh");
+  const k = await keyOf(w); assert.match(k, /^[0-9a-f]{64}$/); assert.equal(await keyOf(w), k); assert.notEqual(await keyOf(newWords()), k);
+});
+
+test("an online save comes back whole, and an old copy never replaces a newer one", async () => {
+  const s = server(), key = await keyOf(newWords()), one = toCode(mergeSave({ stubs: 10, runs: 2 })), two = toCode(mergeSave({ stubs: 99, runs: 5 }));
+  assert.equal((await send(s, "/load", { key })).status, 404); const a = await send(s, "/save", { key, save: one, rev: 0 }); assert.equal(a.body.rev, 1);
+  assert.equal((await send(s, "/save", { key, save: two, rev: 1 })).body.rev, 2);
+  const old = await send(s, "/save", { key, save: one, rev: 1 }); assert.equal(old.status, 409); assert.equal(old.body.rev, 2); assert.equal(old.body.save, two); assert.equal((await send(s, "/save", { key, save: one, rev: 0 })).status, 409);
+  const back = (await send(s, "/load", { key })).body; assert.equal(fromCode(back.save).stubs, 99); assert.equal(back.save.endsWith(markOf(back.save)), true);
+  const race = await Promise.all([one, two].map((save) => send(s, "/save", { key, save, rev: 2 }))); assert.deepEqual(race.map((r) => r.status).sort(), [200, 409]);
+  assert.equal((await send(s, "/forget", { key })).status, 200); assert.equal((await send(s, "/load", { key })).status, 404);
+  assert.equal((await send(s, "/save", { key, save: one, rev: 7 })).body.rev, 8, "gone from there but not from here");
+});
+
+test("only saves are kept, only from the game, and not for ever", async () => {
+  const s = server(), key = await keyOf(newWords()), save = toCode(mergeSave({}));
+  for (const bad of [{ save: "hello" }, { save: save + "<" }, { save: "TALLOW1." + "a".repeat(20100) + ".b" }, { rev: -1 }, { rev: "1" }, { save: null }, { key: "short" }, { key: null }]) assert.equal((await send(s, "/save", { key, save, rev: 0, ...bad })).status, 400, JSON.stringify(bad).slice(0, 40));
+  assert.equal((await send(s, "/load", { key }, "https://elsewhere.test")).status, 403); assert.equal((await s.call("/load?key=" + key)).status, 404); assert.equal((await send(s, "/constructor", { key })).status, 404);
+  await s.env.DB.prepare("INSERT INTO saves VALUES ('old', 'x', 1, ?)").bind(Date.now() - 366 * 864e5).run(); await send(s, "/save", { key, save, rev: 0 }); assert.equal((await s.env.DB.prepare("SELECT COUNT(*) AS n FROM saves").first()).n, 1);
+  const w = newWords(), st = mergeSave({ cloud: { words: w, rev: 3, at: 5, mark: "abc" } }); assert.deepEqual(st.cloud, { words: w, rev: 3, at: 5, mark: "abc" }); assert.equal(mergeSave({ cloud: { words: "a b c" } }).cloud.words, "");
+  assert.ok(!atob(toCode(st).split(".")[1].replace(/-/g, "+").replace(/_/g, "/")).includes(w), "the words are never sent"); assert.ok(!("cloud" in fromCode(toCode(st))));
 });

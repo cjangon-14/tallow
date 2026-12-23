@@ -74,11 +74,14 @@ Some decisions worth explaining:
 - **Fixed 60 Hz steps with interpolated drawing**, so the game plays the same on a 60 Hz phone and a 144 Hz monitor.
 - **Resolution drops only if it helps.** If frames are slow the renderer lowers its resolution, checks whether that worked, and puts it back if it did not.
 
-## The board
+## The board and online saves
 
-The daily night has a leaderboard. It is the only part of the game with a server: a Cloudflare Worker and a D1 (SQLite) database, all in `server/`.
+The daily night has a leaderboard. Progress can be kept online too. These are the only parts of the game with a server: a Cloudflare Worker and a D1 (SQLite) database, all in `server/`.
 
 - **Private by design.** There are no accounts. Names are picked from a list, never typed. A row holds the night, the name, the result and a random number, and is deleted after 30 days.
+- **Two people can share a name, never a number.** The database refuses the same pair twice, even at the same moment.
+- **Six words instead of an account.** The browser works out a key from them with PBKDF2 and sends only that, so the words themselves are never stored anywhere but the player's device.
+- **The browser's save comes first.** Every online save carries a version, so an old copy cannot replace a newer one. If two devices have both moved on, the player chooses.
 - **Scores are checked, not proved.** The server works the score out again from its parts and refuses what does not add up. A careful cheat could still get in, because the game runs in the player's browser.
 - **The game does not depend on it.** If the board is down, everything else works.
 

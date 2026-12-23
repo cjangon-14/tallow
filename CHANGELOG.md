@@ -3,6 +3,14 @@
 To release a version: add a section here, then change the number in `js/version.js` and `package.json`.
 Fixes raise the last number (1.0.1), new content the middle one (1.1.0), and a big overhaul the first (2.0.0).
 
+## 2.11.0 (23 December 2026)
+
+The parish remembers you.
+
+- Your name on the board is yours, with its own number and mark. After the first time, your scores go up by themselves
+- Keep your progress safe online with six words and no account, and bring it back on any device
+- Take your name off the board, or delete your online save, whenever you like
+
 ## 2.10.0 (23 December 2026)
 
 Other people have been here.

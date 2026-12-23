@@ -17,7 +17,8 @@ import { load, save, wipe, addBest, toCode, fromCode } from "./store.js";
 import { dayNumber, dailyNight, resultOf, keepDaily, settleDaily, playedDaily, shareText } from "./daily.js";
 import { record, REWARD } from "./register.js";
 import { reach, unlocked } from "./goals.js";
-import { readBoard, sendScore, newId } from "./board.js";
+import { push, pull, forget, newWords, readWords, wrongWord, markOf } from "./cloud.js";
+import { BOARD, readBoard, sendScore, leaveBoard, newId } from "./board.js";
 import { someNames } from "./names.js";
 import { createGuide } from "./guide.js";
 import * as text from "./text.js";
@@ -116,6 +117,8 @@ function finish() {
   ui.showHud(false); ui.quiet();
   mode = "menu"; shownAt = performance.now();
   ui.screens.end(run, { ...paid, daily });
+  const day = daily?.counted ? daily.result.day : 0;
+  if (day && BOARD && store.board.auto && store.board.id) sendScore(store.board, daily.result).then((d) => signed(day, d), () => { /* The board asks again when it is opened. */ }).then(sync); else sync();
 }
 
 /** The sun is up. Go in, or do not. A daily night always ends here, so that every score means the same thing. */
@@ -146,8 +149,8 @@ function resume() { ui.hide(); mode = "play"; left = 0; input.clear(); }
 function act(name, value, el) {
   audio.start();
   if (name !== "set" && name !== "choose" && name !== "rarity" && name !== "reveal") audio.play({ t: "ui" });
-  if (name === "accept") ui.screens.title();
-  else if (name === "title") { scene = attract(); run = null; view.reset(); ui.screens.title(); }
+  if (name === "accept") { ui.screens.title(); sync(); }
+  else if (name === "title") { scene = attract(); run = null; view.reset(); ui.screens.title(); sync(); }
   else if (name === "setup") { newOmens(); ui.screens.setup(setup); }
   else if (["shop", "best", "settings", "help", "register", "daily", "goals"].includes(name)) ui.screens[name]();
   else if (name === "keeper") {
@@ -163,7 +166,11 @@ function act(name, value, el) {
   else if (name === "startdaily") { const n = dailyNight(dayNumber()); begin(n.seed, n.place, n); }
   else if (name === "board") openBoard(Number(value));
   else if (name === "names") { board.names = someNames(); ui.screens.board(board); }
-  else if (name === "sign") { store.board.name = value; store.board.id ||= newId(); save(store); openBoard(board.day, true); }
+  else if (name === "sign") { store.board.name = value; store.board.id ||= newId(); store.board.auto = true; save(store); openBoard(board.day, true); }
+  else if (name === "hush") { store.board.auto = false; save(store); el.disabled = true; el.textContent = "Stopped. You choose each night now"; }
+  else if (name === "leave") { if (el.dataset.sure) leave(el); else { el.dataset.sure = "1"; el.textContent = "Press again to delete your name and scores"; } }
+  else if (name === "safe") { ui.screens.safe(); }
+  else if (["startsafe", "loadwords", "copywords", "savenow", "stopsafe", "forget", "keep", "later"].includes(name)) safe(name, value, el);
   else if (name === "share") share(Number(value));
   else if (name === "buy") { const n = store.meta[value] ?? 0, cost = upgradeCost(value, n); if (n < chandlery[value].max && store.stubs >= cost) { store.stubs -= cost; store.meta[value] = n + 1; save(store); ui.screens.shop(); refocus(`buy:${value}`); } }
   else if (name === "toggle") { store.settings[value] = !store.settings[value]; el.setAttribute("aria-pressed", store.settings[value]); el.textContent = store.settings[value] ? "On" : "Off"; save(store); }
@@ -181,14 +188,104 @@ function act(name, value, el) {
   // A second press meant for the lid must not throw away the look inside.
   else if (name === "close") { if (performance.now() - shownAt < 260) return; closeReliquary(run); after(); }
 }
+/** The server has the last word on what somebody is called. */
+function signed(day, data) {
+  if (data.you) Object.assign(store.board, data.you);
+  store.board.sent = day; save(store);
+}
+async function leave(el) {
+  el.disabled = true;
+  try { await leaveBoard(store.board.id); store.board = { id: "", name: "", tag: 0, sent: 0, auto: false }; save(store); sync(); if (document.getElementById("board")) openBoard(board.day); }
+  catch { el.disabled = false; el.textContent = "The board cannot be reached. Try again later"; }
+}
+
+/** Keeping the online save and this device the same. It works in the background and never gets in the way of a night. */
+let syncing = false, checked = false, clash = null, put = false;
+const atTitle = () => mode === "menu" && !!document.querySelector("#screen .title");
+function take(theirs, words) {
+  const found = fromCode(theirs.save);
+  if (!found) return false;
+  Object.assign(store, found, { cloud: { words, rev: theirs.rev, at: theirs.at, mark: markOf(theirs.save) } });
+  setup.keeper = store.keeper; setup.night = 0; save(store);
+  return true;
+}
+/** Resolves to true once everything here is also there. */
+async function sync() {
+  const c = store.cloud, words = c.words;
+  if (!words || syncing || put || !BOARD) return false;
+  syncing = true;
+  try {
+    let text = toCode(store);
+    const same = () => store.cloud.mark === markOf(toCode(store));
+    // Once a visit, see whether another device has been further than this one.
+    if (!checked) {
+      const there = await pull(words).catch((e) => { if (e.status === 404) return null; throw e; });
+      if (store.cloud.words !== words) return false;
+      if (there && there.rev !== c.rev) {
+        if (!atTitle()) return false;
+        if (same()) { if (take(there, words)) ui.screens.title(); checked = true; return true; }
+        return differ(there, words);
+      }
+      if (!there) c.mark = "";
+      checked = true;
+    }
+    text = toCode(store);
+    if (c.mark === markOf(text)) return true;
+    const done = await push(words, text, c.rev);
+    if (store.cloud.words !== words) return false;
+    if (done.clash) return atTitle() || document.getElementById("safe") ? differ(done, words) : false;
+    Object.assign(store.cloud, { rev: done.rev, at: done.at, mark: markOf(text) }); save(store);
+    return true;
+  } catch { return false; } finally { syncing = false; }
+}
+function differ(there, words) {
+  const found = fromCode(there.save);
+  if (!found) return false;
+  clash = { there, words }; ui.screens.clash({ here: store, there: found, at: there.at });
+  return false;
+}
+async function safe(name, value, el) {
+  const at = (id) => document.getElementById(id), say = (s) => { if (at("kept")) at("kept").textContent = s; }, down = "It cannot be reached right now. Your progress is still safe on this device.";
+  const fresh = (words) => { store.cloud = { words, rev: 0, at: 0, mark: "" }; checked = true; };
+  if (name === "startsafe") {
+    el.disabled = true; say("Saving."); fresh(newWords());
+    // The words are only shown once there is something behind them.
+    if (await sync()) { if (at("safe")) ui.screens.safe(); } else { store.cloud.words = ""; save(store); el.disabled = false; say(down); }
+  } else if (name === "loadwords") {
+    const typed = at("mywords").value, words = readWords(typed), odd = wrongWord(typed);
+    if (!words) return say(odd ? `"${odd.replace(/[^a-z]/g, "").slice(0, 20)}" is not one of the words. Check the spelling.` : "There should be six words.");
+    el.disabled = true; say("Looking.");
+    try {
+      const there = await pull(words);
+      if (!at("safe")) return;
+      // An untouched device has nothing to lose, so there is nothing to ask.
+      if (store.runs === 0 && !store.stubs) { if (take(there, words)) { checked = true; ui.screens.safe(); say("Your progress is back."); } } else differ(there, words);
+    } catch (e) { el.disabled = false; say(e.status === 404 ? "There is nothing saved under those words." : e.status === 429 ? "Too many tries. Wait a minute." : down); }
+  } else if (name === "copywords") {
+    try { await navigator.clipboard.writeText(store.cloud.words); say("Copied. Put them somewhere safe."); } catch { say("Your browser would not copy them. Write them down."); }
+  } else if (name === "savenow") {
+    put = false; say("Saving."); const ok = await sync(); if (at("safe")) { ui.screens.safe(); if (!ok) say(down); }
+  } else if (name === "stopsafe" || name === "forget") {
+    if (!el.dataset.sure) { el.dataset.sure = "1"; el.textContent = name === "forget" ? "Press again to delete it for good" : "Press again. You need the words to come back"; return; }
+    if (name === "forget") try { await forget(store.cloud.words); } catch { return say(down); }
+    store.cloud = { words: "", rev: 0, at: 0, mark: "" }; save(store); if (at("safe")) ui.screens.safe();
+  } else if (name === "keep" && clash) {
+    const { there, words } = clash; clash = null; checked = true;
+    if (value === "there") take(there, words);
+    // Saying which copy is being replaced is what lets it through.
+    else { store.cloud = { words, rev: there.rev, at: there.at, mark: "" }; save(store); await sync(); }
+    if (at("clash")) ui.screens.title();
+  } else if (name === "later") { clash = null; put = true; ui.screens.title(); }
+}
 /** The names on the board, and yours among them once you have signed it. */
 let board = null;
 async function openBoard(day, sign = false) {
   const mine = playedDaily(store, day), b = board = { day, names: board?.day === day ? board.names : [...new Set([store.board.name, ...someNames()])].filter(Boolean).slice(0, 3), wait: true };
   ui.screens.board(b);
   try {
-    b.data = await (mine && (sign || store.board.sent === day) ? sendScore(store.board, mine) : readBoard(day));
-    if (sign) { store.board.sent = day; save(store); }
+    const send = mine && (sign || store.board.auto || store.board.sent === day);
+    b.data = await (send ? sendScore(store.board, mine) : readBoard(day));
+    if (send) signed(day, b.data);
   } catch (e) {
     b.error = { 400: "The board would not take that score. It only takes today's night.", 429: "That was too many at once. Wait a minute and try again." }[e.status] ?? "The board cannot be reached. Your score is safe on this device.";
   }

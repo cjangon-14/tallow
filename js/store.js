@@ -3,6 +3,7 @@ import { chandlery } from "./engine/data.js";
 import { cleanSeen } from "./register.js";
 import { lessonIds, basics } from "./guide.js";
 import { isName } from "./names.js";
+import { readWords } from "./cloud.js";
 import { goalIds } from "./goals.js";
 import { placeIds } from "./engine/places.js";
 
@@ -11,7 +12,7 @@ const calm = typeof matchMedia === "function" && matchMedia("(prefers-reduced-mo
 
 const fresh = () => ({
   settings: { volume: 0.8, ambience: 0.9, effects: 0.85, shake: calm ? 0 : 0.8, flashes: !calm, scares: true, captions: true, hints: true, map: true },
-  stubs: 0, meta: {}, keepers: ["maud"], keeper: "maud", nights: 0, best: [], runs: 0, wins: 0, seen: {}, taught: [], goals: [], dawns: [], endless: { t: 0, kills: 0 }, daily: { streak: 0, best: 0, nights: [] }, board: { id: "", name: "", sent: 0 },
+  stubs: 0, meta: {}, keepers: ["maud"], keeper: "maud", nights: 0, best: [], runs: 0, wins: 0, seen: {}, taught: [], goals: [], dawns: [], endless: { t: 0, kills: 0 }, daily: { streak: 0, best: 0, nights: [] }, board: { id: "", name: "", tag: 0, sent: 0, auto: false }, cloud: { words: "", rev: 0, at: 0, mark: "" },
 });
 
 export function mergeSave(raw) {
@@ -38,7 +39,9 @@ export function mergeSave(raw) {
     out.daily.streak = Math.floor(num(raw.daily.streak, 0)); out.daily.best = Math.floor(num(raw.daily.best, 0));
   }
   const b = raw.board;
-  if (b && typeof b === "object") out.board = { id: /^[0-9a-f]{32}$/.test(b.id) ? b.id : "", name: isName(b.name) ? b.name : "", sent: Math.floor(num(b.sent, 0)) };
+  if (b && typeof b === "object") out.board = { id: /^[0-9a-f]{32}$/.test(b.id) ? b.id : "", name: isName(b.name) ? b.name : "", tag: Number.isInteger(b.tag) && b.tag > 0 && b.tag < 10000 ? b.tag : 0, sent: Math.floor(num(b.sent, 0)), auto: b.auto === true };
+  const c = raw.cloud;
+  if (c && readWords(c.words)) out.cloud = { words: readWords(c.words), rev: Math.floor(num(c.rev, 0)), at: num(c.at, 0), mark: String(c.mark ?? "").slice(0, 12) };
   return out;
 }
 
@@ -56,9 +59,10 @@ export function wipe(state) {
 
 const MARK = "TALLOW1";
 const sum = (s) => { let h = 2166136261; for (let i = 0; i < s.length; i++) h = Math.imul(h ^ s.charCodeAt(i), 16777619); return (h >>> 0).toString(36); };
-/** Progress as text that can be copied to another device. Settings stay behind: they belong to the device. */
+/** Progress as text that can be copied to another device. Settings and the six words stay behind: they belong to the device. */
 export function toCode(state) {
-  const { settings, ...rest } = state;
+  // Tidied first, so that the same progress always makes the same code, whatever order it was earned in.
+  const { settings, cloud, ...rest } = mergeSave(state);
   const body = btoa(JSON.stringify(rest)).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
   return `${MARK}.${body}.${sum(body)}`;
 }
@@ -67,7 +71,7 @@ export function fromCode(code) {
   try {
     const [mark, body, check] = String(code).replace(/\s+/g, "").split(".");
     if (mark !== MARK || check !== sum(body)) return null;
-    const { settings, ...rest } = mergeSave(JSON.parse(atob(body.replace(/-/g, "+").replace(/_/g, "/"))));
+    const { settings, cloud, ...rest } = mergeSave(JSON.parse(atob(body.replace(/-/g, "+").replace(/_/g, "/"))));
     return rest;
   } catch { return null; }
 }

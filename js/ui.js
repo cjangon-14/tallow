@@ -4,6 +4,7 @@ import { relics, rarities, RANKS } from "./engine/relics.js";
 import { places, placeIds } from "./engine/places.js";
 import { dayNumber, dateOf, dailyNight, playedDaily, hoursLeft } from "./daily.js";
 import { BOARD } from "./board.js";
+import { crestOf, withTag } from "./names.js";
 import { pages, TOTAL, REWARD, foundIn, foundAll } from "./register.js";
 import { goals, goalIds, goalFor, giftName } from "./goals.js";
 import { happenings } from "./engine/happenings.js";
@@ -138,6 +139,7 @@ export function createUi({ store, sprites, act }) {
         <dl class="facts"><div><dt>${won ? "Finished in" : "Held for"}</dt><dd>${num(clock(run.t))}</dd></div><div><dt>Put down</dt><dd>${num(run.kills)}</dd></div><div><dt>Level</dt><dd>${num(run.level)}</dd></div><div><dt>Stubs earned</dt><dd>${num(stubsEarned(run))}</dd></div></dl>
         ${extra.daily ? `<h2>Daily night ${zero(extra.daily.result.day)}</h2>${extra.daily.counted ? score(extra.daily.result) : `<p>Practice. You would have scored ${extra.daily.result.score.toLocaleString("en")}, but only the first try counts.</p>`}<div class="row">${shareButton(extra.daily.result.day)}${boardButton(extra.daily.result.day)}</div>${shareNote}` : ""}
         ${extra.fresh.length ? `<p>${extra.fresh.length} new in the <strong>parish register</strong>, for ${extra.fresh.length * REWARD} more stubs.</p>` : ""}
+        ${BOARD && !store.cloud.words && store.runs >= 3 ? `<p class="soft">Your progress is kept in this browser only. <button class="btn bare" type="button" data-do="safe">Keep it safe</button></p>` : ""}
         ${extra.rank === 0 ? `<p>Your best night so far.</p>` : ""}${extra.opened ? `<p>${extra.opened} is now open to you.</p>` : ""}
         ${extra.goals.length ? `<h2>${extra.goals.length > 1 ? "Goals" : "Goal"} reached</h2>${extra.goals.map((id) => `<p><strong>${goals[id].name}.</strong> ${goals[id].text}. ${goals[id].gives.stubs ? "Paid" : "Unlocked"} ${giftName(goals[id].gives)}.</p>`).join("")}` : ""}
         <div class="row"><button data-mat="skin" class="btn main" type="button" data-first data-do="setup">Go again</button><button data-mat="leather" class="btn" type="button" data-do="shop">Chandlery (${num(store.stubs)} stubs)</button><button class="btn bare" type="button" data-do="title">Title</button></div><h2>What you carried</h2>${build(run)}</div>`, { mode: won ? "veil" : "solid" });
@@ -159,13 +161,15 @@ export function createUi({ store, sprites, act }) {
     /** `b` is what is known so far: { day, names, data, wait, error }. */
     board(b) {
       const mine = playedDaily(store, b.day), sent = store.board.sent === b.day, d = b.data, n = (x) => x.toLocaleString("en");
-      const ask = mine && !sent && !b.wait ? `<h2>Put your name on it</h2><p>Your score is <strong>${n(mine.score)}</strong>. Choose who you are and it goes on the board.</p><div class="row names">${b.names.map((x) => `<button data-mat="leather" class="btn" type="button" data-do="sign:${x}">${x}</button>`).join("")}<button class="btn bare" type="button" data-do="names">Other names</button></div><p class="soft">This sends that name, your result, and a random number that keeps you to one place a night. Nothing else.</p>` : "";
-      const rows = d?.rows.map((r, i) => `<tr${r.me ? ` class="me" aria-current="true"` : ""}><td>${i + 1}</td><td>${r.name}${r.me ? "<i> (you)</i>" : ""}</td><td>${r.won ? `Dawn, ${clock(r.t)}` : `Held ${clock(r.t)}`}</td><td>${n(r.kills)}</td><td>${n(r.score)}</td></tr>`).join("");
+      const me = store.board, own = me.name && me.id;
+      const ask = mine && !sent && !b.wait ? own ? `<div class="row"><button data-mat="skin" class="btn main" type="button" data-do="sign:${me.name}">Add my score as ${withTag(me.name, me.tag)}</button></div><p class="soft">After this, your first try each night goes up by itself.</p>` : `<h2>Put your name on it</h2><p>Your score is <strong>${n(mine.score)}</strong>. Choose who you are. The name stays yours, with a number of its own.</p><div class="row names">${b.names.map((x) => `<button data-mat="leather" class="btn" type="button" data-do="sign:${x}">${x}</button>`).join("")}<button class="btn bare" type="button" data-do="names">Other names</button></div><p class="soft">This sends that name, your result, and a random number that stands for you. Nothing else. After this, your first try each night goes up by itself, until you say stop here.</p>` : "";
+      const stop = own && !b.wait ? `<div class="row">${me.auto ? `<button class="btn bare" type="button" data-do="hush">Stop adding my scores</button>` : ""}<button class="btn bare" type="button" data-do="leave">Take my name off for good</button></div>` : "";
+      const rows = d?.rows.map((r, i) => `<tr${r.me ? ` class="me" aria-current="true"` : ""}><td>${i + 1}</td><td>${crest(r)}${withTag(r.name, r.tag).replace(/ (#\d+)$/, " <small>$1</small>")}${r.me ? "<i> (you)</i>" : ""}</td><td>${r.won ? `Dawn, ${clock(r.t)}` : `Held ${clock(r.t)}`}</td><td>${n(r.kills)}</td><td>${n(r.score)}</td></tr>`).join("");
       show(`<div data-mat="leather" class="sheet" id="board"><h1>The board</h1><p class="soft">Daily night ${b.day}, ${dateOf(b.day)}.${d ? ` ${n(d.total)} ${d.total === 1 ? "name" : "names"} on it.` : ""}</p>
-        <div role="status">${b.error ? `<p>${b.error}</p>` : b.wait ? `<p>Reading the names.</p>` : ""}${d?.place ? `<p>You are <strong>number ${d.place}</strong> of ${n(d.total)}, as ${store.board.name}.</p>` : ""}</div>${ask}
+        <div role="status">${b.error ? `<p>${b.error}</p>` : b.wait ? `<p>Reading the names.</p>` : ""}${d?.place ? `<p>You are <strong>number ${d.place}</strong> of ${n(d.total)}, as ${crest(me)}${withTag(me.name, me.tag)}.</p>` : ""}</div>${ask}
         ${d ? (rows ? `<div class="scroll"><table class="board"><tr><th></th><th>Name</th><th>Outcome</th><th>Put down</th><th>Score</th></tr>${rows}</table></div>` : `<p>Nobody has written on it yet.</p>`) : ""}
         ${!mine ? `<p class="soft">Play tonight's daily night to go on it.</p>` : ""}
-        <div class="row">${b.error ? `<button data-mat="leather" class="btn" type="button" data-do="board:${b.day}">Try again</button>` : ""}<button data-mat="skin" class="btn main" type="button" data-first data-do="daily">Back</button></div></div>`, { mode: "solid" });
+        <div class="row">${b.error ? `<button data-mat="leather" class="btn" type="button" data-do="board:${b.day}">Try again</button>` : ""}<button data-mat="skin" class="btn main" type="button" data-first data-do="daily">Back</button></div>${stop}</div>`, { mode: "solid" });
     },
     register() {
       // The bosses are drawn the first time their place is needed.
@@ -184,7 +188,32 @@ export function createUi({ store, sprites, act }) {
         <div class="row"><button data-mat="skin" class="btn main" type="button" data-first data-do="title">Back</button></div></div>`, { mode: "solid" });
     },
     settings() {
-      show(`<div data-mat="leather" class="sheet"><h1>Settings</h1>${settingRows()}<div class="row"><button data-mat="skin" class="btn main" type="button" data-first data-do="title">Done</button><button data-mat="leather" class="btn" type="button" data-do="carry">Move progress</button><button class="btn bare" type="button" data-do="wipe">Erase all progress</button></div></div>`, { mode: "solid" });
+      show(`<div data-mat="leather" class="sheet"><h1>Settings</h1>${settingRows()}<div class="row"><button data-mat="skin" class="btn main" type="button" data-first data-do="title">Done</button>${BOARD ? `<button data-mat="leather" class="btn" type="button" data-do="safe">Keep progress safe</button>` : ""}<button data-mat="leather" class="btn" type="button" data-do="carry">Move progress</button><button class="btn bare" type="button" data-do="wipe">Erase all progress</button></div></div>`, { mode: "solid" });
+    },
+    /** Online saves: off, or on with the six words showing. */
+    safe() {
+      const c = store.cloud, back = `<button class="btn bare" type="button" data-do="settings">Back</button>`;
+      show(`<div data-mat="leather" class="sheet carry" id="safe"><h1>Keep progress safe</h1>${c.words ? `
+        <p>Your progress is saved online after every night. These six words bring it back on any device.</p>
+        <p class="words" id="words">${c.words}</p>
+        <p><strong>Write them down or take a picture.</strong> They are the only way in, and nobody can look them up for you. Anyone who has them can load your progress, so keep them to yourself.</p>
+        <p id="kept" class="soft" role="status">${c.at ? `Last saved ${new Date(c.at).toLocaleString()}.` : "Not saved yet."}</p>
+        <div class="row"><button data-mat="skin" class="btn main" type="button" data-first data-do="copywords">Copy the words</button><button data-mat="leather" class="btn" type="button" data-do="savenow">Save now</button>${back}</div>
+        <div class="row"><button class="btn bare" type="button" data-do="stopsafe">Stop on this device</button><button class="btn bare" type="button" data-do="forget">Delete the online save</button></div>` : `
+        <p>Your progress is kept in this browser only. Clear your browser, or change phone, and it is gone.</p>
+        <p>You can have a copy kept online too. There is no account and no password, just six words to write down. The copy holds your progress and your name on the board, and is deleted if you do not play for a year.</p>
+        <p id="kept" role="status"></p>
+        <div class="row"><button data-mat="skin" class="btn main" type="button" data-first data-do="startsafe">Give me six words</button>${back}</div>
+        <label for="mywords">I already have six words</label><textarea id="mywords" rows="2" spellcheck="false" autocomplete="off" autocapitalize="off"></textarea>
+        <div class="row"><button data-mat="leather" class="btn" type="button" data-do="loadwords">Bring it back</button></div>`}</div>`, { mode: "solid" });
+    },
+    /** Two sets of progress and one place to keep them. Nothing is replaced until somebody says so. */
+    clash({ here, there, at }) {
+      const side = (s) => `<dl class="facts"><div><dt>Stubs</dt><dd>${num(s.stubs)}</dd></div><div><dt>Keepers</dt><dd>${num(s.keepers.length)}</dd></div><div><dt>Nights played</dt><dd>${num(s.runs)}</dd></div><div><dt>Dawns</dt><dd>${num(s.wins)}</dd></div><div><dt>Goals</dt><dd>${num(s.goals.length)}</dd></div></dl>`;
+      show(`<div data-mat="leather" class="sheet" id="clash"><h1>Two sets of progress</h1><p>This device and your online save are different. Choose the one to keep. The other is replaced.</p>
+        <h2>This device</h2>${side(here)}<div class="row"><button data-mat="leather" class="btn" type="button" data-do="keep:here">Keep this device</button></div>
+        <h2>Online</h2>${at ? `<p class="soft">Saved ${new Date(at).toLocaleString()}.</p>` : ""}${side(there)}<div class="row"><button data-mat="leather" class="btn" type="button" data-do="keep:there">Keep the online one</button></div>
+        <div class="row"><button class="btn bare" type="button" data-first data-do="later">Decide later</button></div></div>`, { mode: "solid" });
     },
     carry(code) {
       show(`<div data-mat="leather" class="sheet carry"><h1>Move progress</h1>
@@ -217,6 +246,7 @@ export function createUi({ store, sprites, act }) {
 
   const score = (r) => `<p>Your score is <strong>${r.score.toLocaleString("en")}</strong>: ${r.won ? `dawn in ${clock(r.t)}` : `held for ${clock(r.t)}`}, ${r.kills.toLocaleString("en")} put down, ${r.bosses} of 2 bosses.${store.daily.streak > 1 ? ` ${store.daily.streak} days in a row.` : ""} Your best is ${store.daily.best.toLocaleString("en")}.</p>`;
   const shareButton = (day) => `<button data-mat="leather" class="btn" type="button" data-do="share:${day}">Share result</button>`;
+  const crest = ({ name, tag }) => { const c = crestOf(name, tag); return `<span class="crest" style="background:${c.cloth}" aria-hidden="true">${icon(c.mark)}</span>`; };
   const boardButton = (day) => (BOARD ? `<button data-mat="leather" class="btn" type="button" data-do="board:${day}">The board</button>` : "");
   const shareNote = `<p id="shared" role="status"></p><textarea id="result" rows="5" readonly hidden aria-label="Your result"></textarea>`;
 
