@@ -1,10 +1,11 @@
 /** Menus and heads-up display. Plain DOM; the game itself never waits on it. */
-import { weapons, evolutions, charms, keepers, omens, nights, chandlery, upgradeCost, NIGHT_LENGTH, MAX_LEVEL } from "./engine/data.js";
+import { weapons, evolutions, charms, keepers, omens, nights, chandlery, upgradeCost, NIGHT_LENGTH, MAX_LEVEL, PATH_LEVEL } from "./engine/data.js";
 import { relics, rarities, RANKS } from "./engine/relics.js";
 import { places, placeIds } from "./engine/places.js";
 import { dayNumber, dateOf, dailyNight, playedDaily, hoursLeft } from "./daily.js";
 import { pages, TOTAL, REWARD, foundIn, foundAll } from "./register.js";
 import { goals, goalIds, goalFor, giftName } from "./goals.js";
+import { happenings } from "./engine/happenings.js";
 import { siteKinds } from "./engine/sites.js";
 import { stubsEarned } from "./engine/world.js";
 import { icon } from "./icons.js";
@@ -106,6 +107,10 @@ export function createUi({ store, sprites, act }) {
     reliquary(run) {
       show(`<div data-mat="leather" class="sheet level"><h1>${{ poorbox: "The poor box opens", grave: "What was buried there" }[run.opened] ?? "The reliquary opens"}</h1><div class="picks" style="grid-template-columns:1fr">${run.reward.map((o) => { const d = describe(o, run); return `<div data-mat="skin" data-nails="4" class="pick find ${d.gold ? "gold" : ""}" ${d.rarity ? `data-rarity="${d.rarity}"` : ""}>${icon(d.icon)}<b>${d.name}</b><small>${d.step}</small><span>${d.body}</span></div>`; }).join("")}</div><div class="row"><button data-mat="skin" class="btn main" type="button" data-first data-do="close">Take it</button></div></div>`);
     },
+    path(run) {
+      const k = keepers[run.keeper];
+      show(`<div data-mat="leather" class="sheet wide level"><h1>${k.skill.name}</h1><p class="soft">What does it turn into? You choose once, for the rest of the night.</p><div class="picks two">${k.paths.map((p, i) => `<button data-mat="skin" data-nails="2" class="pick gold" type="button" ${i ? "" : "data-first"} data-do="path:${i}">${icon(k.skill.id)}<b>${p.name}</b><small>Skill</small><span>${p.text}</span></button>`).join("")}</div></div>`);
+    },
     bargain(run) {
       const r = relics[run.bargain];
       show(`<div data-mat="leather" class="sheet level"><h1>It wants something</h1><div class="picks" style="grid-template-columns:1fr"><div data-mat="skin" data-nails="4" class="pick find" data-rarity="cursed">${icon(run.bargain)}<b>${r.name}</b><small>Cursed relic</small><span>${r.text}.</span><span class="cost">${r.cost}.</span></div></div><p class="soft">It stays with you until the night ends.</p><div class="row"><button data-mat="skin" class="btn main" type="button" data-do="answer:yes">Take it</button><button data-mat="leather" class="btn" type="button" data-first data-do="answer:no">Leave it</button></div></div>`);
@@ -181,7 +186,8 @@ export function createUi({ store, sprites, act }) {
     help() {
       show(`<div data-mat="leather" class="sheet wide"><h1>How to survive</h1>
         <p>Move with <strong>WASD or the arrow keys</strong>, or press anywhere and drag. Your weapons work by themselves.</p>
-        <p>Each keeper has one <strong>skill</strong>. Press <strong>Space or E</strong>, or the button in the corner. The ring around it shows when it is ready again.</p>
+        <p>Each keeper has one <strong>skill</strong>. Press <strong>Space or E</strong>, or the button in the corner. The ring around it shows when it is ready again. At level ${PATH_LEVEL} you choose one of two things for it to turn into.</p>
+        <p>A few times a night something happens to the whole place: <strong>${Object.values(happenings).map((h) => h.name.toLowerCase()).join(", ")}</strong>. Each one is announced, and each one is worth something.</p>
         <p>The dead leave <strong>tallow</strong>. It is your experience and your lamp oil. When the lamp runs low your circle of light shrinks, and everything outside the light moves faster.</p>
         <p>Take a weapon to level 5 while carrying the charm it names, and it can be <strong>anointed</strong> into something much worse. Anything crowned with candles carries a reliquary.</p>
         <p><strong>Poor boxes</strong> are scattered in the dark, and the map shows where. Rattling means another has turned up. Each one holds a <strong>relic</strong>: common, rare, epic or legendary. Relics stack and last until the night ends. Some boxes are watched.</p>
@@ -219,6 +225,8 @@ export function createUi({ store, sprites, act }) {
 
   function build(run) {
     const rows = [...run.weapons].sort((a, b) => b.dealt - a.dealt).map((w) => `<li>${icon(w.id)}<div>${w.evolved ? evolutions[w.evolved].name : `${weapons[w.id].name}, level ${w.level}`}</div><span>${Math.round(w.dealt).toLocaleString("en")} damage</span></li>`);
+    const k = keepers[run.keeper], turned = k.paths.find((p) => p.id === run.path);
+    rows.push(`<li class="charm">${icon(k.skill.id)}<div>${k.skill.name}${turned ? `: ${turned.name}` : ""}</div><span>${turned ? turned.text : k.skill.text}</span></li>`);
     return `<ul class="build">${rows.join("")}${run.charms.map((c) => `<li class="charm">${icon(c.id)}<div>${charms[c.id].name}, level ${c.level}</div><span>${charms[c.id].text}${c.level > 1 ? ", each level" : ""}</span></li>`).join("")}</ul>${run.relics.length ? `<h2>Relics</h2><ul class="relics">${[...run.relics].sort((a, b) => RANKS.indexOf(relics[b.id].rarity) - RANKS.indexOf(relics[a.id].rarity)).map((r) => `<li data-rarity="${relics[r.id].rarity}">${icon(r.id)}<div><b>${relics[r.id].name}${r.n > 1 ? ` ×${r.n}` : ""}</b><span>${rarities[relics[r.id].rarity].name}. ${relics[r.id].text}${relics[r.id].cost ? `. ${relics[r.id].cost}` : ""}${r.n > 1 ? ". Each one adds to it" : ""}</span></div></li>`).join("")}</ul>` : ""}`;
   }
 

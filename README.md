@@ -26,7 +26,8 @@ A night lasts eight minutes, with the place's own boss in the middle and the sam
 - **An endless night** for anyone who will not go in at dawn
 - **A daily night**, the same for everyone, with one scored try and a result to share
 - **A parish register** to fill with everything you meet and find
-- **3 keepers**, each with a skill of their own, 8 omens that bend the rules of a run, 3 nights of rising difficulty, and permanent upgrades bought between runs
+- **Night events**: fog, a hungry minute, falling tallow, and a funeral you can rob
+- **3 keepers**, each with a skill of their own that turns into one of two things, 8 omens that bend the rules of a run, 3 nights of rising difficulty, and permanent upgrades bought between runs
 - Every enemy winds up before it attacks, and stopping it in time calls the blow off
 - Best runs, progress and settings are saved in the browser. **Settings → Move progress** gives you a code or a file to carry them to another device
 

@@ -2,7 +2,7 @@ import { swarmTarget } from "../js/engine/director.js";
 import test from "node:test";
 import assert from "node:assert/strict";
 import { goals, reach, unlocked, goalFor } from "../js/goals.js";
-import { createRun, step, choose, reroll, closeReliquary, stubsEarned, answer, stayOut, STEP } from "../js/engine/world.js";
+import { createRun, step, choose, reroll, closeReliquary, stubsEarned, answer, stayOut, choosePath, STEP } from "../js/engine/world.js";
 import { weapons, evolutions, charms, enemies, keepers, omens, nights, chandlery, MAX_LEVEL, MAX_WEAPONS, MAX_CHARMS, MAX_ENEMIES, NIGHT_LENGTH, BOSS_TIME } from "../js/engine/data.js";
 import { applyUpgrade, canEvolve, drawOffers, openReliquary, recalc, upgradePool, xpNeed } from "../js/engine/upgrades.js";
 import { spawnEnemy, hurtEnemy, dropTallow, enemyScale, drop } from "../js/engine/combat.js";
@@ -10,6 +10,7 @@ import { botInput, botChoice, botAnswer } from "../js/engine/bot.js";
 import { relics, rarities, RANKS, rollRelic } from "../js/engine/relics.js";
 import { places, placeIds, featuresIn, inPool, grate, WADE } from "../js/engine/places.js";
 import { useSkill } from "../js/engine/skills.js";
+import { happenings } from "../js/engine/happenings.js";
 import { dayNumber, dateOf, dailyNight, resultOf, keepDaily, settleDaily, playedDaily, shareText } from "../js/daily.js";
 import { pages, TOTAL, record, cleanSeen, foundAll } from "../js/register.js";
 import { createGuide, lessons, lessonIds, basics } from "../js/guide.js";
@@ -420,4 +421,28 @@ test("the first night of all is forgiving, then becomes an ordinary one", () => 
   const blow = (r, t) => { r.t = t; r.player.hp = 100; r.player.hurtT = 0; r.hurtPlayer(20, "kneeler"); return 100 - r.player.hp; };
   assert.ok(blow(a, 20) < blow(b, 20) * 0.55 && swarmTarget(a) < swarmTarget(b)); assert.equal(blow(a, 241), blow(b, 241)); assert.equal(swarmTarget(a), swarmTarget(b));
   const c = quietRun({ gentle: true }); step(c, STEP); const boxes = c.drops.filter((d) => d.kind === "poorbox"); assert.equal(boxes.length, 4); assert.ok(boxes.some((d) => Math.hypot(d.x, d.y) < 345 && !d.v));
+});
+
+test("at level 10 a skill turns into one of two things, once, and each does what it says", () => {
+  const with_ = (keeper, path) => { const r = quietRun({ keeper }); r.weapons = []; r.plan.joins = []; r.hapAt = 1e9; r.path = path; step(r, STEP); r.enemies = []; return r; };
+  const r = quietRun(); r.level = 9; r.xp = r.need; step(r, STEP); assert.equal(r.status, "levelup"); choose(r, 0); assert.equal(r.status, "path"); assert.ok(!choosePath(r, 5)); assert.ok(choosePath(r, 1)); assert.equal(r.path, "kindle"); assert.ok(!choosePath(r, 0));
+  r.xp = r.need; step(r, STEP); choose(r, 0); assert.equal(r.status, "play", "asked only once");
+  let q = with_("maud", "linger"); const e = spawnEnemy(q, "tub", 100, 0); q.grid.rebuild(q.enemies); useSkill(q); const hp = e.hp; run(q, 1); assert.ok(e.hp < hp); run(q, 3.5); assert.ok(!q.glow);
+  q = with_("maud", "kindle"); q.player.hp = 40; q.oil = 20; useSkill(q); assert.equal(q.player.hp, 58); assert.ok(q.oil > 50);
+  q = with_("crake", "again"); assert.ok(useSkill(q)); run(q, 0.5); assert.ok(useSkill(q), "a second time"); run(q, 0.5); assert.ok(!useSkill(q)); q = with_("crake", "again"); useSkill(q); run(q, 4.2); assert.ok(!useSkill(q) && q.skillT > 15, "left too long");
+  q = with_("crake", "gather"); q.player.hp = 50; for (let i = 0; i < 20; i++) spawnEnemy(q, "tub", 50 + i * 8, i % 2 * 10); useSkill(q); run(q, 0.4); assert.ok(q.player.hp >= 68 && q.player.hp <= 71, String(q.player.hp));
+  q = with_("isolde", "follow"); useSkill(q); run(q, 1, { x: 1, y: 0 }); assert.ok(q.ward.x > 100 && Math.abs(q.ward.x - q.player.x) < 5);
+  q = with_("isolde", "toll"); useSkill(q); run(q, 3.9); const t = spawnEnemy(q, "tub", 200, 0); run(q, 0.2); assert.ok(!q.ward && t.stun > 1 && t.hp < t.maxHp);
+  for (const k of Object.values(keepers)) assert.equal(k.paths.length, 2);
+});
+
+test("each night event starts, does its work, ends, and keeps away from bosses", () => {
+  const at = (id) => { const r = quietRun(); r.weapons = []; r.plan.joins = []; r.plan.elites = []; r.t = 125; r.haps = [id]; step(r, STEP); assert.equal(r.hap?.id, id); return r; };
+  let r = at("fog"); run(r, 3); assert.ok(r.light < r.stats.light * 0.7); run(r, 26); assert.equal(r.hap, null); run(r, 2); assert.ok(r.light > r.stats.light * 0.7);
+  r = at("feast"); r.drops.push(drop("tallow", 0, 0, 1)); const xp = r.xp; step(r, STEP); assert.ok(r.xp - xp > 1.5);
+  r = at("rain"); r.player.maxHp = r.player.hp = 1e6; for (let i = 0; i < 30; i++) spawnEnemy(r, "tub", Math.cos(i) * 200, Math.sin(i) * 200, { speed: 0 }); const hurt = r.enemies.reduce((a, e) => a + e.hp, 0); run(r, 12); assert.ok(r.enemies.filter((e) => !e.dead).reduce((a, e) => a + e.hp, 0) < hurt && r.player.hp < 1e6);
+  r = at("funeral"); r.player.y += 900; r.player.x += 900; assert.ok(r.enemies.some((e) => e.elite && e.proc)); run(r, 16); assert.ok(!r.enemies.some((e) => e.mourner), "gone if left alone");
+  r = at("fog"); spawnEnemy(r, "deacon", 400, 0); step(r, STEP); assert.equal(r.hap, null); r.t = 300; run(r, 1); assert.equal(r.hap, null);
+  const seen = new Set(), n = quietRun(); n.weapons = []; n.plan.joins = []; n.plan.elites = []; n.director.midBoss = true; n.player.maxHp = n.player.hp = 1e9; while (n.t < 440) { if (n.status !== "play") botAnswer(n); else step(n, STEP); if (n.hap) seen.add(n.hap.id); } assert.ok(seen.size >= 3, [...seen].join());
+  assert.deepEqual(Object.keys(happenings).length, 4);
 });

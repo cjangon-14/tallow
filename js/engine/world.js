@@ -2,26 +2,27 @@
  * One run of Tallow. Pure rules: no DOM, no audio, no wall-clock time.
  * Call step() with a fixed dt and read run.events for anything worth showing.
  *
- *   run.status: "play" | "levelup" | "reliquary" | "bargain" | "dead" | "won"
+ *   run.status: "play" | "levelup" | "reliquary" | "bargain" | "path" | "dead" | "won"
  */
 import { createRng } from "./rng.js";
 import { createGrid } from "./grid.js";
-import { keepers, nights, omens, weapons } from "./data.js";
+import { keepers, nights, omens, weapons, PATH_LEVEL } from "./data.js";
 import { recalc, drawOffers, applyUpgrade, openReliquary, openPoorBox, offerCurse, answer, xpNeed } from "./upgrades.js";
 import { stepWeapons, stepShots, stepZones, hurtEnemy, eachInCircle, enemyScale } from "./combat.js";
 import { stepEnemies, snuffed } from "./ai.js";
 import { planNight, createDirector, stepDirector, wakeGuards, stayOut, ease } from "./director.js";
 import { stepSites } from "./sites.js";
-import { useSkill, stepDash, stepWard, sheltered } from "./skills.js";
+import { stepHappenings, now } from "./happenings.js";
+import { useSkill, stepDash, stepWard, stepPaths, choosePath, sheltered } from "./skills.js";
 import { stepPlace, placeIds, WADE } from "./places.js";
 
-export { answer, stayOut };
+export { answer, stayOut, choosePath };
 export const STEP = 1 / 60;
 
 export function createRun({ seed = 1, keeper = "maud", night = 0, meta = {}, omen = null, unlocked = [], gentle = false, place = placeIds[(seed >>> 0) % placeIds.length] } = {}) {
   const rng = createRng(seed);
   const run = {
-    seed, rng, keeper, place, near: [], nearT: 0, beat: 0, wading: false, snag: 0, pull: null, skillT: 0, skillMax: 1, unlocked, gentle, sites: [], bargain: null, endless: false, dawnAt: 0, hurtAt: 0,
+    seed, rng, keeper, place, near: [], nearT: 0, beat: 0, wading: false, snag: 0, pull: null, skillT: 0, skillMax: 1, path: null, second: 0, glow: null, hap: null, haps: [], hapAt: 125, lastHap: null, unlocked, gentle, sites: [], bargain: null, endless: false, dawnAt: 0, hurtAt: 0,
     deeds: { boxes: 0, curses: 0, grave: 0, bell: 0, shrine: 0, unhurt: 0 }, dash: null, ward: null, tally: {}, floods: [], stoke: -99, nightIndex: night, night: nights[night], meta, omen,
     status: "play", t: 0, clock: 0, kills: 0, level: 1, xp: 0, need: xpNeed(1), nextId: 0,
     player: { x: 0, y: 0, px: 0, py: 0, r: 11, fx: 1, fy: 0, mx: 0, my: 0, hurtT: 0, hp: undefined, maxHp: undefined, moving: false },
@@ -53,6 +54,8 @@ export function step(run, dt, input = { x: 0, y: 0 }) {
   stepDirector(run, dt);
   stepEnemies(run, dt);
   stepWard(run, dt);
+  stepPaths(run, dt);
+  stepHappenings(run, dt);
   run.grid.rebuild(run.enemies);
   stepWeapons(run, dt);
   stepShots(run, dt);
@@ -109,7 +112,7 @@ function stepLamp(run, dt) {
   run.hush = Math.max(0, run.hush - dt);
   run.frenzy = Math.max(0, run.frenzy - dt);
   const full = s.light * (0.5 + 0.5 * Math.pow(run.oil / s.oilMax, 0.6));
-  const want = run.gutter > 0 ? full * 0.3 : full;
+  const want = run.gutter > 0 ? full * 0.3 : now(run, "fog") ? full * 0.62 : full;
   run.light += (want - run.light) * Math.min(1, dt * (run.gutter > 0 ? 9 : 4));
 }
 
@@ -192,7 +195,7 @@ function take(run, d) {
   const p = run.player;
   run.events.push({ t: "take", kind: d.kind, v: d.v });
   if (d.kind === "tallow") {
-    run.xp += d.v * run.stats.xp * (2 - ease(run, 0.4));
+    run.xp += d.v * run.stats.xp * (2 - ease(run, 0.4)) * (now(run, "feast") ? 1.6 : 1);
     // Fat burns worse as the night goes on, so a big crowd never means free light.
     run.oil = Math.min(run.stats.oilMax, run.oil + (1.5 * d.v) / (1 + Math.pow(run.t / 65, 1.35)));
   } else if (d.kind === "oil") run.oil = run.stats.oilMax;
@@ -237,6 +240,8 @@ export function choose(run, index) {
   run.offers = [];
   run.status = "play";
   levelCheck(run);
+  // Asked once, when nothing else is waiting for an answer.
+  if (run.status === "play" && !run.path && run.level >= PATH_LEVEL) run.status = "path";
   return true;
 }
 

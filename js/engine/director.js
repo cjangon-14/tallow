@@ -177,7 +177,7 @@ export function stayOut(run) {
   const d = run.director;
   run.endless = true; run.dawnAt = run.t; run.status = "play";
   run.enemies = []; run.bosses = []; run.hostile = []; run.strikes = []; run.zones = []; run.floods = []; run.pull = null;
-  run.gutter = run.hush = run.frenzy = 0; d.pending = [];
+  run.gutter = run.hush = run.frenzy = 0; d.pending = []; run.hap = run.ward = run.glow = null; run.hapAt = run.t + 80;
   d.bossT = 60; d.eliteT = 25; d.calm = 4; d.nextScare = 20;
   const here = run.plan.joins.map((j) => j.type);
   run.rng.shuffle(Object.keys(enemies).filter((id) => !enemies[id].boss && !["kneeler", "chorister", ...here].includes(id))).forEach((type, i) => run.plan.joins.push({ type, at: run.t + 15 + i * 25 }));
@@ -210,6 +210,7 @@ function spawn(run, dt) {
   if (run.hush > 0) return;
   let target = swarmTarget(run), rate = 1 + target * (0.02 + run.t * 0.00011);
   if (run.bosses.length) { target *= 0.4; rate *= 0.45; }
+  if (run.hap?.id === "feast") { target *= 1.4; rate *= 1.9; }
   if (d.calm > 0) rate *= 0.5;
   const alive = run.enemies.length;
   if (alive >= target) return;

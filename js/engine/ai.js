@@ -1,4 +1,5 @@
 /** How each thing moves. Everything reads run.light, so the lamp is always part of the fight. */
+import { now } from "./happenings.js";
 import { spawnEnemy, dropTallow, hurtEnemy, spillWax } from "./combat.js";
 import { WADE } from "./places.js";
 
@@ -194,7 +195,7 @@ export function stepEnemies(run, dt) {
       continue;
     }
     if (hushed) continue;
-    const v = e.speed * frenzy * (e.slow > 0 ? 0.5 : 1) * (e.wet ? WADE : 1) * (e.lit ? 1 : 1.2) * (e.rush ? 1.3 : 1);
+    const v = e.speed * frenzy * (now(run, "fog") ? 0.68 : 1) * (e.slow > 0 ? 0.5 : 1) * (e.wet ? WADE : 1) * (e.lit ? 1 : 1.2) * (e.rush ? 1.3 : 1);
     if (!attack(run, e, ux, uy, d, dt)) mind[e.type](run, e, ux, uy, d, v, dt);
     touch(run, e, d);
     // Left behind: slip around and come back out of the dark somewhere else.

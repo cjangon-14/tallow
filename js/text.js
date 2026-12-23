@@ -66,6 +66,7 @@ const killers = {
   ferryman: "The Ferryman took you across.",
   overseer: "The Overseer found a use for you.",
   render: "Mother Render has put you with the others.",
+  rain: "It fell on you out of a clear sky. It was still warm.",
   fever: "The fever finished what the dark began.",
 };
 export const deathLine = (by) => killers[by] ?? killers.fever;

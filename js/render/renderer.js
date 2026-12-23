@@ -231,6 +231,7 @@ export function createRenderer(canvas, sprites, settings) {
     ground();
     eachProp((kind, x, y) => { const s = land.flats[kind]; sprite(s.img, s, x, y); }, land.flat, 7);
     floorwork(run);
+    if (run.glow) { const w = run.glow, k = Math.min(1, w.t * 1.4), r = w.r * zoom; g.globalAlpha = k * 0.85; g.drawImage(sprites.warm, toX(w.x) - r * 1.3, toY(w.y) - r * 1.2, r * 2.6, r * 2.4); g.globalAlpha = k * 0.5; g.strokeStyle = "#ffc46a"; g.lineWidth = 2 * zoom; g.beginPath(); g.ellipse(toX(w.x), toY(w.y), r, r * 0.92, 0, 0, TAU); g.stroke(); g.globalAlpha = 1; if (Math.random() < 0.4) { const q = Math.random() * TAU, d = Math.random() * w.r; puff(w.x + Math.cos(q) * d, w.y + Math.sin(q) * d, 1, "#ffc46a", 20, 2, 0.8, 50); } }
     if (run.ward) circle(run.ward);
     for (const s of run.sites) site(s, py);
     if (run.dash) puff(run.player.x, run.player.y + 6, 3, "#8a7350", 110, 3.4, 0.5, 20);
@@ -554,6 +555,7 @@ export function createRenderer(canvas, sprites, settings) {
       if (b.type === "overseer") hole(b.x + b.face * 14, b.y - 50, b.state === "hit" || b.state === "stoke" ? 200 : 130, 0.75);
       if (b.type === "ferryman" && !b.hidden) hole(b.x + b.face * 52, b.y - 145, 95, 0.6);
     }
+    if (run.glow) hole(run.glow.x, run.glow.y, run.glow.r * 1.35, Math.min(1, run.glow.t));
     if (run.ward) hole(run.ward.x, run.ward.y, run.ward.r * 1.25, 0.8 * Math.min(1, run.ward.t));
     for (const c of corpseLights) { c.t -= dt; hole(c.x, c.y, c.r, clamp(c.t, 0, 1)); }
     corpseLights = corpseLights.filter((c) => c.t > 0);
@@ -638,7 +640,16 @@ export function createRenderer(canvas, sprites, settings) {
     g.globalAlpha = 1;
   }
 
+  /** Fog rolls in and out, over everything. */
+  let fog = 0;
   function overlays(run, dt) {
+    fog += ((run.hap?.id === "fog" ? 1 : 0) - fog) * Math.min(1, dt * 0.9);
+    if (fog > 0.02 && !dawn) {
+      g.globalAlpha = fog * 0.13; g.fillStyle = "#aab4ae"; g.fillRect(0, 0, W, H);
+      const S = Math.max(W, H) * 0.75;
+      for (let i = 0; i < 6; i++) { const x = ((i * 0.37 * W + time * (14 + i * 5) - cam.x * 0.4) % (W + S) + W + S) % (W + S) - S, y = ((i * 0.29) % 1) * H - S * 0.3 + Math.sin(time * 0.3 + i) * 20; g.globalAlpha = fog * 0.32; g.drawImage(sprites.mist, x, y, S, S * 0.6); }
+      g.globalAlpha = 1;
+    }
     if (dawn > 0) { g.globalAlpha = dawn * 0.42; g.fillStyle = "#c3c58e"; g.fillRect(0, 0, W, H); g.globalAlpha = 1; }
     if (hurt > 0) {
       const q = g.createRadialGradient(W / 2, H / 2, Math.min(W, H) * 0.25, W / 2, H / 2, Math.hypot(W, H) * 0.55);

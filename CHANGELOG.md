@@ -3,6 +3,13 @@
 To release a version: add a section here, then change the number in `js/version.js` and `package.json`.
 Fixes raise the last number (1.0.1), new content the middle one (1.1.0), and a big overhaul the first (2.0.0).
 
+## 2.9.0 (23 December 2026)
+
+No two nights the same.
+
+- At level 10 each keeper's skill turns into one of two things, and you choose which: six new versions in all
+- Four things that can happen to the whole night: fog, a hungry minute, hot tallow falling from the sky, and a funeral you can rob
+
 ## 2.8.0 (23 December 2026)
 
 A hand on the shoulder for anyone who has not been here before.

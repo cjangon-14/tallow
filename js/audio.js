@@ -191,6 +191,8 @@ export function createAudio(settings) {
     bargain: () => { bell(73, 0.26, 5); shriek(0.12, 1.4); },
     sworn: () => { shriek(0.4, 1.1); thud(0.8); },
     left: () => hiss({ kind: "lowpass", f: 500, to: 120, dur: 0.9, gain: 0.2, a: 0.2, send: 0.5 }),
+    hap: (e) => { bell(e.id === "funeral" ? 98 : 110, 0.24, 5); if (e.id === "feast") shriek(0.16, 1.2); else hiss({ kind: "lowpass", f: 260, to: 900, dur: 2.4, gain: 0.3, a: 1, send: 0.5 }); if (e.id === "funeral") sing([196, 175, 165], 2.4, 0.04); },
+    path: () => { bell(196, 0.16, 3); bell(294, 0.1, 3); },
     skillready: () => tone({ type: "triangle", f: 523, to: 520, dur: 0.5, gain: 0.05, a: 0.02, send: 0.6 }),
     skill: (e) => {
       if (e.id === "flare") { hiss({ kind: "lowpass", f: 300, to: 3200, dur: 0.8, gain: 0.45, a: 0.03, send: 0.4 }); bell(196, 0.14, 2.6); }

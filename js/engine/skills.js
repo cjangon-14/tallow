@@ -14,11 +14,13 @@ const use = {
       if (!e.boss) e.stun = Math.max(e.stun, 1.8);
       hurtEnemy(run, e, 40 * enemyScale(run) * run.stats.damage, (dx / d) * 90, (dy / d) * 90);
     });
+    if (run.path === "linger") run.glow = { x: p.x, y: p.y, r: 165, t: 4, max: 4, beat: 0 };
+    if (run.path === "kindle") { p.hp = Math.min(p.maxHp, p.hp + 18); run.oil = Math.min(run.stats.oilMax, run.oil + run.stats.oilMax / 3); }
   },
   /** Straight through, shoulder first. Nothing can hurt him on the way. */
   charge(run) {
     const p = run.player, l = Math.hypot(p.fx, p.fy) || 1;
-    run.dash = { x: p.fx / l, y: p.fy / l, t: DASH.t, hit: new Set() };
+    run.dash = { x: p.fx / l, y: p.fy / l, t: DASH.t, hit: new Set(), fed: 0 };
     run.pull = null; run.snag = 0;
   },
   /** A circle that none of them can hear their way into. */
@@ -30,7 +32,10 @@ export const skillOf = (run) => keepers[run.keeper].skill;
 export function useSkill(run) {
   if (run.status !== "play" || run.skillT > 0) return false;
   const s = skillOf(run);
-  run.skillT = run.skillMax = s.cd * Math.max(0.4, 1 - run.stats.quick);
+  const rest = s.cd * Math.max(0.4, 1 - run.stats.quick);
+  // A second charge has to be taken soon, or it is lost and the rest begins.
+  if (run.path === "again" && !run.second) { run.second = 4; run.skillT = 0.45; run.skillMax = rest; }
+  else { run.second = 0; run.skillT = run.skillMax = rest; }
   use[s.id](run);
   run.events.push({ t: "skill", id: s.id, x: run.player.x, y: run.player.y });
   return true;
@@ -51,6 +56,7 @@ export function stepDash(run, dt) {
     // Aside, not ahead, or he would only be pushing them along.
     const side = Math.sign(q.x * dy - q.y * dx) || 1;
     if (!e.boss) e.stun = Math.max(e.stun, 0.7);
+    if (run.path === "gather" && q.fed < 20) { q.fed += 2; p.hp = Math.min(p.maxHp, p.hp + 2); }
     hurtEnemy(run, e, 75 * enemyScale(run) * run.stats.damage, (-q.y * side + q.x * 0.4) * 420, (q.x * side + q.y * 0.4) * 420);
   });
   if ((q.t -= dt) <= 0) run.dash = null;
@@ -60,11 +66,35 @@ export function stepDash(run, dt) {
 export function stepWard(run, dt) {
   const w = run.ward;
   if (!w) return;
-  if ((w.t -= dt) <= 0) { run.ward = null; return; }
+  if (run.path === "follow") { w.x = run.player.x; w.y = run.player.y; }
+  if ((w.t -= dt) <= 0) {
+    run.ward = null;
+    if (run.path !== "toll") return;
+    run.events.push({ t: "toll", x: w.x, y: w.y, r: 250, big: true });
+    eachInCircle(run, w.x, w.y, 250, (e, dx, dy) => { const d = Math.hypot(dx, dy) || 1; if (!e.boss) e.stun = Math.max(e.stun, 1.5); hurtEnemy(run, e, 55 * enemyScale(run) * run.stats.damage, (dx / d) * 160, (dy / d) * 160); });
+    return;
+  }
   for (const e of run.enemies) {
     if (e.boss || e.dead) continue;
     const dx = e.x - w.x, dy = e.y - w.y, d = Math.hypot(dx, dy) || 1, in_ = w.r + e.r - d;
     if (in_ > 0) { const v = Math.min(in_, 420 * dt); e.x += (dx / d) * v; e.y += (dy / d) * v; }
   }
   for (const b of run.hostile) if (sheltered(run, b.by) && Math.hypot(b.x - w.x, b.y - w.y) < w.r) b.life = 0;
+}
+
+/** Light left behind, and a second charge nobody took. */
+export function stepPaths(run, dt) {
+  if (run.second > 0 && (run.second -= dt) <= 0) { run.second = 0; run.skillT = run.skillMax; }
+  const g = run.glow;
+  if (!g) return;
+  if ((g.beat -= dt) <= 0) { g.beat = 0.4; eachInCircle(run, g.x, g.y, g.r, (e) => { e.slow = Math.max(e.slow, 0.45); hurtEnemy(run, e, 9 * enemyScale(run) * run.stats.damage); }); }
+  if ((g.t -= dt) <= 0) run.glow = null;
+}
+
+export function choosePath(run, i) {
+  const path = keepers[run.keeper].paths[i];
+  if (run.status !== "path" || !path) return false;
+  run.path = path.id; run.status = "play"; run.skillT = 0;
+  run.events.push({ t: "path", id: path.id });
+  return true;
 }

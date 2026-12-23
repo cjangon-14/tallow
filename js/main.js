@@ -1,8 +1,9 @@
 /** Ties the pure engine to the canvas, the speakers, the menus and the clock. */
 import { relics, RANKS } from "./engine/relics.js";
-import { createRun, step, choose, reroll, closeReliquary, answer, stayOut, stubsEarned, STEP } from "./engine/world.js";
+import { createRun, step, choose, reroll, closeReliquary, answer, stayOut, choosePath, stubsEarned, STEP } from "./engine/world.js";
 import { omens, keepers, chandlery, upgradeCost, nights } from "./engine/data.js";
 import { places, placeIds } from "./engine/places.js";
+import { happenings } from "./engine/happenings.js";
 import { spawnEnemy } from "./engine/combat.js";
 import { buildSprites } from "./render/sprites.js";
 import { createRenderer } from "./render/renderer.js";
@@ -156,6 +157,7 @@ function act(name, value, el) {
   else if (name === "home") finish();
   else if (name === "stay") { if (performance.now() - shownAt > 500) stay(); }
   else if (name === "answer") { if (performance.now() - shownAt < 400) return; if (answer(run, value === "yes")) { flush(); after(); } }
+  else if (name === "path") { if (performance.now() - shownAt < 400) return; if (choosePath(run, Number(value))) { flush(); after(); } }
   else if (name === "startdaily") { const n = dailyNight(dayNumber()); begin(n.seed, n.place, n); }
   else if (name === "share") share(Number(value));
   else if (name === "buy") { const n = store.meta[value] ?? 0, cost = upgradeCost(value, n); if (n < chandlery[value].max && store.stubs >= cost) { store.stubs -= cost; store.meta[value] = n + 1; save(store); ui.screens.shop(); refocus(`buy:${value}`); } }
@@ -216,7 +218,7 @@ function after() {
 }
 function open() {
   mode = "choosing"; shownAt = performance.now(); input.clear(); ui.quiet();
-  ui.screens[{ levelup: "levelup", bargain: "bargain" }[run.status] ?? "chest"](run);
+  ui.screens[{ levelup: "levelup", bargain: "bargain", path: "path" }[run.status] ?? "chest"](run);
 }
 
 /* Turning what the engine reports into sight, sound and words -------------- */
@@ -239,6 +241,7 @@ function present(e) {
   else if (e.t === "box") say(`Something rattles in a box, ${text.side(e.a)}`, 3400);
   else if (e.t === "cursed") say(`Something is scratching at a lid, ${text.side(e.a)}`, 3400);
   else if (e.t === "site") ui.caption(text.siteLines[e.kind], 3000);
+  else if (e.t === "hap") ui.card([happenings[e.id].name, happenings[e.id].text], 4200);
   else if (e.t === "called" || e.t === "occupied" || e.t === "refused") ui.caption(text[e.t], 3000);
   else if (e.t === "guards") ui.caption(text.guards[run.kills % text.guards.length], 3000);
   else if (e.t === "elite") ui.caption("One of them is wearing a crown of candles", 3400);
@@ -261,7 +264,7 @@ function frame(now) {
       if (bot && (botN++ % 6 === 0 || !botMove)) botMove = bot.botInput(run);
       step(run, STEP, bot ? botMove : input.read());
       if (run.events.length) flush();
-      if (["levelup", "reliquary", "bargain"].includes(run.status)) { if (bot) while (bot.botAnswer(run)); else open(); }
+      if (["levelup", "reliquary", "bargain", "path"].includes(run.status)) { if (bot) while (bot.botAnswer(run)); else open(); }
     }
     if (left > STEP * 6) left = 0; // a stall is not paid back as a burst
     ui.hint(store.settings.hints && mode === "play" ? guide.step(run, dt, { touch, map: store.settings.map }) : null, guide.current === "skill");
@@ -280,6 +283,7 @@ addEventListener("keydown", (e) => {
   if (e.repeat) return;
   if (e.code === "Escape" || e.code === "KeyP") { if (mode === "play") pause(); else if (mode === "paused") resume(); }
   else if (mode === "choosing" && /^(Digit|Numpad)[1-3]$/.test(e.code) && run.status === "levelup") act("choose", Number(e.code.at(-1)) - 1);
+  else if (mode === "choosing" && /^(Digit|Numpad)[12]$/.test(e.code) && run.status === "path") act("path", Number(e.code.at(-1)) - 1);
   else if (mode === "choosing" && e.code === "KeyR" && run.status === "levelup") act("reroll");
 });
 // Space is the skill in play, so one pressed late must not take whatever a chest or a level has just offered.
