@@ -125,7 +125,7 @@ export function buildSprites(scale) {
     }),
     road: () => ({ before: a(196, 226, 16, Q.lastOne, { rough: 1.6 }) }),
     chimney: () => ({
-      sweep: a(92, 92, 10, U.sweep, { rough: 0.9 }), taper: a(132, 142, 8, U.wick, { rough: 0.8 }), dipped: a(136, 156, 36, U.dipped),
+      sweep: a(92, 92, 10, U.sweep, { rough: 0.9 }), taper: a(132, 142, 8, U.wick, { rough: 0.8 }), dipped: a(144, 160, 36, U.dipped),
       morning: a(390, 416, 18, U.morning, { rough: 2, walk: 6, extra: { reach: [U.morning, beats(4, { m: 1 })], sing: [U.morning, [0.4, 0.8, 1].map((m, i) => ({ m, p: i }))], noon: [U.morning, [0, 0.3, 0.6, 0.85, 1].map((o, i) => ({ o, p: i * 0.6 }))] } }),
     }),
   };

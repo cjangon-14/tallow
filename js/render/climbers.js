@@ -1,5 +1,5 @@
 /** Everything that is only inside the chimney: who lives in it, what they have left there, the bricks and the wax. */
-import { TAU, C, canvas, blob, poly, oval, line, curve, limb, flesh, hand, pressedFace, teeth, flame } from "./draw.js";
+import { TAU, C, canvas, blob, poly, oval, line, curve, limb, flesh, hand, pressedFace, teeth, flame, gaunt } from "./draw.js";
 import { skull, bone, props as yard, flats as yardFlats } from "./scenery.js";
 import { createRng } from "../engine/rng.js";
 
@@ -42,25 +42,32 @@ export function wick(g, { p, w, a }) {
 }
 
 /** Forty coats. Hung up by the hair between each one. */
+/* Old wax, dirtier than a candle. */
+const WD = "#6b5630", WM = "#a98f5b", WL = "#d3c08a";
+const drip = (g, x, y, l, w, col = WL) => { limb(g, col, [[x, y], [x + 0.4, y + l]], w, w * 0.6); oval(g, col, x + 0.4, y + l, w * 0.62, w * 0.9); };
+const rings = (g) => { for (let i = 0; i < 3; i++) { const y = -8 - i * 9, x = 23.4 - i * 1.2; curve(g, "rgba(62,42,16,.7)", 1.7, [-x, y - 2], [0, y + 5], [x, y - 2]); curve(g, "rgba(255,240,200,.4)", 0.9, [-x * 0.5, y + 3], [4, y + 6.2], [x, y - 0.4]); } };
+// The hair it was held by.
+const hanging = (g, s, x, y, n = 8, h = 22) => { for (let i = 0; i < n; i++) curve(g, C.hair, 1.6, [x - 6 + i * 12 / n, y + 3], [x - 2 + i * 0.6 + s, y - h * 0.5], [x + 1 + i * 0.4 + s * 3, y - h - (i % 3) * 3]); line(g, C.linenDark, 2.8, [x - 2.4 + s, y - h * 0.5], [x + 4 + s, y - h * 0.5 - 1]); };
+/** Whoever it is never got out. The wax goes in when it breathes. */
 export function dipped(g, { p, w, a }) {
-  const s = Math.sin(p), c = Math.cos(p), back = w * (1 - a), tip = s * 0.06 - back * 0.2 + a * 0.62;
-  oval(g, C.waxDark, 0, 0, 26, 6); oval(g, C.waxMid, 3, -1, 20, 4);
-  g.save(); g.translate(0, -2); g.rotate(tip); g.scale(1 + a * 0.06, 1 - a * 0.05 + back * 0.05);
-  blob(g, C.waxDark, [[-24, 3], [-22, -18], [-16, -44], [-11, -66], [-5, -80], [5, -81], [12, -67], [17, -44], [23, -17], [25, 3], [0, 8]]);
-  blob(g, C.waxMid, [[-13, 3], [-12, -20], [-8, -46], [-4, -68], [3, -78], [10, -66], [14, -44], [19, -17], [20, 3], [4, 6]]);
-  blob(g, C.wax, [[6, 2], [6, -22], [6, -48], [6, -68], [9, -62], [12, -42], [16, -16], [17, 1]]);
+  const s = Math.sin(p), c = Math.cos(p), up = w * (1 - a);
+  g.save(); g.translate(0, -2); g.rotate(s * 0.05 - up * 0.2 + a * 0.6); g.scale(1, 1 + up * 0.05 - a * 0.05);
+  const suck = (1 + s) * 0.5, j = up * 4 + a * 6;
+  oval(g, WD, 0, 1, 27, 5.6); blob(g, WD, [[-24, 3], [-23, -18], [-20, -40], [-17, -62], [-9, -78], [3, -83], [14, -77], [18, -60], [19, -40], [24, -17], [25, 3], [0, 8]]); blob(g, WM, [[-14, 3], [-13, -20], [-11, -44], [-8, -66], [1, -80], [11, -73], [14, -56], [15, -40], [20, -17], [20, 3], [4, 6]]);
   // Where one coat stopped and the next went over it.
-  for (let i = 0; i < 6; i++) { const y = -8 - i * 9.5, x = 23 - i * 2.1; curve(g, "rgba(84,60,26,.75)", 1.8, [-x, y - 2], [0, y + 5], [x, y - 2]); curve(g, "rgba(255,240,200,.5)", 1, [-x * 0.5, y + 3], [4, y + 6.4], [x, y - 0.4]); }
-  // Whoever it is, just under the surface.
-  g.globalAlpha = 0.55; for (const d of [-1, 1]) { limb(g, "#6d3f2c", [[d * 9 + 2, -44], [d * 12 + 2, -28], [d * 3 + 3, -20]], 5, 3.4); hand(g, "#6d3f2c", d * 3 + 3, -20, d > 0 ? 2.7 : 0.4, 10, 5, 0.8, 1.6); } g.globalAlpha = 1;
-  pressedFace(g, 3, -58, 1.75, 0.04, 0.5 + w * 0.8 + a * 0.8); for (const x of [-0.3, 6.4]) oval(g, "#f0a050", x, -60.4, 1);
+  rings(g);
+  // Hands, from the inside, pushing.
+  for (const [x, y, r] of [[-12, -26, -1.9], [9, -20, -1.2]]) { oval(g, "rgba(56,30,14,.4)", x, y - 5, 8, 9); g.globalAlpha = 0.85; hand(g, WL, x, y, r, 13, 5, 0.9, 2.2, 0.1); g.globalAlpha = 1; }
+  // The face, as wide as the candle, with the wax drawn tight over it.
+  blob(g, WL, [[-12, -48], [-13, -62], [-6, -75], [4, -78], [12, -72], [15, -60], [13, -46], [8, -34 + j], [1, -31 + j], [-7, -36 + j]]);
+  // No eyes, only where the wax has been sucked into the sockets.
+  gaunt(g, [[-4.6, -59, 3.4], [8, -59, 3.2]], { cheeks: [[-9, -45, 4], [12, -45, 3, -0.3]] }); for (const [x, d] of [[-4.6, -1], [8, 1]]) { blob(g, "#5b4322", [[x + d * 5.4, -55], [x + d * 4, -62], [x - d * 1.6, -66], [x - d * 4, -61], [x - d * 2.4, -54], [x + d * 2, -51]]); blob(g, "#1d0e06", [[x + d * 4, -55], [x + d * 2.6, -60], [x - d * 1.2, -63], [x - d * 2.6, -60], [x - d * 1.4, -55], [x + d * 1.6, -53]]); oval(g, "#e8b060", x + 0.3, -57.6, 0.7); for (const k of [-1, 0, 1]) curve(g, "rgba(62,36,14,.55)", 0.8, [x + k * 2 - d, -65], [x + k * 3, -69], [x + k * 3.4 + 1, -74]); }
+  blob(g, "rgba(70,40,18,.7)", [[0.6, -54], [2.4, -58], [4, -54], [3.4, -51], [1, -51]]);
+  const my = -43 + j * 0.4, mh = 9.4 + j; oval(g, "#1a0b05", 2, my + 1, 6.4, mh); oval(g, "rgba(150,118,66,.55)", 2, my + 1, 5.2 - suck, mh - 1.8); oval(g, "#120704", 2.2, my + 2, 3 + suck, (mh - 3) * (0.6 + suck * 0.3)); for (const x of [-2, 0.6, 3.4, 6]) curve(g, WL, 1.1, [x, my - mh + 2], [x * 0.7 + 0.8, my + 1], [x, my + mh - 1]);
+  for (const [x0, y0, x1, y1] of [[-12, -66, -7, -62], [15, -66, 11, -62], [-11, -38, -5, -41], [13, -37, 8.4, -40], [-9, -44, -5, -43], [13, -44, 9, -43], [2, -30 + j, 2, -34 + j]]) line(g, "rgba(62,36,14,.6)", 0.9, [x0, y0], [x1, y1]); for (const x of [-3, 1, 5]) line(g, "rgba(255,244,214,.45)", 0.7, [x, my - mh + 1], [x * 0.7 + 1, my - 2]);
   // One arm has come through.
-  const e = [mix(27, 39, a) - back * 4, mix(-25, -14, a) - back * 38 + c * 2]; blob(g, "#2a160c", [[7, -44], [10, -52], [17, -50], [20, -42], [17, -35], [10, -36]]); flesh(g, [[13, -43], [24, -39 - back * 12], e], 6, 3.8, C.waxDark, C.skin); hand(g, C.skin, ...e, 1.1 - back * 2.3, 13, 5, 1, 1.8);
-  // The wax it tore through, hanging off the hole in strips.
-  curve(g, C.waxMid, 2.6, [16, -51], [7, -51], [7.5, -42]); curve(g, C.waxMid, 2.4, [7.5, -42], [9, -35], [16, -35]); for (const [x, y, l] of [[8, -40, 9], [11.5, -36, 6], [15.5, -36, 8]]) limb(g, C.wax, [[x, y], [x + 0.4, y + l]], 2, 1.2);
-  for (const [x, y, l] of [[-15, -30, 13], [-6, -14, 11], [9, -10, 9], [17, -22, 12]]) { limb(g, C.wax, [[x, y], [x + s * 0.8, y + l]], 3, 4.2); oval(g, C.wax, x + s * 0.8, y + l + 1, 2.3, 3.1); }
-  // The hair it was held by.
-  for (let i = 0; i < 6; i++) curve(g, C.hair, 1.7, [-2 + i * 1.4, -77], [-3 + i * 1.8 + s, -90], [2 + i * 0.7 + s * 3, -102 - (i % 3) * 3]); line(g, C.linenDark, 3, [-1 + s, -88], [7 + s, -89]);
+  const e = [mix(27, 41, a) - up * 4, mix(-22, -12, a) - up * 42 + c * 2]; blob(g, "#2a160c", [[12, -30], [14, -37], [20, -35], [21, -26], [15, -23]]); flesh(g, [[16, -31], [27, -33 - up * 16], e], 5.2, 3, "#54463a", "#a08d74"); hand(g, "#a08d74", ...e, 1 - up * 2.2, 16, 5, 0.8, 1.8, 0.45); for (const [x, y, l] of [[14, -27, 9], [18, -26, 6], [-19, -34, 14], [-15, -10, 8], [17, -14, 10]]) drip(g, x, y, l, 2.6);
+  hanging(g, s, 3, -80, 8, 22);
   g.restore();
 }
 
