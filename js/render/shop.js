@@ -5,6 +5,8 @@ import { bone, skull } from "./scenery.js";
 import { keeper } from "./keepers.js";
 
 export const SHOP = { w: 1000, h: 340 };
+/** The part of the window with a face in it. */
+export const SHOPGLASS = { x: 599, y: 85, w: 90, h: 56.25 };
 /** Where the flames go, as shares of the picture, so that the page can make them move. */
 export const shopFlames = [[0.076, 0.6], [0.118, 0.665], [0.925, 0.62], [0.4, 0.094, 0.8], [0.411, 0.118, 0.7], [0.5, 0.085, 0.8], [0.472, 0.248, 0.62]];
 /** And his good eye, which follows whoever is in the shop. */

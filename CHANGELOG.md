@@ -3,6 +3,10 @@
 To release a version: add a section here, then change the number in `js/version.js` and `package.json`.
 Fixes raise the last number (1.0.1), new content the middle one (1.1.0), and a big overhaul the first (2.0.0).
 
+## 2.20.1 (23 December 2026)
+
+- Somebody is at the window of the Chandlery
+
 ## 2.20.0 (23 December 2026)
 
 - Judith can go home. Choose her and take her to the Chandlery

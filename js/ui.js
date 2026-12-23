@@ -16,7 +16,7 @@ import { story } from "./story.js";
 import { LAST, lying } from "./engine/leaves.js";
 import { icon } from "./icons.js";
 import { dress, drawWordmark } from "./render/materials.js";
-import { drawShop, drawVisitor, shopFlames, shopEye, SHOP } from "./render/shop.js";
+import { drawShop, drawVisitor, SHOPGLASS, shopFlames, shopEye, SHOP } from "./render/shop.js";
 import { vows, vowPay } from "./engine/vows.js";
 import * as text from "./text.js";
 import { waiting } from "./left.js";
@@ -222,12 +222,21 @@ export function createUi({ store, sprites, act }) {
         tonight: () => `<p class="soft">Goes out with you on your next night and is gone by morning. Press again to put it back. None of it is allowed on a daily night.</p><div class="plank">${Object.entries(wares).map(([id, w]) => { const on = store.tonight.includes(id); return tile("pack", id, w, { cost: w.cost, on, tag: on ? "Packed" : undefined }); }).join("")}</div>`,
         panes: () => `<p class="soft">Changes the colour of your light, and nothing else.</p><div class="plank">${Object.entries(panes).map(([id, p]) => { const on = store.pane === id, own = store.panes.includes(id), earn = p.goal && !own; return tile("pane", id, earn ? { ...p, text: goals[p.goal].text } : p, { cost: own ? 0 : p.cost, on, off: !!earn, tag: on ? "In your lamp" : own ? "Yours" : earn ? "Not for sale" : undefined }); }).join("")}</div>`,
       };
-      show(`<div data-mat="leather" class="sheet wide shopfront"><div class="scene"><div class="stage"><canvas width="${SHOP.w * 1.6}" height="${SHOP.h * 1.6}" role="img" aria-label="A candle shop. A large man in a stained apron is smiling behind the counter."></canvas>${shopFlames.map(([x, y, z = 0.95]) => `<i class="flame" style="left:${x * 100}%;top:${y * 100}%;width:${z}%"></i>`).join("")}<i class="watching" style="left:${shopEye[0] * 100}%;top:${shopEye[1] * 100}%"></i></div><h1>The Chandlery</h1><span class="purse">${stubs(zero(store.stubs))}</span></div>
+      show(`<div data-mat="leather" class="sheet wide shopfront"><div class="scene"><div class="stage"><canvas width="${SHOP.w * 1.6}" height="${SHOP.h * 1.6}" role="img" aria-label="A candle shop. A large man in a stained apron is smiling behind the counter."></canvas>${shopFlames.map(([x, y, z = 0.95]) => `<i class="flame" style="left:${x * 100}%;top:${y * 100}%;width:${z}%"></i>`).join("")}<i class="watching" style="left:${shopEye[0] * 100}%;top:${shopEye[1] * 100}%"></i><button class="pale" type="button" tabindex="-1" aria-label="The window" data-do="glass"></button></div><h1>The Chandlery</h1><span class="purse">${stubs(zero(store.stubs))}</span></div>
         <p class="says" role="status"><b>Amos Candler</b>${line}</p>
         <div class="tabs">${[["shelves", "Shelves"], ["tonight", "For tonight"], ["panes", "Lamp glass"]].map(([id, name]) => `<button type="button" class="tab" aria-pressed="${counter === id}" data-do="counter:${id}">${name}${id === "tonight" && store.tonight.length ? ` (${zero(store.tonight.length)})` : ""}</button>`).join("")}</div>
         ${body[counter]()}<div class="row stay"><button data-mat="skin" class="btn main" type="button" data-first data-do="setup">Go outside</button><button class="btn bare" type="button" data-do="title">Back</button></div></div>`, { mode: "solid" });
       screen.querySelector(".scene canvas").getContext("2d").drawImage(drawShop(panes[store.pane].rgb, store.keeper === "judith" || store.home > 0, store.home > 0), 0, 0);
       screen.scrollTop = at;
+    },
+    /** The other side of the window. Nothing in the game says that it can be spoken to. `came` is what happened, once it has let somebody in. */
+    glass(came = "", wrote = "") {
+      show(`<div data-mat="leather" class="sheet shopfront glass"><form><div class="pane2"><canvas width="640" height="400" aria-hidden="true"></canvas><input id="glass" type="text" maxlength="60" aria-label="Write on the glass" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="done"></div><p class="says seen" id="glasssaid" role="status">${came || "It has seen you looking. It breathes on the glass until the glass is white, and waits for you to write something."}</p><div class="row">${came ? `<button data-mat="skin" class="btn main" type="button" data-first data-do="setup">Go outside</button>` : `<button data-mat="leather" class="btn" type="submit" data-do="write">Write it</button><button class="btn bare" type="button" data-do="shop">Look away</button>`}</div></form></div>`, { mode: "solid" });
+      screen.querySelector("form").onsubmit = (e) => e.preventDefault();
+      if (came) { const box = screen.querySelector("#glass"); box.value = wrote; box.readOnly = true; }
+      const g = screen.querySelector(".pane2 canvas").getContext("2d"), art = drawShop(panes[store.pane].rgb, store.keeper === "judith" || store.home > 0, store.home > 0);
+      g.filter = "blur(2px)"; g.drawImage(art, SHOPGLASS.x * 1.6, SHOPGLASS.y * 1.6, SHOPGLASS.w * 1.6, SHOPGLASS.h * 1.6, 0, 0, 640, 400); g.filter = "none";
+      const f = g.createRadialGradient(320, 215, 40, 320, 215, 380); f.addColorStop(0, "rgba(196,206,194,.5)"); f.addColorStop(0.6, "rgba(150,166,160,.34)"); f.addColorStop(1, "rgba(20,30,34,.25)"); g.fillStyle = f; g.fillRect(0, 0, 640, 400);
     },
     /** One line of the scene at a time. `asks` is there when it is her turn to choose what to say. */
     homecoming([who, line], asks, given) {

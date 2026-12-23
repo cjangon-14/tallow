@@ -40,7 +40,7 @@ export function createPad(o) {
   for (const t of ["pointerdown", "keydown"]) addEventListener(t, (e) => { if (e.isTrusted) use(false); }, true);
   addEventListener("gamepaddisconnected", (e) => { if (on && e.gamepad.id === id) { use(false); stick = { x: 0, y: 0 }; skill = false; o.gone(); } });
 
-  const usable = () => [...screen.querySelectorAll("button, input, textarea")].filter((e) => !e.disabled && !e.hidden && e.getClientRects().length);
+  const usable = () => [...screen.querySelectorAll("button, input, textarea")].filter((e) => !e.disabled && !e.hidden && e.tabIndex >= 0 && e.getClientRects().length);
   const current = () => (screen.contains(document.activeElement) && document.activeElement !== screen ? document.activeElement : null);
   const slow = matchMedia("(prefers-reduced-motion: reduce)");
   function go(dir) {

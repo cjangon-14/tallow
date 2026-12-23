@@ -11,6 +11,7 @@ import { createRenderer } from "./render/renderer.js";
 import { createAudio } from "./audio.js";
 import { createInput } from "./input.js";
 import { createPad } from "./pad.js";
+import { tell as tellGlass } from "./glass.js";
 import { createUi } from "./ui.js";
 import { createVitals } from "./render/vitals.js";
 import { createMinimap } from "./render/minimap.js";
@@ -243,6 +244,24 @@ function trade(name, value, el) {
   ui.screens.shop(said); refocus(`${name}:${value}`);
 }
 
+/** Something written on the window. */
+async function write(el) {
+  const box = document.getElementById("glass"), say = (s) => { const at = document.getElementById("glasssaid"); if (at) at.textContent = s; };
+  if (!box.value.trim()) return box.focus();
+  el.disabled = true;
+  const who = await tellGlass(store, box.value).catch(() => undefined);
+  el.disabled = false;
+  if (who === undefined) return say("The glass is too cold to write on. Try again in a while.");
+  if (who === null) { box.value = ""; audio.play({ t: "ui" }); return say("The words run down the glass and are gone. It shakes its head."); }
+  if (!who.length) return say("It nods. You have had everything that was promised for that.");
+  save(store); sync(); audio.play({ t: "path" });
+  setup.keeper = who[0]; store.keeper = who[0]; save(store);
+  // Somebody else may have opened by the time this is known.
+  if (!box.isConnected) return;
+  const names = who.map((id) => keepers[id].name);
+  ui.screens.glass(`It reads it twice. Then it lifts the latch. ${names.join(" and ")} ${names.length > 1 ? "come" : "comes"} in out of the dark, and ${names.length > 1 ? "are" : "is"} yours to send out from now on.`, box.value.trim());
+}
+
 /** Judith goes home, once. Without a value it starts from the beginning; otherwise it says what was pressed. */
 let home2 = null;
 function homecoming(value) {
@@ -267,6 +286,8 @@ function act(name, value, el) {
   else if (name === "putdown") { keep(); home(); }
   else if (name === "setup") { newOmens(); ui.screens.setup(setup); }
   else if (name === "shop" && setup.keeper === "judith" && store.keepers.includes("judith") && !store.home) homecoming();
+  else if (name === "glass") { ui.screens.glass(); audio.play({ t: "gust", a: 0 }); }
+  else if (name === "write") write(el);
   else if (name === "scene") homecoming(value);
   else if (["shop", "best", "settings", "help", "register", "daily", "weekly", "goals"].includes(name)) ui.screens[name]();
   else if (name === "keeper") {

@@ -15,13 +15,14 @@ export const wrongWord = (text) => String(text ?? "").toLowerCase().split(/[^a-z
 
 const keys = new Map();
 /** Slow on purpose, so that nobody holding the database could work backwards to the words. */
-export async function keyOf(words) {
-  if (!keys.has(words)) {
+export async function keyOf(words, salt = "tallow saves") {
+  const id = `${salt}|${words}`;
+  if (!keys.has(id)) {
     const raw = await crypto.subtle.importKey("raw", new TextEncoder().encode(words), "PBKDF2", false, ["deriveBits"]);
-    const bits = await crypto.subtle.deriveBits({ name: "PBKDF2", hash: "SHA-256", salt: new TextEncoder().encode("tallow saves"), iterations: 210000 }, raw, 256);
-    keys.set(words, [...new Uint8Array(bits)].map((b) => b.toString(16).padStart(2, "0")).join(""));
+    const bits = await crypto.subtle.deriveBits({ name: "PBKDF2", hash: "SHA-256", salt: new TextEncoder().encode(salt), iterations: 210000 }, raw, 256);
+    keys.set(id, [...new Uint8Array(bits)].map((b) => b.toString(16).padStart(2, "0")).join(""));
   }
-  return keys.get(words);
+  return keys.get(id);
 }
 
 async function ask(path, body) {
