@@ -3,6 +3,10 @@
 To release a version: add a section here, then change the number in `js/version.js` and `package.json`. Players read this in the game, so run `npm run offline` afterwards.
 Fixes raise the last number (1.0.1), new content the middle one (1.1.0), and a big overhaul the first (2.0.0).
 
+## 3.3.1 (24 December 2026)
+
+- Everyone Under Here, the evolved form of The Hungry Dark, hits about 10% less hard, and its kills bring up another hand a little less often
+
 ## 3.3.0 (24 December 2026)
 
 - Chests from crowned enemies hold three different relics, and you keep two. They no longer give weapon or charm upgrades

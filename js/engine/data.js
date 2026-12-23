@@ -231,7 +231,7 @@ export const evolutions = {
   wholeclass: { name: "The Whole Class", from: "birds", blurb: "Eleven of them, one for each child. They always come back.", stats: { cd: 1.1, dmg: 26, count: 11, speed: 370, out: 0.7, ring: true, bleed: 18, again: 1, swell: 0.05 } },
   judgement: { name: "Judgement", from: "lens", blurb: "Four beams. Nothing in the parish is hidden from them.", stats: { count: 4, dmg: 24, len: 270, width: 26, spin: 1.5, light: 25, burn: 26, focus: 0.12 } },
   butchersround: { name: "The Butcher's Round", from: "hooks", blurb: "Six hooks, one for every direction. Nobody is left out.", stats: { cd: 1.5, dmg: 62, count: 6, speed: 560, size: 27, life: 1.35, grab: 14, slam: 100, bleed: 34, ring: true } },
-  everyoneunder: { name: "Everyone Under Here", from: "hands", blurb: "They have been listening to you walk about.", stats: { cd: 1.05, dmg: 58, radius: 62, count: 7, dark: 2, hold: 1.3, reach2: 0.5 } },
+  everyoneunder: { name: "Everyone Under Here", from: "hands", blurb: "They have been listening to you walk about.", stats: { cd: 1.05, dmg: 52, radius: 62, count: 7, dark: 2, hold: 1.3, reach2: 0.45 } },
   carterswheel: { name: "The Carter's Wheel", from: "wheel", blurb: "Four of them, on fire. He is still tied to one.", stats: { cd: 4.6, dmg: 72, count: 4, speed: 275, size: 38, life: 6.6, bleed: 26, runaway: 0.03, trail: 30 } },
   actofgod: { name: "Act of God", from: "rod", blurb: "You asked for a sign.", stats: { cd: 1.05, dmg: 100, count: 6, range: 310, fork: 5, boom: 66, stun: 0.7 } },
 };
