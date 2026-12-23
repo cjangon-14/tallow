@@ -1,5 +1,5 @@
 /** The Board School: who is still in it, what they left lying about, and the floor. Also the two who can go with you, and the One Before. */
-import { TAU, C, blob, poly, oval, line, curve, limb, flesh, hand, teeth, flame, candle, pressedFace } from "./draw.js";
+import { TAU, C, blob, poly, oval, line, curve, limb, flesh, hand, teeth, flame, candle, pressedFace, gaunt, folds } from "./draw.js";
 import { skull, bone, flats as yardFlats } from "./scenery.js";
 
 const BLACK = "#1f1917", GOWN = "#3a313c", GOWN_LIGHT = "#6a5a68", CHALK = "#e8e6d6", SLATE = "#23302b", SLATE_LIGHT = "#33463e", PLUM = "#4a2230";
@@ -12,6 +12,7 @@ export function usher(g, { p, w, a }) {
   curve(g, BLACK, 4, [-6, -46 + b], [-15, -30], [-13 + Math.sin(p) * 2, -14]); // coat tails
   blob(g, GOWN, [[-9, -30], [-11, -52 + b], [-7 + lean * 0.6, -74 + b], [6 + lean * 0.8, -75 + b], [10 + lean * 0.4, -52 + b], [8, -28], [0, -24]]);
   blob(g, GOWN_LIGHT, [[2, -32], [2 + lean * 0.4, -54 + b], [2 + lean * 0.7, -71 + b], [7 + lean * 0.7, -70 + b], [9 + lean * 0.4, -50 + b], [7, -32]]);
+  folds(g, [[[-6 + lean * 0.5, -70 + b], [-8, -50], [-6, -28]], [[lean * 0.6, -66 + b], [-1, -48], [1, -27]], [[7 + lean * 0.6, -58 + b], [8, -44], [6, -29]]], 1.4); line(g, BLACK, 1.6, [1 + lean * 0.7, -72 + b], [4 + lean * 0.5, -58 + b], [2 + lean * 0.3, -46]);
   for (let i = 0; i < 5; i++) oval(g, C.brass, 4.5 + lean * (0.2 + i * 0.12), -36 - i * 7 + b, 1.2);
   // The far arm is folded behind the back, the way he was taught.
   limb(g, "#171213", [[-5 + lean * 0.6, -68 + b], [-13, -54], [-8, -44]], 5.5, 4.4);
@@ -20,6 +21,7 @@ export function usher(g, { p, w, a }) {
   blob(g, C.skinDark, [[x - 8, y + 6], [x - 9, y - 8], [x - 2, y - 14], [x + 7, y - 10], [x + 9, y], [x + 5, y + 10], [x - 3, y + 11]]);
   blob(g, C.skin, [[x - 3, y + 6], [x - 3, y - 7], [x + 3, y - 11], [x + 7, y - 7], [x + 8.5, y], [x + 5, y + 8]]);
   blob(g, C.hair, [[x - 9, y - 4], [x - 9, y - 13], [x, y - 17], [x + 8, y - 11], [x + 1, y - 10], [x - 5, y - 6], [x - 6, y + 6]]);
+  gaunt(g, [[x + 2, y - 2.5, 2.2], [x + 7.2, y - 2.5, 1.6]], { cheeks: [[x - 0.4, y + 4, 2]], nose: [x + 5, y + 1.6, 1.1], cracks: [[[x + 4, y - 10], [x + 5, y - 8], [x + 4, y - 6.4]]] });
   oval(g, C.hole, x + 2, y - 2.5, 2.2, 2.7); oval(g, C.hole, x + 7.2, y - 2.5, 1.5, 2.4); oval(g, "#f0dca0", x + 2.4, y - 2.3, 0.7); oval(g, "#f0dca0", x + 7.2, y - 2.3, 0.6);
   // His mouth has been closed with thread.
   line(g, C.rawDark, 1.2, [x + 1.5, y + 5.4], [x + 7, y + 4.4]); for (let i = 0; i < 4; i++) line(g, "#1a0e0a", 0.7, [x + 2 + i * 1.5, y + 3.6], [x + 2.2 + i * 1.5, y + 6.8]);
@@ -39,12 +41,14 @@ export function dunce(g, { p, w, a }) {
   blob(g, "#3b3026", [[-12, -22], [-14, -44 + b], [-9 + lean * 0.6, -62 + b], [8 + lean, -62 + b], [13 + lean * 0.4, -42 + b], [12, -21], [0, -17]]);
   blob(g, "#574737", [[2, -24], [4, -44 + b], [2 + lean * 0.8, -58 + b], [8 + lean * 0.9, -58 + b], [11 + lean * 0.4, -42 + b], [10, -24]]);
   if (!front) { line(g, "#241c15", 1.2, [0, -60 + b], [1, -22]); poly(g, "#cfc3a4", [[-7, -56 + b], [7, -57 + b], [6, -42 + b], [-6, -42 + b]]); g.strokeStyle = "#5e1712"; for (let i = 0; i < 3; i++) line(g, "#5e1712", 1.4, [-4, -53 + i * 4 + b], [4 - i, -53.5 + i * 4 + b]); }
+  folds(g, [[[-8 + lean * 0.5, -58 + b], [-11, -40], [-9, -21]], [[8 + lean * 0.8, -56 + b], [10 + lean * 0.4, -40], [8, -22]]], 1.5); poly(g, "#4a4a3a", [[-9, -36], [-3, -37], [-3, -29], [-8, -28]]); for (let i = 0; i < 4; i++) line(g, C.linenMid, 0.6, [-9.4 + i * 2, -37.4], [-8.8 + i * 2, -35.4]);
   // His hands are held out behind him, palms up. They have been struck a good many times.
   for (const d of [-1, 1]) { const hx = front ? 18 + lean + d * 5 : d * 14, hy = front ? -46 + d * 5 : -30 + b; limb(g, "#33291f", [[d * 8 + lean * 0.7, -57 + b], [d * 13 + lean, -46 + b], [hx, hy]], 5.8, 4.6); hand(g, front ? C.skin : C.raw, hx, hy, front ? 0.1 + d * 0.2 : 1.5 - d * 0.35, 11, 5, 1.1, 1.6); }
   const x = 1 + lean * 1.1 + j, y = -72 + b;
   blob(g, C.skinDark, [[x - 10, y + 6], [x - 11, y - 6], [x, y - 14], [x + 11, y - 6], [x + 10, y + 6], [x, y + 12]]);
   if (front) {
     blob(g, C.skin, [[x - 7, y + 5], [x - 7, y - 6], [x + 1, y - 10], [x + 9, y - 5], [x + 9, y + 5], [x + 2, y + 11]]);
+    gaunt(g, [], { cheeks: [[x - 6, y + 1, 1.8], [x + 9, y + 1, 1.5, -0.3]], cracks: [[[x - 5, y - 7], [x - 3.6, y - 5], [x - 4.6, y - 3]]] });
     // It has been worn quite smooth, except for the mouth.
     blob(g, C.hole, [[x - 5, y + 1], [x + 1, y - 4 - a * 3], [x + 8, y + 1], [x + 7, y + 8], [x + 1, y + 11 + a * 3], [x - 4, y + 8]]); teeth(g, x - 5, y + 0.4, x + 8, y + 0.4, 7, 4.4, 1); teeth(g, x + 7, y + 9, x - 4, y + 9, 6, 4, 0.9);
     for (const d of [-1, 1]) { line(g, C.rawDark, 1.4, [x + 1 + d * 5 - 2, y - 7], [x + 1 + d * 5 + 2, y - 6.4]); }
@@ -60,6 +64,7 @@ export function cloak(g, { p, w, a }) {
   const hem = []; for (let i = 0; i <= 8; i++) hem.push([-wide + o + (i / 8) * wide * 2 + Math.sin(p + i) * 2, y + (i % 2 ? -5 : 3) + Math.sin(p * 1.3 + i * 1.7) * 3]);
   poly(g, "#231a1d", [[-11 + o, -62 + y * 0.6], [-17 + o * 0.8 - f, -36 + y * 0.5], ...hem, [17 + o + f, -36 + y * 0.5], [11 + o, -62 + y * 0.6], [o, -66 + y * 0.6]]);
   poly(g, PLUM, [[-1 + o, -62 + y * 0.6], [2 + o, -34 + y * 0.5], [4 + o, y - 6], [15 + o, y - 8], [14 + o + f, -36 + y * 0.5], [9 + o, -61 + y * 0.6]]);
+  folds(g, [[[-9 + o, -58 + y * 0.6], [-14 + o, -36 + y * 0.5], [-wide * 0.72 + o, y - 4]], [[-4 + o, -30 + y * 0.4], [-7 + o, -20 + y * 0.5], [-wide * 0.35 + o, y - 3]], [[10 + o, -48 + y * 0.6], [12 + o, -30 + y * 0.5], [wide * 0.6 + o, y - 5]]], 2); for (const [x, q] of [[-10, 0.5], [9, 0.36], [-6, 0.26], [12, 0.62]]) oval(g, C.hole, x + o, -56 * q + y * 0.7, 1.4, 1.8);
   // Nothing at all inside, and it goes a long way back.
   blob(g, C.hole, [[-8 + o, -58 + y * 0.6], [-5 + o, -26 + y * 0.4 - w * 8], [4 + o, -26 + y * 0.4 - w * 8], [9 + o, -58 + y * 0.6], [0 + o, -69 + y * 0.6]]);
   curve(g, "#7d6a4c", 5, [-11 + o, -62 + y * 0.6], [o, -72 + y * 0.6], [12 + o, -62 + y * 0.6]); curve(g, "#a48e66", 1.8, [-9 + o, -64 + y * 0.6], [o, -73 + y * 0.6], [11 + o, -64 + y * 0.6]);
@@ -83,6 +88,7 @@ export function headmaster(g, { p, w, a, m = 0, n = 0 }) {
   poly(g, GOWN, [[-10 + lean * 0.7, H + 30], [-20, -80], [-22 + sway, -18], [36, -20], [38, -82], [20 + lean * 0.8, H + 28]]);
   poly(g, GOWN_LIGHT, [[14 + lean * 0.8, H + 34], [22, -84], [24, -22], [31, -22], [33, -84], [20 + lean * 0.8, H + 32]]);
   for (const [x, y, q] of [[-42, -20, -1.2], [-30, -16, -1.6], [-16, -14, -1.4], [10, -15, -1.7], [26, -17, -1.3], [40, -22, -1.9]]) hand(g, "#8d8268", x + sway * 0.6, y + 4, q, 11, 4, 1, 1.5);
+  folds(g, [[[-18 + lean * 0.7, H + 40], [-38, -84], [-42 + sway, -26]], [[-9 + lean * 0.6, H + 44], [-18, -80], [-20 + sway, -24]], [[18 + lean * 0.8, H + 42], [30, -84], [33, -28]], [[21 + lean * 0.8, H + 50], [40, -84], [44, -30]]], 2.6);
   // Waistcoat, and a chain with a child's tooth for each term.
   blob(g, "#2c2320", [[-9 + lean * 0.6, H + 36], [-8, -88], [8, -78], [22, -88], [18 + lean * 0.7, H + 36]]); for (let i = 0; i < 6; i++) oval(g, C.brass, 6 + lean * (0.6 - i * 0.1), H + 46 + i * 9, 1.8); curve(g, C.brass, 1.4, [-6, -98], [6, -88], [19, -99]); for (let i = 0; i < 6; i++) poly(g, C.tooth, [[-3 + i * 4, -94 + Math.sin(i * 0.63) * 5], [0 + i * 4, -94 + Math.sin(i * 0.63) * 5], [-1.5 + i * 4, -88 + Math.sin(i * 0.63) * 5]]);
   // The far arm has the register.
@@ -98,6 +104,7 @@ export function headmaster(g, { p, w, a, m = 0, n = 0 }) {
   blob(g, C.skinDark, [[x - 15, y + 8], [x - 17, y - 12], [x - 6, y - 24], [x + 12, y - 20], [x + 18, y - 4], [x + 12, y + 18], [x, y + 25], [x - 9, y + 19]]);
   blob(g, C.skin, [[x - 6, y + 9], [x - 6, y - 12], [x + 3, y - 20], [x + 13, y - 15], [x + 17, y - 2], [x + 11, y + 15], [x + 1, y + 21]]);
   blob(g, C.skinMid, [[x + 6, y - 6], [x + 12, y - 5], [x + 21, y + 3], [x + 10, y + 5]]); // nose
+  gaunt(g, [[x, y - 6, 4.8], [x + 12.5, y - 6, 4]], { cheeks: [[x - 6, y + 9, 3.4], [x + 14, y + 9, 2.4, -0.3]] });
   for (const [u, z] of [[0, 1], [12.5, 0.8]]) { oval(g, C.hole, x + u, y - 6, 5 * z, 5.6); oval(g, "#ffe7a4", x + u + 0.6, y - 5.4, 1.7 * z, 1.9); g.strokeStyle = C.brass; g.lineWidth = 1.6; g.beginPath(); g.ellipse(x + u, y - 6, 6.6 * z, 7, 0, 0, TAU); g.stroke(); }
   line(g, C.brass, 1.4, [x + 6, y - 7], [x + 8, y - 7]); curve(g, C.brass, 1.2, [x - 6, y - 7], [x - 12, y - 9], [x - 16, y - 6]);
   // The mouth opens downwards for as long as he likes.
@@ -121,6 +128,7 @@ export function before(g, { p, a }) {
   for (const d of [-1, 1]) limb(g, "#07060a", [[d * 4, -40], [d * 5 + s * d * 6, -20], [d * 5 + s * d * 12, -1]], 7, 5);
   const hem = []; for (let i = 0; i <= 10; i++) hem.push([-22 + i * 4.3 + Math.sin(p + i) * 1.6, -14 + (i % 2 ? -10 : 0) + Math.sin(i * 3) * 3]);
   poly(g, "#050408", [[-9, -96 - b], [-20, -58], [-25, -20], ...hem, [19, -58], [12, -96 - b]]); poly(g, "#17151d", [[2, -94 - b], [6, -56], [8, -22], [15, -22], [16, -58], [9, -94 - b]]);
+  folds(g, [[[-8, -90 - b], [-15, -56], [-18, -22]], [[0, -90 - b], [-3, -56], [-5, -22]], [[9, -88 - b], [13, -56], [13, -24]]], 1.8, "rgba(150,150,176,0.16)");
   // It is much too tall, and it has to lean down to look at you.
   blob(g, "#050408", [[-13, -96 - b], [-15, -114 - b], [-2, -127 - b], [15, -119 - b], [19, -104 - b], [10, -92 - b]]);
   blob(g, "#8d8a92", [[-1, -98 - b], [-2, -112 - b], [6, -119 - b], [14, -112 - b], [15, -101 - b], [8, -93 - b]]); blob(g, "#bdbac0", [[4, -98 - b], [4, -111 - b], [9, -115 - b], [13, -109 - b], [13, -101 - b], [8, -96 - b]]);

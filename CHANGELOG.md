@@ -3,6 +3,16 @@
 To release a version: add a section here, then change the number in `js/version.js` and `package.json`. Players read this in the game, so run `npm run offline` afterwards.
 Fixes raise the last number (1.0.1), new content the middle one (1.1.0), and a big overhaul the first (2.0.0).
 
+## 3.9.0 (24 December 2026)
+
+- Every enemy, boss and horror has been drawn again in the same shape as before, with more in it: hollow faces, cracks, sore joints, folds in the cloth, and shadow cut in with a pen. Anything carrying a flame is lit by it
+- The Tubs and the Blisters have new faces
+- Hands, hats and flames that used to be cut off at the edge are whole now
+- The ground has rises and hollows in it, and dark patches that never fall in the same place twice
+- Dried blood is no longer part of the floor. There are pools, places where somebody was dragged, and handprints where somebody crawled
+- Graves, trees, furniture and stalls are stained and scratched, and outdoors the grass has come up round them
+- A night you had left unfinished cannot be carried on after this update. It pays what it had earned
+
 ## 3.8.0 (24 December 2026)
 
 - Three new enemies come out after the first dawn. The Iron Verger cannot be pushed or stunned, and takes six seconds to bring down however hard you hit it. The Gravedigger throws earth from far away, and digs a hole under you if you stand still. The Mute protects everybody walking near it, so kill it first

@@ -342,9 +342,13 @@ export function createRenderer(canvas, sprites, settings, look = {}) {
     else g.drawImage(img, sx - w / 2, py - h + s.foot * zoom * k * sy, w, h);
   }
 
+  let murk = null;
   function ground() {
     const T = 512 * zoom, ox = -(((cam.x * zoom - W / 2) % T) + T) % T, oy = -(((cam.y * zoom - H / 2) % T) + T) % T;
     for (let y = oy; y < H; y += T) for (let x = ox; x < W; x += T) g.drawImage(land.ground, x, y, T + 1, T + 1);
+    // One fill, so that no edge between two patches can show.
+    const n = (1370 * zoom) / sprites.murk.width; murk ??= g.createPattern(sprites.murk, "repeat");
+    murk.setTransform(new DOMMatrix([n, 0, 0, n, W / 2 - cam.x * zoom, H / 2 - cam.y * zoom])); g.fillStyle = murk; g.fillRect(0, 0, W, H);
   }
 
   function eachProp(fn, kinds = land.kinds, salt = 0) {

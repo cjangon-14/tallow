@@ -1,6 +1,6 @@
 /** The fen, the rendering house, and what the school, the fair and the chimney leave here: what stands in them, what lies on the ground, and the ground. */
 import { TAU, C, blob, poly, oval, line, curve, limb, flesh, hand, pressedFace, teeth, flame, candle } from "./draw.js";
-import { props as yard, flats as yardFlats, skull, bone } from "./scenery.js";
+import { props as yard, flats as yardFlats, gore, skull, bone } from "./scenery.js";
 import { props as school, flats as schoolFlats, blockFloor } from "./school.js";
 import { props as fair, flats as fairFlats } from "./fair.js";
 import { props as road, flats as roadFlats } from "./errands.js";
@@ -92,17 +92,19 @@ const boardFloor = (g, r, size) => {
   }
 };
 export const lands = {
-  yard: { kinds: ["stoneA", "stoneB", "grave", "cross", "tree", "pew", "taper", "effigy", "stoneB", "fence", "angel", "coffin", "stoneA", null, null, null, null, null, null, null, null], flat: ["slabs", "bones", "roots", "book", "wreath", "slabs", "roots", null, null, null, null, null], dark: "rgba(5,4,5,0.978)", air: null },
-  fen: { props: fen, flats: fenFlats, kinds: ["reeds", "post", "boat", "willow", "arms", "menhir", "basket", "effigy", "hut", "post", null, null, null, null, null, null, null], flat: ["planks", "lilies", "net", "roots", "lilies", "bones", "planks", null, null, null, null], dark: "rgba(3,6,6,0.978)", air: "mist", shade: "12,16,12",
+  yard: { kinds: ["stoneA", "stoneB", "grave", "cross", "tree", "pew", "taper", "effigy", "stoneB", "fence", "angel", "coffin", "stoneA", null, null, null, null, null, null, null, null], flat: ["pool", "drag", "crawl", "slabs", "bones", "roots", "book", "wreath", "slabs", "roots", null, null, null, null, null], dark: "rgba(5,4,5,0.978)", air: null },
+  fen: { props: fen, flats: fenFlats, kinds: ["reeds", "post", "boat", "willow", "arms", "menhir", "basket", "effigy", "hut", "post", null, null, null, null, null, null, null], flat: ["drag", "planks", "lilies", "net", "roots", "lilies", "bones", "planks", null, null, null, null], dark: "rgba(3,6,6,0.978)", air: "mist", shade: "12,16,12",
     look: { seed: 11, rgb: [66, 80, 62], blood: 0.25, blades: 2300, grass: ["rgba(9,14,9,0.65)", "rgba(96,110,70,0.32)", "rgba(40,56,34,0.6)", "rgba(120,130,86,0.2)"], stones: 30, leaves: 14, floor: mudFloor } },
-  works: { props: works, flats: worksFlats, kinds: ["vat", "rack", "barrels", "press", "moulds", "furnace", "chair", "cart", "barrels", "effigy", null, null, null, null, null, null, null], flat: ["hole", "chain", "tools", "spill", "book", "bones", "spill", null, null, null, null], dark: "rgba(8,4,3,0.978)", air: "ash", shade: "22,11,8",
+  works: { props: works, flats: worksFlats, kinds: ["vat", "rack", "barrels", "press", "moulds", "furnace", "chair", "cart", "barrels", "effigy", null, null, null, null, null, null, null], flat: ["pool", "drag", "crawl", "pool", "hole", "chain", "tools", "spill", "book", "bones", "spill", null, null, null, null], dark: "rgba(8,4,3,0.978)", air: "ash", shade: "22,11,8",
     look: { seed: 17, rgb: [104, 70, 50], blood: 1.5, blades: 0, stones: 24, leaves: 0, cracks: 10, floor: boardFloor } },
-  school: { props: { ...same, ...school }, flats: schoolFlats, kinds: ["board", "desks", "pegs", "abacus", "stove", "globe", "corner", "bellpost", "desks", "effigy", null, null, null, null, null, null, null], flat: ["slates", "hopscotch", "books", "shoes", "glass", "bones", "slates", "book", null, null, null, null], dark: "rgba(5,5,6,0.978)", shade: "17,14,12",
+  school: { props: { ...same, ...school }, flats: schoolFlats, kinds: ["board", "desks", "pegs", "abacus", "stove", "globe", "corner", "bellpost", "desks", "effigy", null, null, null, null, null, null, null], flat: ["crawl", "drag", "pool", "slates", "hopscotch", "books", "shoes", "glass", "bones", "slates", "book", null, null, null, null], dark: "rgba(5,5,6,0.978)", shade: "17,14,12",
     look: { seed: 41, rgb: [98, 82, 58], blood: 0.7, blades: 0, stones: 26, leaves: 0, cracks: 8, floor: blockFloor } },
-  fair: { props: { ...same, ...fair }, flats: fairFlats, kinds: ["shy", "tent", "gallopers", "organ", "scales", "swing", "prizes", "hiring", "tent", "effigy", null, null, null, null, null, null, null], flat: ["tickets", "straw", "hoops", "flags", "apples", "ruts", "straw", "bones", null, null, null, null], dark: "rgba(5,5,7,0.978)", shade: "15,13,11",
+  fair: { props: { ...same, ...fair }, flats: fairFlats, kinds: ["shy", "tent", "gallopers", "organ", "scales", "swing", "prizes", "hiring", "tent", "effigy", null, null, null, null, null, null, null], flat: ["pool", "drag", "tickets", "straw", "hoops", "flags", "apples", "ruts", "straw", "bones", null, null, null, null], dark: "rgba(5,5,7,0.978)", shade: "15,13,11",
     look: { seed: 53, rgb: [84, 82, 56], blood: 0.8, blades: 1900, grass: ["rgba(11,13,7,0.62)", "rgba(112,108,66,0.32)", "rgba(48,56,30,0.58)", "rgba(150,132,78,0.24)"], stones: 40, leaves: 34, cracks: 14 } },
-  road: { props: road, flats: roadFlats, kinds: ["lamppost", "ladder", "lanterns", "milestone", "boots", "stile", "lamppost", "lamppost", null, null, null, null, null, null], flat: ["ruts", "stubs", "ruts", "bones", null, null, null],
+  road: { props: road, flats: roadFlats, kinds: ["lamppost", "ladder", "lanterns", "milestone", "boots", "stile", "lamppost", "lamppost", null, null, null, null, null, null], flat: ["drag", "ruts", "stubs", "ruts", "bones", null, null, null],
     look: { seed: 61, rgb: [70, 68, 74], blood: 0.2, blades: 900, grass: ["rgba(10,11,14,0.6)", "rgba(96,98,96,0.28)", "rgba(40,46,46,0.55)", "rgba(120,120,112,0.2)"], stones: 70, leaves: 20, cracks: 20 } },
-  chimney: { props: shaft, flats: shaftFlats, kinds: ["ladder", "stuck", "tapers", "spool", "brushes", "cage", "tapers", "effigy", null, null, null, null, null, null, null, null], flat: ["grating", "soot", "brush", "tally", "bones", "soot", null, null, null, null], dark: "rgba(7,4,3,0.978)", air: "ash", shade: "16,9,7",
+  chimney: { props: shaft, flats: shaftFlats, kinds: ["ladder", "stuck", "tapers", "spool", "brushes", "cage", "tapers", "effigy", null, null, null, null, null, null, null, null], flat: ["pool", "crawl", "grating", "soot", "brush", "tally", "bones", "soot", null, null, null, null], dark: "rgba(7,4,3,0.978)", air: "ash", shade: "16,9,7",
     look: { seed: 29, rgb: [92, 72, 62], blood: 0.5, blades: 0, stones: 22, leaves: 0, cracks: 16, floor: flagFloor } },
 };
+// Somebody has bled in all of them.
+for (const l of Object.values(lands)) l.flats = { ...(l.flats ?? yardFlats), ...gore };

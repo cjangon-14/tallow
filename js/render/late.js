@@ -1,5 +1,5 @@
 /** The ones that only come out after the first dawn: the Iron Verger, the Gravedigger and the Mute. */
-import { C, blob, poly, oval, line, curve, limb, flesh, hand, teeth, flame, candle } from "./draw.js";
+import { C, blob, poly, oval, line, curve, limb, flesh, hand, teeth, flame, candle, gaunt, folds } from "./draw.js";
 
 const mix = (a, b, k) => a + (b - a) * k;
 const RUST = "#6e3a22", PLATE = "#544d47", PLATE_LIGHT = "#8b8175", PLATE_DARK = "#26211e", EARTH = "#4a3826", EARTH_DARK = "#2a1e13";
@@ -59,6 +59,7 @@ export function digger(g, { p, w, a }) {
   curve(g, "#c9b06a", 2.4, [-9, -31], [1, -22], [10, -27]); curve(g, "#c9b06a", 2.4, [8, -29], [12 + s, -17], [9 + s * 2, -5]); for (let i = 0; i < 4; i++) line(g, C.hole, 0.7, [10 + s * 0.5, -21 + i * 4], [12 + s * 0.5, -21 + i * 4]);
   // Flat cap, no eyes to speak of, and his mouth packed full.
   g.save(); g.translate(8, -42); g.rotate(-bend * 0.62 + up * 0.2); limb(g, C.skinDark, [[-5, 7], [-1, -2]], 9, 8); blob(g, C.skinDark, [[-11, -2], [-11, -17], [-1, -22], [11, -17], [13, -4], [7, 6], [-3, 5]]); blob(g, C.skinMid, [[-3, -3], [-2, -17], [7, -17], [11, -6], [6, 4]]); blob(g, C.skin, [[3, -7], [4, -15], [9, -13], [9.6, -6]]);
+  gaunt(g, [[0.5, -9.6, 2.6], [8, -9.6, 2.4]], { cheeks: [[-3.6, -2, 2.4]], cracks: [[[-6, -14], [-5, -11], [-6.4, -8]]] });
   for (const x of [0.5, 8]) { oval(g, EARTH_DARK, x, -9.6, 3.3, 3); oval(g, EARTH, x + 0.2, -9.2, 2.2, 1.9); oval(g, C.hole, x + 0.4, -9.6, 0.9); }
   blob(g, C.hole, [[-3, -2], [5, -4], [12, -2], [11, 6 + a * 4], [4, 9 + a * 5], [-2, 6 + a * 3]]); blob(g, EARTH, [[-1, 0], [5, -2], [10, 0], [9, 6 + a * 3], [4, 8 + a * 4], [0, 5 + a * 2]]); for (const [x, y] of [[2, 2], [6, 4], [8, 1]]) oval(g, EARTH_DARK, x, y, 1.4, 1); curve(g, "#a0705a", 1.6, [5, 5 + a * 3], [7 + s * 1.5, 9 + a * 4], [5 + s * 2.5, 13 + a * 4]); teeth(g, -2, -2.4, 11, -2.6, 6, 2.6, 0.8);
   blob(g, "#17110d", [[-14, -13], [-12, -23], [0, -28], [12, -23], [16, -15], [2, -17]]); blob(g, "#2f241c", [[-2, -18], [0, -25], [9, -22], [12, -17]]); line(g, "#0c0806", 3, [2, -16], [18, -13]);
@@ -75,6 +76,7 @@ export function mute(g, { p, w, a }) {
   // A frock coat down to the ground, and no feet under it.
   poly(g, "#0b0808", [[-19 - s * 2, 0], [-17, -34], [-14, -66], [-6 + bow, -78], [9 + bow, -78], [15, -64], [16, -34], [20 - s * 2, 0], [14, -7], [9, 1], [3, -8], [-3, 1], [-9, -7], [-14, 1]]);
   blob(g, "#262023", [[1, -8], [3, -42], [4 + bow, -74], [11 + bow, -70], [13, -40], [15, -8]]); line(g, "#0b0808", 1.6, [4 + bow * 0.6, -70], [3, -8]); for (let i = 0; i < 4; i++) oval(g, C.ironDark, 6 + bow * 0.4, -62 + i * 9, 1.4);
+  folds(g, [[[-10 + bow * 0.6, -70], [-13, -36], [-15 - s * 2, -3]], [[-3 + bow * 0.7, -56], [-5, -34], [-6, -4]], [[11 + bow * 0.7, -60], [13, -34], [15 - s * 2, -4]]], 1.9);
   // Shirt front, and a black sash with a good deal of cloth in it.
   poly(g, C.linenMid, [[0 + bow, -77], [9 + bow, -77], [7 + bow * 0.7, -60]]); line(g, "#0b0808", 2.4, [4.5 + bow, -76], [6 + bow * 0.8, -66]);
   poly(g, "#17121a", [[-13 + bow * 0.6, -72], [-7 + bow * 0.7, -76], [15, -44], [13, -37]]); curve(g, "#3a3140", 1.4, [-9 + bow * 0.6, -73], [3, -58], [13, -42]); poly(g, "#17121a", [[10, -42], [17, -40], [20 + s * 3, -16], [15 + s * 2, -20], [10 + s * 3, -13]]);
@@ -82,6 +84,7 @@ export function mute(g, { p, w, a }) {
   flesh(g, [[-11 + bow * 0.7, -70], [-17, -53], [-6, -43 + c]], 5.4, 3.6, "#070505", "#1f191b"); hand(g, "#b7b0a4", -6, -43 + c, 0.3, 7, 4, 0.5, 1.6);
   // Face: long, white, and very sorry. Somebody has seen to the mouth.
   g.save(); g.translate(4 + bow, -84); g.rotate(0.06 + bow * 0.012 + s * 0.02); limb(g, C.skinDark, [[0, 8], [1, -1]], 7, 6); blob(g, "#9d9484", [[-9, -8], [-8, -20], [3, -24], [12, -19], [13, -5], [8, 7], [2, 10], [-5, 4]]); blob(g, "#d3cab8", [[0, -7], [1, -20], [9, -19], [11, -6], [6, 5], [2, 5]]);
+  gaunt(g, [[1.4, -8, 2.7], [9, -8, 2.4]], { cheeks: [[-3, 0, 2.6], [10.6, 0, 1.8, -0.3]], cracks: [[[5, -22], [6, -19], [5, -16.6]]] });
   for (const x of [1.4, 9]) { oval(g, "#54474a", x, -8, 3.3, 4.4); oval(g, C.hole, x, -8.2, 2.3, 3.5); oval(g, "#f3e6c0", x + 0.4, -7.6, 0.8); curve(g, "#54474a", 1.2, [x - 3.4, -12], [x, -14.5], [x + 3, -11.4]); curve(g, C.wax, 1.5, [x, -4], [x + 0.5, 1], [x - 0.2, 5 + (x > 3 ? 2 : 0)]); oval(g, C.wax, x - 0.2, 5.4 + (x > 3 ? 2 : 0), 1.1, 1.5); }
   curve(g, C.rawDark, 1.5, [0, 3.4], [6, 0.8], [11, 3.2]); for (let i = 0; i < 5; i++) line(g, C.hole, 0.9, [1 + i * 2.3, 0.2 + Math.abs(i - 2) * 0.5], [1.6 + i * 2.3, 4.6 + Math.abs(i - 2) * 0.4]);
   // A tall hat, and two weepers of black crape down the back of it.

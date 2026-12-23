@@ -100,7 +100,7 @@ export const props = {
   stile(g) { shade(g, 46); for (const x of [-40, 0, 40]) { limb(g, C.woodDark, [[x, 4], [x + 1, -52]], 9, 7); limb(g, C.wood, [[x + 1.6, 2], [x + 2.4, -51]], 3, 2.4); } for (const y of [-14, -30, -45]) { line(g, C.woodDark, 6, [-46, y], [46, y - 2]); line(g, C.wood, 2, [-45, y - 1], [45, y - 3]); } curve(g, "#6d4a30", 5, [16, -46], [12, -28], [18, -12]); },
 };
 export const flats = {
-  ruts(g) { for (const y of [-12, 12]) { curve(g, "#0c0806", 7, [-54, y], [-10, y - 4], [54, y + 1]); curve(g, "#5a4128", 1.6, [-54, y - 4], [-10, y - 8], [54, y - 3]); } },
+  ruts(g) { for (const y of [-12, 12]) { curve(g, "rgba(8,7,9,.6)", 6, [-54, y], [-10, y - 4], [54, y + 1]); curve(g, "rgba(150,142,140,.18)", 1.6, [-54, y - 4], [-10, y - 8], [54, y - 3]); } },
   stubs(g) { for (let i = 0; i < 9; i++) { const x = Math.sin(i * 2.4) * 40, y = Math.cos(i * 1.9) * 16; oval(g, "#0f0a07", x, y + 2, 6, 3); blob(g, C.waxDark, [[x - 4, y + 2], [x - 3, y - 6], [x + 3, y - 6], [x + 4, y + 2]]); oval(g, C.wax, x, y - 5, 2.6, 1.3); line(g, "#0a0605", 1, [x, y - 5], [x + 0.6, y - 8]); } },
   bones: yardFlats.bones,
 };

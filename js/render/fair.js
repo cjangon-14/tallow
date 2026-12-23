@@ -1,5 +1,5 @@
 /** The Martinmas Fair: who runs it, what is left of the stalls, and the grass it was set up on. */
-import { TAU, C, blob, poly, oval, line, curve, limb, flesh, hand, teeth, flame, candle } from "./draw.js";
+import { TAU, C, blob, poly, oval, line, curve, limb, flesh, hand, teeth, flame, candle, gaunt, folds } from "./draw.js";
 import { skull, flats as yardFlats } from "./scenery.js";
 
 const RED = "#7c2119", RED_LIGHT = "#a8392a", RED_DARK = "#41100d", CREAM = "#cdbd92", CREAM_DARK = "#8b7c5a", TEAL = "#28504d", TEAL_LIGHT = "#477671", SLATE = "#23302b", BLACK = "#17100f", GILT = "#c0913c";
@@ -15,10 +15,12 @@ export function barker(g, { p, w, a }) {
   g.save(); g.beginPath(); g.moveTo(-10, -26); g.lineTo(-9 + lean * 0.5, -66 + b); g.lineTo(8 + lean * 0.8, -67 + b); g.lineTo(11, -26); g.clip();
   for (let i = 0; i < 6; i++) poly(g, i % 2 ? CREAM_DARK : RED, [[-11 + i * 4, -22], [-7 + i * 4, -22], [-6 + i * 3.4 + lean * 0.7, -70 + b], [-9.4 + i * 3.4 + lean * 0.7, -70 + b]]); g.restore();
   for (let i = 0; i < 4; i++) oval(g, C.brass, 4 + lean * (0.3 + i * 0.1), -32 - i * 8 + b, 1.4);
+  folds(g, [[[-7 + lean * 0.5, -62 + b], [-10, -44], [-8, -25]], [[2 + lean * 0.7, -62 + b], [1, -44], [2, -24]], [[9 + lean * 0.6, -56 + b], [10, -42], [8, -26]]], 1.4);
   // The far hand is held out, palm up, for the penny.
   limb(g, RED_DARK, [[-7 + lean * 0.6, -62 + b], [-19, -52 + b], [-24, -42 + b - w * 8]], 6, 5); hand(g, C.skinMid, -24, -42 + b - w * 8, 2.6, 10, 5, 1, 1.5, -0.3);
   const x = 2 + lean, y = -78 + b;
   blob(g, C.skinDark, [[x - 9, y + 6], [x - 10, y - 6], [x, y - 12], [x + 9, y - 7], [x + 9, y + 6], [x, y + 12]]); blob(g, C.skin, [[x - 3, y + 6], [x - 4, y - 5], [x + 3, y - 9], [x + 9, y - 5], [x + 8, y + 6], [x + 2, y + 10]]);
+  gaunt(g, [[x + 1, y - 2, 2.3]], { cheeks: [[x - 3, y + 4, 2.2]], cracks: [[[x + 6, y - 8], [x + 5, y - 6], [x + 6.4, y - 4.4]]] });
   oval(g, C.hole, x + 1, y - 2, 2.4, 2.8); oval(g, "#ffe7a4", x + 1.6, y - 2, 1);
   // Skin runs a good way up the brass.
   const L = 27 + a * 8 - w * 3, q = -0.12 - w * 0.5 + a * 0.12, cx = Math.cos(q), sx = Math.sin(q), n = 11 + a * 4;
