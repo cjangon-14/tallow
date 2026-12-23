@@ -134,7 +134,9 @@ export function createUi({ store, sprites, act }) {
     screen.scrollTop = at;
     for (const c of screen.querySelectorAll("canvas[data-fig]")) paint(c);
     dress(screen);
-    if (!at) screen.querySelector(focus)?.focus({ preventScroll: true });
+    // A card that has the focus stands up, so none of them gets it until somebody asks. A controller has to start somewhere.
+    const first = at ? null : screen.querySelector(focus);
+    (first?.matches(".pick") && !document.body.classList.contains("pad") ? screen : first)?.focus({ preventScroll: true });
     screen.scrollTop = at;
   }
   const hide = () => { shown = null; clearTimeout(lidTimer); spin++; screen.className = ""; screen.innerHTML = ""; };
