@@ -7,7 +7,7 @@ import { weapons, evolutions, charms, enemies, keepers, omens, nights, chandlery
 import { applyUpgrade, canEvolve, drawOffers, openReliquary, recalc, upgradePool, xpNeed } from "../js/engine/upgrades.js";
 import { spawnEnemy, hurtEnemy, dropTallow, enemyScale, drop } from "../js/engine/combat.js";
 import { botInput, botChoice, botAnswer } from "../js/engine/bot.js";
-import { relics, rarities, RANKS, rollRelic } from "../js/engine/relics.js";
+import { relics, rarities, RANKS, rollRelic, passingBy } from "../js/engine/relics.js";
 import { places, placeIds, featuresIn, inPool, grate, WADE } from "../js/engine/places.js";
 import { useSkill } from "../js/engine/skills.js";
 import { happenings } from "../js/engine/happenings.js";
@@ -445,4 +445,13 @@ test("each night event starts, does its work, ends, and keeps away from bosses",
   r = at("fog"); spawnEnemy(r, "deacon", 400, 0); step(r, STEP); assert.equal(r.hap, null); r.t = 300; run(r, 1); assert.equal(r.hap, null);
   const seen = new Set(), n = quietRun(); n.weapons = []; n.plan.joins = []; n.plan.elites = []; n.director.midBoss = true; n.player.maxHp = n.player.hp = 1e9; while (n.t < 440) { if (n.status !== "play") botAnswer(n); else step(n, STEP); if (n.hap) seen.add(n.hap.id); } assert.ok(seen.size >= 3, [...seen].join());
   assert.deepEqual(Object.keys(happenings).length, 4);
+});
+
+test("what goes past on a chest's reel is real, holds something good, and never touches the night", () => {
+  const r = createRun({ seed: 6 }), before = r.rng.state;
+  for (const source of ["poorbox", "crowned", "boss"]) for (let i = 0; i < 60; i++) {
+    const list = passingBy(r, source, 44), ranks = list.map((id) => relics[id].rarity); assert.equal(list.length, 44); assert.ok(ranks.includes("legendary") && !ranks.includes("cursed")); assert.ok(list.every((id) => !relics[id].lock));
+    if (source === "boss") assert.ok(!ranks.includes("common"));
+  }
+  assert.equal(r.rng.state, before);
 });

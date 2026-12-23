@@ -1,6 +1,6 @@
 /** Menus and heads-up display. Plain DOM; the game itself never waits on it. */
 import { weapons, evolutions, charms, keepers, omens, nights, chandlery, upgradeCost, NIGHT_LENGTH, MAX_LEVEL, PATH_LEVEL } from "./engine/data.js";
-import { relics, rarities, RANKS } from "./engine/relics.js";
+import { relics, rarities, RANKS, passingBy } from "./engine/relics.js";
 import { places, placeIds } from "./engine/places.js";
 import { app } from "./app.js";
 import { dayNumber, weekStart, dateOf, dailyNight, playedDaily, hoursLeft } from "./daily.js";
@@ -45,7 +45,7 @@ export function describe(offer, run) {
 const about = (n) => `${n.day ? `Daily night ${n.day}, ` : ""}${places[n.place].name}, ${n.status === "won" ? "at dawn" : n.endless ? `${clock(n.t - n.dawnAt)} after dawn` : `${clock(Math.max(0, NIGHT_LENGTH - n.t))} until dawn`}, level ${n.level}`;
 export function createUi({ store, sprites, act }) {
   const screen = $("screen");
-  let capTimer = 0, cardTimer = 0, kitKey = "", lidTimer = 0;
+  let capTimer = 0, cardTimer = 0, kitKey = "", lidTimer = 0, spin = 0;
 
   /** Buttons carry data-do="action:value"; one listener handles all of them. */
   screen.addEventListener("click", (e) => {
@@ -62,7 +62,7 @@ export function createUi({ store, sprites, act }) {
   /** Said before a new night is started over one that was left. */
   const ends = () => { const n = waiting(); return n ? `<p class="soft">You left a night unfinished (${about(n)}). Lighting the lamp ends it${n.counts ? ", and its score stands" : ""}. You keep what it earned.</p>` : ""; };
   function show(html, { mode = "veil", focus = "[data-first]" } = {}) {
-    clearTimeout(lidTimer);
+    clearTimeout(lidTimer); spin++;
     screen.className = `on ${mode}`;
     screen.innerHTML = html;
     screen.scrollTop = 0;
@@ -70,7 +70,7 @@ export function createUi({ store, sprites, act }) {
     dress(screen);
     screen.querySelector(focus)?.focus({ preventScroll: true });
   }
-  const hide = () => { clearTimeout(lidTimer); screen.className = ""; screen.innerHTML = ""; };
+  const hide = () => { clearTimeout(lidTimer); spin++; screen.className = ""; screen.innerHTML = ""; };
   function paint(c) {
     const [set, id] = c.dataset.fig.split(":"), s = set === "props" ? sprites.land(id.split(".")[0]).props[id.split(".")[1]] : sprites[set][id];
     const img = s.frames?.[0] ?? s.img;
@@ -82,7 +82,7 @@ export function createUi({ store, sprites, act }) {
   const slider = (key, label, note) => `<label class="set"><span>${label}${note ? `<small>${note}</small>` : ""}</span><input type="range" min="0" max="1" step="0.05" value="${store.settings[key]}" data-set="${key}"></label>`;
   const thumb = matchMedia("(pointer: coarse)").matches;
   const settingRows = () => (thumb ? `<div class="set"><span>Joystick<small>Dynamic appears where you press. Locked stays in the corner</small></span><button class="toggle word" type="button" aria-pressed="true" data-do="stick">${store.settings.stick === "locked" ? "Locked" : "Dynamic"}</button></div>` + toggle("lefty", "Swap sides", "Skill button on the left, joystick on the right") : "") + (document.fullscreenEnabled ? toggle("full", "Full screen", "Fills the screen while you play") : "") + (thumb && navigator.vibrate ? toggle("buzz", "Vibration", "A short buzz when you are hurt or grow stronger") : "") + slider("volume", "Volume") + slider("ambience", "Ambience", "Drones, wind, voices") + slider("effects", "Effects", "Weapons, knocks, footfalls") + slider("shake", "Screen shake")
-    + toggle("flashes", "Flashes and flicker", "Off keeps the lamp steady and softens hits") + toggle("scares", "Jump scares", "Off replaces them with a distant sound") + toggle("captions", "Captions", "Describes sounds and where they come from") + toggle("hints", "Hints", "Explains things the first time you meet them") + toggle("map", "Map", "Shows the dead, chests and supplies around you");
+    + toggle("flashes", "Flashes and flicker", "Off keeps the lamp steady and softens hits") + toggle("scares", "Jump scares", "Off replaces them with a distant sound") + toggle("captions", "Captions", "Describes sounds and where they come from") + toggle("spin", "Chest spin", "Off opens chests straight away") + toggle("hints", "Hints", "Explains things the first time you meet them") + toggle("map", "Map", "Shows the dead, chests and supplies around you");
 
   const screens = {
     warning() {
@@ -284,20 +284,32 @@ export function createUi({ store, sprites, act }) {
   const boardButton = (day) => (BOARD ? `<button data-mat="leather" class="btn" type="button" data-do="board:${day}">Leaderboard</button>` : "");
   const shareNote = `<p id="shared" role="status"></p><textarea id="result" rows="5" readonly hidden aria-label="Your result"></textarea>`;
 
-  /** The lid shakes and the light behind it climbs through the rarities, stopping at what is inside. */
+  /** The lid flies open, and everything it might have been goes past before it stops on what it is. A press skips to the end. */
   function shut(run) {
-    const top = RANKS.indexOf(relics[run.reward.at(-1).id].rarity), calm = !store.settings.flashes || matchMedia("(prefers-reduced-motion: reduce)").matches;
-    show(`<div class="chest ${calm ? "calm" : ""}"><button type="button" class="lid" data-first data-do="reveal" aria-label="Open the ${{ poorbox: "poor box", grave: "grave" }[run.opened] ?? "reliquary"}"><i></i><canvas data-fig="${run.opened === "grave" ? "sites" : "items"}:${run.opened}"></canvas></button><p class="soft" aria-hidden="true">${{ poorbox: "The poor box", grave: "The grave" }[run.opened] ?? "The reliquary"}</p></div>`);
-    const box = screen.querySelector(".chest");
-    let n = -1;
-    const tick = () => {
-      if (++n > top) return act("reveal");
-      box.dataset.rarity = RANKS[n];
-      act("rarity", n);
-      const lid = box.firstChild; lid.classList.remove("jolt"); void lid.offsetWidth; lid.classList.add("jolt");
-      lidTimer = setTimeout(tick, n === top ? 520 : 300);
+    const id = run.reward.at(-1).id, top = RANKS.indexOf(relics[id].rarity), still = matchMedia("(prefers-reduced-motion: reduce)").matches, calm = still || !store.settings.flashes, spins = store.settings.spin && !still;
+    const name = { poorbox: "The poor box", grave: "The grave" }[run.opened] ?? "The reliquary";
+    const lid = `<span class="lid"><i></i><canvas data-fig="${run.opened === "grave" ? "sites" : "items"}:${run.opened}"></canvas></span>`;
+    const LAND = 38, tiles = passingBy(run, run.opened === "poorbox" ? "poorbox" : run.opened === "reliquary" && run.great ? "boss" : "crowned", LAND + 6); tiles[LAND] = id;
+    show(`<button type="button" class="chest ${calm ? "calm" : ""}" data-first data-do="reveal" aria-label="${name}. Press to see what is inside">${lid}${spins ? `<span class="reel" aria-hidden="true"><span class="strip">${tiles.map((x) => `<span class="tile" data-rarity="${relics[x].rarity}">${icon(x)}</span>`).join("")}</span><b></b></span>` : `<span class="soft" aria-hidden="true">${name}</span>`}</button>`);
+    const box = screen.querySelector(".chest"), jolt = () => { const l = box.firstChild; l.classList.remove("jolt"); void l.offsetWidth; l.classList.add("jolt"); };
+    const landed = () => { box.dataset.rarity = RANKS[top]; box.dataset.do = "reveal:landed"; box.classList.add("landed"); jolt(); act("land", top); lidTimer = setTimeout(() => act("reveal", "landed"), spins ? 900 : 500); };
+    if (!spins) { lidTimer = setTimeout(landed, 200); return; }
+
+    const strip = box.querySelector(".strip"), all = [...strip.children], wide = all[1].offsetLeft - all[0].offsetLeft, from = 3, off = (Math.random() - 0.5) * 0.76, LONG = 3400, mine = ++spin;
+    // Moves the middle of tile number `k` under the needle.
+    const at = (k) => { strip.style.transform = `translate3d(${-(k + 0.5) * wide}px, 0, 0)`; };
+    let began = 0, under = from; at(from); jolt(); act("spin");
+    const roll = (now) => {
+      if (mine !== spin) return;
+      began ||= now;
+      const p = Math.min(1, (now - began) / LONG), k = from + (LAND + off - from) * (1 - (1 - p) ** 4), n = Math.floor(k + 0.5);
+      at(k);
+      if (n !== under) { under = n; act("tick", { n: RANKS.indexOf(relics[tiles[n]].rarity), p }); }
+      if (p < 1) return requestAnimationFrame(roll);
+      // It stops wherever it stops, then sits square.
+      strip.style.transition = "transform .22s ease-out"; at(LAND); all[LAND].classList.add("won"); landed();
     };
-    lidTimer = setTimeout(tick, 120);
+    requestAnimationFrame(roll);
   }
 
   function build(run) {

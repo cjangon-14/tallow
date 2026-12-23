@@ -211,7 +211,7 @@ function take(run, d) {
     run.enemies = run.enemies.filter((e) => !e.dead);
   } else if (d.kind === "reliquary") {
     run.reward = openReliquary(run, d.v ? "boss" : "crowned");
-    run.opened = "reliquary";
+    run.opened = "reliquary"; run.great = !!d.v;
     run.status = "reliquary";
     run.events.push({ t: "reliquary" });
   } else if (d.kind === "poorbox") {

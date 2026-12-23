@@ -3,6 +3,12 @@
 To release a version: add a section here, then change the number in `js/version.js` and `package.json`.
 Fixes raise the last number (1.0.1), new content the middle one (1.1.0), and a big overhaul the first (2.0.0).
 
+## 2.15.1 (23 December 2026)
+
+- Chests spin before they stop on what is inside. Press to skip, or turn it off in Settings
+- Chests can be heard: a ratchet as they spin, and a bigger sound for each rarity
+- Loud sounds no longer crackle, most of all the Tallow Shrine and level-ups. Everything has a lower ceiling, and small speakers are spared the deep bass
+
 ## 2.15.0 (23 December 2026)
 
 What happened to the parish, and a name of your own.

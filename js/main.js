@@ -208,7 +208,7 @@ function resume() { fill(true); sides(); ui.hide(); mode = "play"; left = 0; inp
 /** Everything a button can ask for. */
 function act(name, value, el) {
   audio.start();
-  if (name !== "set" && name !== "choose" && name !== "rarity" && name !== "reveal") audio.play({ t: "ui" });
+  if (name !== "set" && name !== "choose" && !["spin", "tick", "land", "reveal"].includes(name)) audio.play({ t: "ui" });
   if (name === "accept" || name === "title") home();
   else if (name === "carryon") carryOn();
   else if (name === "putdown") { keep(); home(); }
@@ -249,8 +249,10 @@ function act(name, value, el) {
   else if (name === "abandon") { run.status = "dead"; run.by = "fever"; finish(); }
   else if (name === "choose") { if (performance.now() - shownAt < 260) return; if (choose(run, Number(value))) { audio.play({ t: "ui" }); after(); } }
   else if (name === "reroll") { if (reroll(run)) ui.screens.levelup(run); }
-  else if (name === "rarity") audio.play({ t: "rarity", n: value });
-  else if (name === "reveal") { if (run?.status !== "reliquary") return; shownAt = performance.now(); audio.play({ t: "reveal", n: RANKS.indexOf(relics[run.reward.at(-1).id].rarity) }); ui.screens.reliquary(run); }
+  else if (name === "spin") audio.play({ t: "spin" });
+  else if (name === "tick") audio.play({ t: "tick", ...value });
+  else if (name === "land") { audio.play({ t: "land", n: value }); buzz([20, 35, [30, 40, 60], [40, 40, 60, 40, 140]][value]); }
+  else if (name === "reveal") { if (run?.status !== "reliquary") return; shownAt = performance.now(); if (value !== "landed") act("land", RANKS.indexOf(relics[run.reward.at(-1).id].rarity)); audio.play({ t: "reveal" }); ui.screens.reliquary(run); }
   // A second press meant for the lid must not throw away the look inside.
   else if (name === "close") { if (performance.now() - shownAt < 260) return; closeReliquary(run); after(); }
 }

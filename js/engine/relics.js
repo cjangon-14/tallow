@@ -82,6 +82,18 @@ export function rollRelic(run, source = "poorbox") {
   return { kind: "relic", id, n: run.stats.twofold && !relics[id].one ? 2 : 1 };
 }
 
+/**
+ * What goes past on the reel before it stops. For show only: what is in the chest is already settled, so this takes its
+ * own random numbers and never the night's. The mix is what this kind of chest really gives, plus one of each better sort.
+ */
+export function passingBy(run, source, count, random = Math.random) {
+  const luck = 1 + run.stats.luck, odds = ODDS[source].map((w, i) => w * [1 / luck, 1, luck, luck][i]), sum = odds.reduce((a, b) => a + b, 0);
+  const of = (rank) => { const pool = Object.keys(relics).filter((id) => relics[id].rarity === RANKS[rank] && (!relics[id].lock || run.unlocked.includes(id))); return pool[Math.floor(random() * pool.length)]; };
+  const list = Array.from({ length: count }, () => { let r = random() * sum, i = 0; while (i < odds.length - 1 && (r -= odds[i]) > 0) i++; return of(i); });
+  for (const rank of [2, 3]) list[Math.floor(random() * count)] = of(rank);
+  return list;
+}
+
 /** One cursed thing nobody has taken yet, or null when they have all been taken. */
 export function rollCurse(run) {
   const left = Object.keys(relics).filter((id) => relics[id].rarity === "cursed" && !relicCount(run, id));

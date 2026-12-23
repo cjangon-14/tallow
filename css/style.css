@@ -146,13 +146,23 @@ button[data-mat]:focus-visible > .mat { filter: brightness(1.1) drop-shadow(0 0 
 .goals .icon { width: 72px; height: 72px; margin: auto; } .goals small { display: block; margin-top: 3px; font-size: 17px; font-style: italic; color: var(--dim); } .goals .blank .icon { filter: brightness(0) drop-shadow(0 0 1px #8a6a43) drop-shadow(0 0 1px #8a6a43); opacity: .8; }
 .find[data-rarity] > .mat { filter: drop-shadow(0 0 2px var(--rare)) drop-shadow(0 0 9px var(--rare)); }
 .find[data-rarity] small { color: var(--rare-ink); font-size: 20px; }
-.chest { display: grid; justify-items: center; gap: 4px; text-align: center; }
+.chest { display: grid; justify-items: center; gap: 4px; width: min(620px, 100%); padding: 0; margin: auto; color: inherit; font: inherit; text-align: center; background: none; border: 0; cursor: pointer; } .chest:focus-visible { outline: none; } .chest > .soft { font-size: 24px; text-shadow: 0 1px 4px #000, 0 0 10px #000; }
 .chest p { font-size: 24px; margin: 0; text-shadow: 0 1px 4px #000, 0 0 10px #000; }
 .lid { position: relative; width: min(290px, 74vw); aspect-ratio: 1; display: grid; place-items: center; background: none; border: 0; cursor: pointer; }
 .lid i { position: absolute; inset: 0; border-radius: 50%; opacity: .75; background: radial-gradient(closest-side, var(--rare, #6b5a3a), transparent); transition: opacity .2s; }
 .lid canvas { position: relative; height: 230px; max-height: 60vh; filter: drop-shadow(0 6px 6px #000); }
 .lid.jolt canvas { animation: jolt .28s ease-out; }
 .calm .lid canvas { animation: none; } .calm .lid i { opacity: .5; }
+/* The reel. */
+.chest:has(.reel) .lid { width: min(210px, 50vw); } .chest:has(.reel) .lid canvas { height: 165px; max-height: 34vh; }
+.reel { position: relative; display: block; width: 100%; height: 132px; overflow: hidden; background: linear-gradient(#080403, #1d1109 50%, #080403); box-shadow: 0 0 0 3px #0a0503, 0 0 0 5px #6b4c2b, 0 8px 22px 4px #000, inset 0 0 24px #000; }
+.reel::after { content: ""; position: absolute; inset: 0; background: linear-gradient(90deg, #080403, transparent 24% 76%, #080403); }
+.strip { position: absolute; left: 50%; top: 10px; display: flex; will-change: transform; }
+.tile { position: relative; flex: none; width: 104px; height: 112px; margin-right: 6px; display: grid; place-items: center; background: linear-gradient(transparent 30%, color-mix(in srgb, var(--rare) 34%, transparent)), #20130a; border-bottom: 6px solid var(--rare); transition: opacity .25s, scale .25s, filter .25s; }
+.tile .icon { width: 70px; height: 70px; filter: drop-shadow(0 3px 3px #000); }
+.reel b { position: absolute; z-index: 1; left: 50%; top: 0; bottom: 0; width: 3px; margin-left: -4.5px; background: #ffe0a0; box-shadow: 0 0 8px 2px rgba(255, 170, 70, .8); } .reel b::before, .reel b::after { content: ""; position: absolute; left: -8px; border: 9.5px solid transparent; } .reel b::before { top: 0; border-top-color: #ffe0a0; border-bottom: 0; } .reel b::after { bottom: 0; border-bottom-color: #ffe0a0; border-top: 0; }
+.landed .tile { opacity: .28; } .landed .tile.won { opacity: 1; scale: 1.1; z-index: 1; filter: drop-shadow(0 0 12px var(--rare)); } .landed .reel { box-shadow: 0 0 0 3px #0a0503, 0 0 0 5px var(--rare), 0 0 34px 6px var(--rare), inset 0 0 24px #000; } .landed .reel b { opacity: 0; }
+.landed .lid i { opacity: 1; } .landed:is([data-rarity=epic], [data-rarity=legendary]):not(.calm) .lid i { animation: burst .8s ease-out; } @keyframes burst { 0% { scale: .5; } 35% { scale: 2.6; } 100% { scale: 1; } }
 @keyframes jolt { 0% { transform: none; } 20% { transform: translate(-7px, -9px) rotate(-5deg) scale(1.05); } 50% { transform: translate(6px, -3px) rotate(4deg) scale(1.04); } 75% { transform: translate(-3px, 0) rotate(-2deg); } 100% { transform: none; } }
 .relics { display: grid; grid-template-columns: 1fr 1fr; gap: 12px 20px; margin: 0; padding: 0; list-style: none; }
 .relics li { display: grid; grid-template-columns: 46px 1fr; gap: 11px; align-items: center; line-height: 1.2; }
