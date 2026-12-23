@@ -1,16 +1,16 @@
 /**
  * The board for the daily night, and progress for those who want it kept, as a Cloudflare Worker with a D1 database.
  *   GET  /board?day=N   the best twenty
- *   POST /score         adds a first try, and says where it stands
+ *   POST /score         adds a first try, or a better one in the weekly challenge, and says where it stands
  *   POST /week          every score from Monday to Sunday, added up
  *   POST /name          changes a player's name, on old scores too
  *   POST /leave         takes a player and everything they scored off the board
  *   POST /save, /load, /forget   one save for each set of six words
  */
 import { isName } from "../js/names.js";
-import { utcDay, scoreOf, weekStart } from "../js/daily.js";
+import { utcDay, scoreOf, weekStart, isWeek, weekKey, greatOnes, WEEKLY } from "../js/daily.js";
 
-const TOP = 20, KEEP = 30, FULL = 3000, YEAR = 365 * 864e5;
+const TOP = 20, KEEP = 30, WEEKS = 8, FULL = 3000, YEAR = 365 * 864e5;
 const BIGGEST = 20000, SAVES = 10000;
 const hex = (s, n) => typeof s === "string" && s.length === n && /^[0-9a-f]+$/.test(s);
 /** Good nights reach about 19 kills a second. */
@@ -21,8 +21,10 @@ const int = (n, lo, hi) => Number.isInteger(n) && n >= lo && n <= hi;
 export function believable(e, today) {
   if (!e || typeof e !== "object" || typeof e.id !== "string" || !/^[0-9a-f]{32}$/.test(e.id) || typeof e.name !== "string" || !isName(e.name) || typeof e.won !== "boolean") return false;
   // The night changes at midnight where the player is, so three days can be going on at once.
-  if (!int(e.day, 1, 1e6) || Math.abs(e.day - today) > 1) return false;
-  if (!int(e.t, 1, 3600) || !int(e.bosses, 0, 2) || !int(e.kills, 0, e.t * FASTEST) || !int(e.score, 0, 1e6)) return false;
+  const weekly = int(e.day, 1, 1e6) && isWeek(e.day);
+  if (!int(e.day, 1, 1e6) || (weekly ? e.day < weekKey(today - 1) || e.day > weekKey(today + 1) : Math.abs(e.day - today) > 1)) return false;
+  // Under one of the vows the great ones come in pairs.
+  if (!int(e.t, 1, 3600) || !int(e.bosses, 0, greatOnes(e.day)) || !int(e.kills, 0, e.t * FASTEST) || !int(e.score, 0, 1e6)) return false;
   if (e.won ? e.t < 480 || !e.bosses : false) return false;
   // Times are rounded up to a second before they are sent.
   const a = scoreOf(e), b = scoreOf({ ...e, t: e.t - 1 });
@@ -143,10 +145,11 @@ export default {
         const { n } = await env.DB.prepare("SELECT COUNT(*) AS n FROM entries WHERE day = ?").bind(e.day).first();
         const who = await known(env.DB, e.id, e.name);
         if (!who) return say(507, { error: "no numbers left for that name" });
+        // On a daily night the first try is the one that counts, so a second is ignored. In the weekly challenge the best one stands.
+        const again = isWeek(e.day) ? "DO UPDATE SET score = excluded.score, t = excluded.t, kills = excluded.kills, bosses = excluded.bosses, won = excluded.won, at = excluded.at WHERE excluded.score > entries.score" : "DO NOTHING";
         if (n < FULL) await env.DB.batch([
-          // The first try is the one that counts, so a second is ignored.
-          env.DB.prepare("INSERT INTO entries (day, id, name, score, t, kills, bosses, won, at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?) ON CONFLICT DO NOTHING").bind(e.day, e.id, who.name, e.score, e.t, e.kills, e.bosses, e.won ? 1 : 0, Date.now()),
-          env.DB.prepare("DELETE FROM entries WHERE day < ?").bind(today - KEEP),
+          env.DB.prepare(`INSERT INTO entries (day, id, name, score, t, kills, bosses, won, at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?) ON CONFLICT (day, id) ${again}`).bind(e.day, e.id, who.name, e.score, e.t, e.kills, e.bosses, e.won ? 1 : 0, Date.now()),
+          env.DB.prepare("DELETE FROM entries WHERE day < ? OR (day > ? AND day < ?)").bind(today - KEEP, WEEKLY, weekKey(today) - WEEKS),
           env.DB.prepare("UPDATE players SET at = ? WHERE id = ?").bind(Date.now(), e.id),
           env.DB.prepare("DELETE FROM players WHERE at < ?").bind(Date.now() - YEAR),
         ]);

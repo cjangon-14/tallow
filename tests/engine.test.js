@@ -445,7 +445,7 @@ test("each night event starts, does its work, ends, and keeps away from bosses",
   r = at("funeral"); r.player.y += 900; r.player.x += 900; assert.ok(r.enemies.some((e) => e.elite && e.proc)); run(r, 16); assert.ok(!r.enemies.some((e) => e.mourner), "gone if left alone");
   r = at("fog"); spawnEnemy(r, "deacon", 400, 0); step(r, STEP); assert.equal(r.hap, null); r.t = 300; run(r, 1); assert.equal(r.hap, null);
   const seen = new Set(), n = quietRun(); n.weapons = []; n.plan.joins = []; n.plan.elites = []; n.director.midBoss = true; n.player.maxHp = n.player.hp = 1e9; while (n.t < 440) { if (n.status !== "play") botAnswer(n); else step(n, STEP); if (n.hap) seen.add(n.hap.id); } assert.ok(seen.size >= 3, [...seen].join());
-  assert.deepEqual(Object.keys(happenings).length, 4);
+  assert.deepEqual(Object.keys(happenings).length, 8);
 });
 
 test("what goes past on a chest's reel is real, holds something good, and never touches the night", () => {

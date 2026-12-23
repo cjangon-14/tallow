@@ -2,6 +2,7 @@
 import { createRng } from "./engine/rng.js";
 import { keepers, omens, NIGHT_LENGTH } from "./engine/data.js";
 import { places, placeIds } from "./engine/places.js";
+import { vows, vowIds } from "./engine/vows.js";
 
 const DAY = 864e5, FIRST = Date.UTC(2026, 11, 23) / DAY;
 const MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
@@ -22,6 +23,32 @@ export function dailyNight(day) {
   // The schoolmistress came on the third day. The nights before her stay as they were.
   return { day, seed, place: order[(day - 1) % placeIds.length], keeper: r.pick(Object.keys(keepers).slice(0, day > 2 ? 4 : 3)), omen: r.pick(Object.keys(omens)) };
 }
+
+/** The weekly challenge sits on the same board as the daily nights, far above any day there will ever be. */
+export const WEEKLY = 500000;
+export const isWeek = (key) => key > WEEKLY;
+/** Weeks are counted from the one the first daily night was in. */
+export const weekOf = (day) => (weekStart(day) - weekStart(1)) / 7 + 1;
+export const weekKey = (day) => WEEKLY + weekOf(day);
+export const weekDays = (key) => { const from = weekStart(1) + (key - WEEKLY - 1) * 7; return [from, from + 6]; };
+/** Every pair of vows there is, each once before any comes round again. */
+const PAIRS = vowIds.flatMap((a, i) => vowIds.slice(i + 1).map((b) => [a, b]));
+export function weeklyNight(key) {
+  const n = key - WEEKLY, seed = (Math.imul(n, 1597334677) ^ 0x5e7e2) >>> 0, r = createRng(seed), turn = (list, salt) => createRng(Math.floor((n - 1) / list.length) * 613 + salt).shuffle([...list])[(n - 1) % list.length];
+  // Only the four that everybody can get to, so that nothing hard-earned is given away.
+  return { key, n, seed, place: turn(placeIds, 11), keeper: turn(Object.keys(keepers).slice(0, 4), 29), omen: r.pick(Object.keys(omens)), vows: turn(PAIRS, 47) };
+}
+/** The great ones there are to put down. Under one of the vows, neither of them comes alone. */
+export const greatOnes = (key) => (isWeek(key) && weeklyNight(key).vows.includes("two") ? 4 : 2);
+export const PRIZE = 100; // stubs, for the first dawn of each week
+/** Any number of tries, and the best one stands. Returns whether this was better, and whether it was the week's first dawn. */
+export function keepWeekly(store, result) {
+  const w = store.weekly, i = w.nights.findIndex((x) => x.day === result.day), had = w.nights[i], first = result.won && !had?.dawn;
+  const better = !had || result.score > had.score, now = { ...(better ? result : had), dawn: !!(result.won || had?.dawn), tries: (had?.tries ?? 0) + 1 };
+  if (i < 0) w.nights = [now, ...w.nights].sort((a, b) => b.day - a.day).slice(0, 10); else w.nights[i] = now;
+  return { better, first };
+}
+export const playedWeekly = (store, key) => store.weekly.nights.find((x) => x.day === key) ?? null;
 
 /** Time counts most, then the great ones, then the crowd. After dawn, being quick is worth more. */
 export const scoreOf = ({ t, kills, bosses, won }) => Math.floor(Math.min(t, NIGHT_LENGTH)) * 10 + kills + bosses * 500 + (won ? 2000 + Math.max(0, Math.round((NIGHT_LENGTH + 240 - t) * 10)) : 0);
@@ -51,12 +78,13 @@ export const playedDaily = (store, day) => store.daily.nights.find((n) => n.day 
 const clock = (s) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, "0")}`;
 /** One mark for each minute of the night. */
 export function shareText(result, link = "") {
-  const n = dailyNight(result.day), lit = result.won ? 8 : Math.min(8, Math.floor(result.t / 60));
+  const week = isWeek(result.day), n = week ? weeklyNight(result.day) : dailyNight(result.day), lit = result.won ? 8 : Math.min(8, Math.floor(result.t / 60));
   return [
-    `Tallow, daily night ${result.day}`,
+    week ? `Tallow, weekly challenge ${n.n}` : `Tallow, daily night ${result.day}`,
     `${places[n.place].name}, ${keepers[n.keeper].name}`,
+    ...(week ? [`Sworn: ${n.vows.map((v) => vows[v].name).join(" and ")}`] : []),
     `${"🕯️".repeat(lit)}${"⬛".repeat(8 - lit)} ${result.won ? `Dawn in ${clock(result.t)}` : `Held ${clock(result.t)}`}`,
-    `${result.kills.toLocaleString("en")} put down, ${result.bosses} of 2 bosses. Score ${result.score.toLocaleString("en")}`,
+    `${result.kills.toLocaleString("en")} put down, ${result.bosses} of ${greatOnes(result.day)} bosses. Score ${result.score.toLocaleString("en")}`,
     ...(link ? [link] : []),
   ].join("\n");
 }

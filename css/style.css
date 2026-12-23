@@ -344,3 +344,17 @@ h2 small { font: italic 19px/1 var(--serif); color: var(--dim); }
 @media (max-height: 480px) and (max-width: 760px) { .panel .ground p { font-size: 13.5px; line-height: 1; } .panel .ground b { font-size: 15.5px; } .paused .leaf p { font-size: 15px; line-height: 1.14; } .paused .toggle { min-height: 37px; } .paused .set input { height: 34px; } .sets { column-gap: 14px; } .paused .set { font-size: 17px; } .about p { font-size: 16px; } .about .soft { font-size: 15px; line-height: 1.12; } }
 @media (max-width: 680px) and (max-height: 720px) and (min-height: 481px) { .full .marks2 button { width: 32px; height: 32px; } .full .about small, .full .about p { margin-bottom: 3px; line-height: 1.15; } }
 @media (max-height: 360px) { .full .marks2 button { width: 30px; height: 30px; } .full .marks2 { gap: 3px; } }
+
+/* With a controller there is no pointer, so what is chosen has to be plain at all times. */
+.pad button:focus, .pad input:focus, .pad textarea:focus { outline: 3px solid var(--ember); outline-offset: 2px; }
+.pad button[data-mat]:focus { outline-color: transparent; } .pad button[data-mat]:focus > .mat { filter: brightness(1.14) drop-shadow(0 0 2px #ffb45e) drop-shadow(0 0 9px var(--ember)); }
+.pad #skill .keys { display: block; font: 400 20px/1 var(--black); } .pad .sheet .keys { display: none; } .pad .ware:focus { outline-offset: -4px; }
+
+/* Judith goes home. */
+.homecoming .says { min-height: 5.6em; font-size: 23px; } .homecoming .says.seen { color: var(--pale); font-style: normal; } .homecoming .row { min-height: 60px; }
+.sworn { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 10px 20px; margin: 0 0 14px; } .sworn > div { display: grid; grid-template-columns: 54px 1fr; gap: 12px; align-items: center; } .sworn .icon { width: 54px; height: 54px; } .sworn p { margin: 0; line-height: 1.25; } .sworn b { display: block; font: 400 25px/1.1 var(--black); color: var(--wax); }
+@media (max-width: 680px) { #board .tabs, #week .tabs { gap: 5px; } #board .tab, #week .tab { flex: 1 1 auto; padding-inline: 6px; font-size: 17px; } .homecoming .says { font-size: 21px; min-height: 7em; } }
+@media (max-height: 480px) { .homecoming .says { min-height: 4.2em; font-size: 19px; } .homecoming .row { min-height: 0; margin-top: 4px; } }
+.title nav > .fixed { display: flex; flex-direction: column; align-items: center; gap: 4px; }
+/* Where there is little height, the two that are the same for everyone share a line. */
+@media (max-height: 700px) { .title nav > .fixed { flex-direction: row; justify-content: center; } .fixed .btn { font-size: 20px; padding-inline: 14px; } .title nav:has(.week) .why { display: none; } .title nav .btn.main { min-height: 56px; margin-bottom: 4px; } }

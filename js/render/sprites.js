@@ -9,7 +9,7 @@ import { panes } from "../engine/data.js";
 import * as F from "./figures.js";
 import { lands, pool, vent } from "./places.js";
 import { keeper, keeperIds } from "./keepers.js";
-import { props, flats, items, sites, groundTile } from "./scenery.js";
+import { props, flats, items, sites, acts, groundTile } from "./scenery.js";
 
 const WALK = 8, WIND = [0.35, 0.75, 1], HIT = [0.6, 1, 0.55], MELT = [0.18, 0.4, 0.62, 0.8, 0.92];
 const rest = { p: 0, w: 0, a: 0 };
@@ -121,6 +121,8 @@ export function buildSprites(scale) {
     land,
     items: map(items, 50, 68, 20),
     sites: map(sites, 90, 100, 24),
+    // Four turns of a wheel are enough to look like rolling.
+    acts: { ...map({ lamp: acts.lamp, lamplit: acts.lamplit }, 80, 122, 16), cart: [0, 1, 2, 3].map((i) => one(170, 112, 14, (g) => acts.cart(g, { p: (i / 4) * (Math.PI / 4) }))) },
     light: soft(256, [[0, "rgba(0,0,0,1)"], [0.42, "rgba(0,0,0,0.98)"], [0.66, "rgba(0,0,0,0.72)"], [0.84, "rgba(0,0,0,0.25)"], [1, "rgba(0,0,0,0)"]]),
     mist: soft(128, [[0, "rgba(170,196,176,0.55)"], [0.5, "rgba(150,180,160,0.2)"], [1, "rgba(150,180,160,0)"]]),
     warm: soft(256, [[0, "rgba(255,176,84,0.42)"], [0.35, "rgba(224,130,52,0.17)"], [0.75, "rgba(150,70,24,0.05)"], [1, "rgba(0,0,0,0)"]]),

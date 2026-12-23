@@ -5,7 +5,7 @@ import { boons } from "./boons.js";
 import { relics, rollRelic, rollCurse } from "./relics.js";
 
 const ADD = ["hp", "regen", "speed", "damage", "haste", "area", "light", "pickup", "oilDrain", "xp", "crit", "slots",
-  "luck", "stubs", "cull", "thorns", "echo", "fed", "stopped", "drink", "choir", "thumb", "twofold", "quick", "keep", "smoulder", "rise"];
+  "luck", "stubs", "cull", "thorns", "echo", "fed", "stopped", "drink", "choir", "thumb", "twofold", "quick", "keep", "smoulder", "rise", "mend"];
 
 export function recalc(run) {
   const s = { ...BASE, taken: 1, swarm: 1, fever: 0, revives: 0, rerolls: 1 };

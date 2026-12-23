@@ -68,6 +68,8 @@ const killers = {
   overseer: "The Overseer found a use for you.",
   render: "Mother Render has put you with the others.",
   rain: "It fell on you out of a clear sky. It was still warm.",
+  prayer: "Everybody else was kneeling.",
+  cart: "The cart did not stop. There was room on the back.",
   fever: "The fever finished what the dark began.",
 };
 export const deathLine = (by) => killers[by] ?? killers.fever;
@@ -118,8 +120,41 @@ export const chandler = {
   unpack: ["Changed your mind? No harm done."],
   pane: ["Hold still, the lead is hot. There. Does everything look different?", "It will still be your face in it."],
   back: ["All of it? Well. I will put them back on the shelf. Your stubs, to the last one."],
+  // Once she has been home.
+  home1: ["There she is. Sit down a minute, your cup is poured.", "I have taken her down, love. Your mother. She is by the window now, where it is light.", "Mind how you go. I would say be home by dark, but there we are."],
+  home2: ["There she is. Sit down a minute, your cup is poured.", "I keep looking up at the stock. I do not know why. I have hung every one of them myself.", "Mind how you go. I would say be home by dark, but there we are."],
+  since: ["Did you pass my Judith out there? She will be about. She was always about.", "Two cups. One of them gets drunk, these days.", "Back again. Good. Wipe your feet, it is only the floor I mind.", "She has done the window over again. It is better than I had it."],
   judith: ["You have a look of somebody. No, do not tell me. It will come.", "I keep putting out a second cup. I could not tell you why.", "There is earth on your sleeve, miss. My girl was always the same."],
   yesterday: ["Now you are a fine piece of work. Who dipped you?", "Careful by the shelves. You are running a little, on the left."],
+};
+
+/**
+ * Judith goes home. Each step is [who, line]; "you" has nobody's name over it, because it is what you see.
+ * In the middle there is a question, and both answers are true to her.
+ */
+export const homecoming = {
+  before: [
+    ["you", "The bell over the door rings. He does not look up from the scales."],
+    ["Amos Candler", "Shut that behind you, would you? You are letting the dark in."],
+    ["you", "You put your lamp down on the counter. He looks at the hand first, and at what is left of the nails. Then he looks at your hair."],
+    ["Amos Candler", "I tied that. I stood over you for an hour, and I could not get it straight."],
+    ["Judith", "It stayed in, Dad."],
+    ["Amos Candler", "Did it hurt?"],
+    ["Judith", "Only the nails."],
+    ["Amos Candler", "Was your mother with you? I asked him to put you in together."],
+    ["you", "Her box was empty. You look up at the stock, hanging in its pairs over the counter. You look at it for some time."],
+  ],
+  asks: [["1", "\u201cShe was here already\u201d"], ["2", "\u201cIt was too dark to see\u201d"]],
+  after: {
+    1: [["Judith", "No. She was here already."], ["you", "He looks up too. His hand goes to the brim of his hat, where the candles are, and stays there."], ["Amos Candler", "They come in from the works by the crate. I only hang them. I only ever hung them. I said to her once, that is a good warm colour."]],
+    2: [["Judith", "It was too dark to see."], ["Amos Candler", "No. Well. It would be."], ["you", "He looks up at the stock too. He is the first to look away."]],
+  },
+  last: [
+    ["you", "There is a ribbon pinned to his apron. It is the pair of yours. He takes it off, comes round the counter, and ties it on the other side."],
+    ["Amos Candler", "I kept it on me so that I would know you if I saw you. And then you came in, and I did not know you."],
+    ["Judith", "I have to go back out."],
+    ["Amos Candler", "I know. There will be a cup."],
+  ],
 };
 
 /** Everything that can be lying on the ground, and what walking into it does. */
@@ -134,6 +169,15 @@ export const pickups = {
   reliquary: ["Reliquary", "A chest with upgrades and a better relic"],
   cursebox: ["Cursed Box", "A strong relic with a price"],
 };
+/** The same, for the things that come and go during a night. */
+export function told(e) {
+  if (e.t === "pray") return ["Stand still", "The bell is about to ring", "255, 232, 170"];
+  if (e.t === "amen" && e.got > 0) return [`+${e.got} health`, "You knelt with them", "240, 104, 84"];
+  if (e.t === "lamplit" && e.n < e.of) return [`${e.n} of ${e.of} lit`, "Your lamp fills a little", "255, 208, 120"];
+  if (e.t === "alllit") return ["All five lit", "A chest and a glowing thing are beside you", "255, 208, 120"];
+  if (e.t === "gust") return ["The wind turns", "Lean the other way", "222, 226, 210"];
+  return null;
+}
 /** What to write over somebody's head when they have just walked into something: [title, line, colour]. Chests speak for themselves. */
 export function picked(e, run) {
   if (boons[e.kind]) return [boons[e.kind].name, `for ${boons[e.kind].lasts} seconds`, boons[e.kind].rgb];

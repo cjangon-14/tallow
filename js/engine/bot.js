@@ -3,9 +3,11 @@ import { weapons, evolutions } from "./data.js";
 import { canEvolve } from "./upgrades.js";
 import { choose, closeReliquary, answer, choosePath } from "./world.js";
 import { grate, inPool } from "./places.js";
+import { kneeling, CART } from "./happenings.js";
 
 export function botInput(run, skill = 1) {
-  const p = run.player;
+  const p = run.player, h = run.hap;
+  if (kneeling(run)) return { x: 0, y: 0 };
   const close = run.enemies.filter((e) => Math.abs(e.x - p.x) < 240 && Math.abs(e.y - p.y) < 240);
   let best = null, bs = -Infinity;
   for (let i = 0; i <= 16; i++) {
@@ -26,6 +28,7 @@ export function botInput(run, skill = 1) {
       for (const f of run.near) {
         if (f.kind === "pool") { if (inPool(f, x, y)) score -= 1.5 * skill; } else if (Math.hypot(f.x - x, f.y - y) < f.r + 12 && grate(f, run.clock).glow > 0.2) score -= 9 * skill;
       }
+      if (h?.id === "cart" && Math.hypot(h.x + Math.cos(h.a) * 98 * look - x, h.y + Math.sin(h.a) * 98 * look - y) < CART + 24) score -= 9 * skill;
       for (const s of run.strikes) {
         const dx = x - s.x, dy = y - s.y;
         if (s.r) { if (Math.hypot(dx, dy) < s.r + 14) score -= 9 * skill; continue; }
@@ -44,6 +47,7 @@ export function botInput(run, skill = 1) {
       const dx = s.x - p.x, dy = s.y - p.y, l = Math.hypot(dx, dy) || 1;
       if (l < 40) { if (still) score += 3; } else if (l < 700) score += ((dx * ux + dy * uy) / l) * 60 * (18 / (l + 40));
     }
+    if (h?.id === "round") for (const s of h.lamps) if (!s.lit) { const dx = s.x - p.x, dy = s.y - p.y, l = Math.hypot(dx, dy) || 1; score += ((dx * ux + dy * uy) / l) * 60 * (18 / (l + 40)); }
     if (score > bs) { bs = score; best = { x: ux, y: uy }; }
   }
   // A crowd, or trouble.

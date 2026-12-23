@@ -57,6 +57,8 @@ export const relics = {
   wick: { name: "The Last Wick", rarity: "legendary", one: true, lock: true, text: "Your lamp never falls below half", mods: { keep: 0.5 } },
   mirror: { name: "Drowned Mirror", rarity: "legendary", one: true, lock: true, text: "30% chance for a weapon to attack twice", mods: { echo: 0.3 } },
 
+  ribbon: { name: "Her Other Ribbon", rarity: "epic", lock: true, text: "Heals {12} health every time you gain a level", mods: { mend: 12 } },
+
   // `text` is what it gives, `cost` is what it takes.
   oath: { name: "The Oath", rarity: "cursed", one: true, text: "+40% damage", cost: "Your lamp uses oil twice as fast", mods: { damage: 0.4, oilMult: 2 } },
   caul: { name: "The Caul", rarity: "cursed", one: true, text: "Weapons attack 30% faster", cost: "You have a third less health", mods: { haste: 0.3, hpMult: 0.67 } },

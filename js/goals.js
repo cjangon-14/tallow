@@ -29,6 +29,7 @@ goals.oath = { name: "Your Word", text: "See the dawn under a vow", gives: { stu
 goals.oaths = { name: "Hard to Hold", text: "See the dawn under three vows at once", gives: { stubs: 150 }, done: (r) => dawn(r) && r.vows?.length >= 3 };
 goals.five = { name: "Martyr", text: "See the dawn under all five vows at once", gives: { pane: "martyr", stubs: 300 }, done: (r) => dawn(r) && vowIds.every((id) => r.vows?.includes(id)) };
 goals.everyone = { name: "Six Promises", text: "Keep a vow with every one of the keepers", gives: { stubs: 400 }, done: (r, s) => Object.keys(keepers).every((id) => s.marks?.[id]) };
+goals.home = { name: "The Second Cup", text: "Bring somebody home to the Chandlery", gives: { relic: "ribbon" }, done: (r, s) => s.home > 0 };
 export const goalIds = Object.keys(goals);
 /** How far along somebody is with a keeper who has to be earned, where that can be counted. */
 export const nearly = (goal, store) => (goal === "letters" ? `${lettersRead(store)} of 5` : goal === "book" ? `${leafIds.filter((id) => store.seen[id]).length} of ${leafIds.length}` : "");
@@ -42,7 +43,11 @@ export const goalFor = (id) => goalIds.find((g) => goals[g].gives.relic === id |
 export function reach(store, run) {
   if (dawn(run) && !store.dawns.includes(run.place)) store.dawns.push(run.place);
   const fresh = goalIds.filter((id) => !store.goals.includes(id) && goals[id].done(run, store));
-  for (const id of fresh) { store.goals.push(id); store.stubs += goals[id].gives.stubs ?? 0; const who = goals[id].gives.keeper; if (who && !store.keepers.includes(who)) store.keepers.push(who); const lamp = goals[id].gives.pane; if (lamp && !store.panes.includes(lamp)) store.panes.push(lamp); }
+  for (const id of fresh) grant(store, id);
   return fresh;
+}
+/** Marks one goal as done and hands over whatever it gives. */
+export function grant(store, id) {
+  store.goals.push(id); store.stubs += goals[id].gives.stubs ?? 0; const who = goals[id].gives.keeper; if (who && !store.keepers.includes(who)) store.keepers.push(who); const lamp = goals[id].gives.pane; if (lamp && !store.panes.includes(lamp)) store.panes.push(lamp);
 }
 export const giftName = ({ relic, charm, stubs, keeper, pane }) => (pane ? `${panes[pane].name} for your lamp, and ${stubs} stubs` : keeper ? `${keepers[keeper].name}, a keeper${stubs ? `, and ${stubs} stubs` : ""}` : relic ? `${relics[relic].name}, a relic` : charm ? `${charms[charm].name}, a charm` : `${stubs} stubs`);

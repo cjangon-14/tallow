@@ -2,6 +2,7 @@
 import { createRng } from "../engine/rng.js";
 import { TAU, C, canvas, blob, poly, oval, line, curve, limb, hand, candle, pressedFace, finish } from "./draw.js";
 import { bone, skull } from "./scenery.js";
+import { keeper } from "./keepers.js";
 
 export const SHOP = { w: 1000, h: 340 };
 /** Where the flames go, as shares of the picture, so that the page can make them move. */
@@ -10,13 +11,20 @@ export const shopFlames = [[0.076, 0.6], [0.118, 0.665], [0.925, 0.62], [0.4, 0.
 export const shopEye = [0.4335, 0.267];
 
 const done = new Map();
-export function drawShop(rgb, owed) {
-  const key = `${rgb}|${owed}`;
-  if (!done.has(key)) { done.clear(); done.set(key, paint(rgb, owed)); }
+/** `owed`: Judith is in the shop. `given`: her father is not wearing her ribbon any more. */
+export function drawShop(rgb, owed, given = false) {
+  const key = `${rgb}|${owed}|${given}`;
+  if (!done.has(key)) { done.clear(); done.set(key, paint(rgb, owed, given)); }
   return done.get(key);
 }
 
-function paint(rgb, owed) {
+/** Judith, on this side of the counter, looking up at him. */
+export function drawVisitor(g) {
+  const k = 1.6, z = 3.5, c = canvas(300 * k, 330 * k), a = c.getContext("2d"); a.scale(k, k); a.translate(150, 322); a.scale(z, z); keeper("judith")(a, { p: 0.6, idle: true });
+  g.drawImage(finish(c, k, 0.8, 0), 262 - 150, 54, 300, 330);
+}
+
+function paint(rgb, owed, given) {
   const { w, h } = SHOP, k = 1.6, c = canvas(w * k, h * k), g = c.getContext("2d"), r = createRng(77);
   g.scale(k, k);
   // Boards, black with years of smoke.
@@ -36,7 +44,7 @@ function paint(rgb, owed) {
     else { limb(g, C.waxDark, [[x, 20], [x, 20 + l]], 7.4, 8.4); limb(g, C.wax, [[x + 1, 21], [x + 1, 18 + l]], 3.4, 4); if (n > 0.86) pressedFace(g, x, 12 + l, 0.62, 0, 1); }
   }
   });
-  chandler(g, k);
+  chandler(g, k, given);
   // The counter, cut by a great many knives.
   g.fillStyle = "#160c06"; g.fillRect(0, 262, w, h); g.fillStyle = C.wood; g.fillRect(0, 250, w, 19); g.fillStyle = C.woodLight; g.fillRect(0, 250, w, 3); g.fillStyle = "#1c110a"; g.fillRect(0, 269, w, 5);
   for (let x = 8; x < w; x += 124) { g.fillStyle = "#2b1b10"; g.fillRect(x, 280, 112, 70); g.strokeStyle = "#4a301c"; g.lineWidth = 1.5; g.strokeRect(x + 5, 285, 102, 60); }
@@ -79,15 +87,15 @@ function window_(g) {
 }
 
 /** Amos Candler. A big, kind man. He has asked after your family. */
-function chandler(g, k) {
-  const c = canvas(320 * k, 268 * k), a = c.getContext("2d"); a.scale(k, k); a.translate(160, 4); amos(a);
+function chandler(g, k, given) {
+  const c = canvas(320 * k, 268 * k), a = c.getContext("2d"); a.scale(k, k); a.translate(160, 4); amos(a, given);
   g.drawImage(finish(c, k, 1.5, 0), 452 - 160, -4, 320, 268);
 }
 const glow = (g, x, y, r, ...cols) => { const f = g.createRadialGradient(x, y, 0, x, y, r); cols.forEach((c, i) => f.addColorStop(i / (cols.length - 1), c)); return f; };
 /** A shape, and then things painted on it that stop at its edge. */
 function mass(g, fill, pts, on) { blob(g, fill, pts); if (!on) return; g.save(); g.clip(); on(); g.restore(); }
 
-function amos(g) {
+function amos(g, given) {
   // A shirt that was white for his wedding.
   mass(g, glow(g, 6, 176, 128, "#a89878", "#7a6b51", "#3b3021"), [[-122, 268], [-120, 206], [-104, 160], [-62, 138], [0, 130], [62, 138], [104, 160], [120, 206], [122, 268]], () => {
     for (let x = -112; x < 116; x += 13) curve(g, "rgba(58,40,24,.4)", 1.7, [x * 0.62, 132], [x * 0.94, 176], [x, 268]);
@@ -107,7 +115,7 @@ function amos(g) {
   poly(g, "#3a2113", [[-32, 200], [34, 200], [30, 238], [-28, 238]]); poly(g, "#5a3620", [[-28, 204], [30, 204], [28, 212], [-26, 212]]); for (let x = -28; x < 32; x += 5) line(g, "#a8804c", 1, [x, 202.6], [x + 2.4, 202.6]);
   for (const d of [-1, 1]) { poly(g, "#3a2113", [[d * 34, 156], [d * 44, 160], [d * 42, 134], [d * 30, 134]]); oval(g, C.brass, d * 38, 160, 4.4); oval(g, C.brassLight, d * 38 + 1, 159, 1.8); }
   // Hers. She had two, and she was wearing the other.
-  for (const d of [-1, 1]) { poly(g, "#a8905c", [[46, 180], [46 + d * 14, 172], [46 + d * 13, 189]]); poly(g, "#e6d3a0", [[46, 179], [46 + d * 11, 174.6], [46 + d * 9, 183]]); poly(g, d < 0 ? "#c9b27c" : "#a8905c", [[46, 181], [46 + d * 8, 199], [46 + d * 2, 197]]); } oval(g, "#f0e0b4", 46, 180, 3.4, 3);
+  if (!given) for (const d of [-1, 1]) { poly(g, "#a8905c", [[46, 180], [46 + d * 14, 172], [46 + d * 13, 189]]); poly(g, "#e6d3a0", [[46, 179], [46 + d * 11, 174.6], [46 + d * 9, 183]]); poly(g, d < 0 ? "#c9b27c" : "#a8905c", [[46, 181], [46 + d * 8, 199], [46 + d * 2, 197]]); } if (!given) oval(g, "#f0e0b4", 46, 180, 3.4, 3);
   // No neck to speak of. A neckerchief instead.
   blob(g, "#2c0d09", [[-46, 146], [-34, 128], [34, 128], [46, 146], [22, 160], [0, 166], [-22, 160]]); blob(g, "#6a2016", [[-38, 145], [-26, 134], [30, 134], [40, 146], [18, 156], [2, 160], [-18, 154]]); poly(g, "#55180f", [[-4, 154], [8, 154], [20, 178], [6, 172], [-6, 182]]); for (const [x, y] of [[-26, 144], [-12, 151], [14, 151], [28, 144]]) oval(g, C.linen, x, y, 1.6);
   head(g);

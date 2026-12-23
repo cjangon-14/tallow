@@ -10,14 +10,15 @@ import { buildSprites } from "./render/sprites.js";
 import { createRenderer } from "./render/renderer.js";
 import { createAudio } from "./audio.js";
 import { createInput } from "./input.js";
+import { createPad } from "./pad.js";
 import { createUi } from "./ui.js";
 import { createVitals } from "./render/vitals.js";
 import { createMinimap } from "./render/minimap.js";
 import { publishTextures } from "./render/materials.js";
 import { load, save, wipe, addBest, mark, toCode, fromCode } from "./store.js";
-import { dayNumber, dailyNight, resultOf, keepDaily, settleDaily, playedDaily, shareText } from "./daily.js";
+import { dayNumber, dailyNight, resultOf, keepDaily, settleDaily, playedDaily, shareText, weeklyNight, weekKey, isWeek, keepWeekly, playedWeekly, PRIZE } from "./daily.js";
 import { record, REWARD } from "./register.js";
-import { reach, unlocked } from "./goals.js";
+import { reach, grant, unlocked } from "./goals.js";
 import { push, pull, forget, newWords, readWords, wrongWord, markOf } from "./cloud.js";
 import { app, startApp } from "./app.js";
 import { BOARD, readBoard, readWeek, sendScore, rename, leaveBoard, newId } from "./board.js";
@@ -43,6 +44,18 @@ let guide = createGuide(store.taught);
 const touch = matchMedia("(pointer: coarse)").matches;
 const setup = { keeper: store.keeper, night: store.nights, omens: [], omen: null, vows: [] };
 const input = createInput(canvas, document.getElementById("stick"), () => mode === "play", store.settings);
+const pad = createPad({
+  screen: document.getElementById("screen"), playing: () => mode === "play", pause: () => pause(),
+  // The skill button is also the yes button, so one pressed late must not answer what has only just come up.
+  ready: () => performance.now() - shownAt > 700,
+  changed: (names) => {
+    document.querySelector("#skill .keys").textContent = names?.mark ?? "Space";
+    // Most browsers want a click or a key before they let a page make any sound, and a controller is neither.
+    if (names && navigator.userActivation && !navigator.userActivation.hasBeenActive) ui.caption("Controller ready. If there is no sound, click or press any key once", 6000);
+  },
+  gone: () => { if (mode === "play") { pause(); ui.caption("The controller is gone", 4000); } },
+});
+const steer = () => { const a = input.read(), b = pad.read(); return { x: a.x + b.x, y: a.y + b.y, skill: a.skill || b.skill }; };
 const sides = () => { document.body.classList.toggle("lefty", store.settings.lefty && touch); document.body.classList.toggle("locked", store.settings.stick === "locked" && touch); };
 /** Browsers only allow this straight after a press, so it is asked for by whatever starts the night. */
 function fill(on) {
@@ -52,7 +65,7 @@ function fill(on) {
 }
 // Leaving full screen by a swipe or Escape should never cost anybody the night.
 document.addEventListener("fullscreenchange", () => { if (!document.fullscreenElement) pause(); });
-const buzz = (ms) => { if (store.settings.buzz && touch) navigator.vibrate?.(ms); };
+const buzz = (ms) => { if (!store.settings.buzz) return; if (pad.on) pad.rumble(ms); else if (touch) navigator.vibrate?.(ms); };
 const BUZZ = { hurt: 28, level: [18, 40, 18], evolve: [30, 50, 60], skill: 22, relight: 80, dead: 160, boss: [60, 80, 60] };
 
 /* Grain: one small noise tile, moved about by CSS. */
@@ -84,6 +97,7 @@ function newOmens() {
   setup.omen = setup.omens[0] ?? null;
 }
 
+/** `daily` is a daily night or a weekly challenge: something fixed, that is the same for everyone. */
 function begin(seed = (Math.random() * 2 ** 32) >>> 0, where = null, daily = null) {
   endLeft(); claim();
   const tonight = daily ? [] : store.tonight.splice(0);
@@ -93,11 +107,11 @@ function begin(seed = (Math.random() * 2 ** 32) >>> 0, where = null, daily = nul
   if (first) where ??= "yard";
   setup.place = where ?? placeIds.filter((id) => id !== setup.place)[Math.floor(Math.random() * (setup.place ? placeIds.length - 1 : placeIds.length))];
   // Nothing bought or unlocked comes along on a daily night, so that everyone starts level.
-  run = createRun(daily ? { ...daily, night: 0, meta: {} } : { seed, place: setup.place, keeper: setup.keeper, night: setup.night, meta: store.meta, omen: setup.omen, unlocked: unlocked(store.goals), tonight, vows: store.wins ? setup.vows : [], gentle: first, leaves: lying(setup.place).filter((id) => !store.seen[id]) });
-  run.daily = daily?.day ?? 0;
+  run = createRun(daily ? { ...daily, night: 0, meta: {} } : { seed, place: setup.place, keeper: setup.keeper, night: setup.night, meta: store.meta, omen: setup.omen, unlocked: unlocked(store.goals), tonight, brings: setup.keeper === "judith" && store.home ? ["ribbon"] : [], vows: store.wins ? setup.vows : [], gentle: first, leaves: lying(setup.place).filter((id) => !store.seen[id]) });
+  run.daily = daily?.day ?? 0; run.week = daily?.key ?? 0;
   if (run.vows.includes("two")) for (const id of placeIds) sprites.land(id);
   // The try is spent at the door, or closing the page would be a way to have another.
-  run.counts = !!daily && keepDaily(store, resultOf(run, run.daily));
+  run.counts = run.daily > 0 && keepDaily(store, resultOf(run, run.daily));
   if (run.counts) save(store);
   show(); keepNight(run);
   mode = "play"; left = 0; botMove = null; guide = createGuide(store.taught);
@@ -130,7 +144,7 @@ function endLeft() {
   try {
     if (run.status !== "won") { run.status = "dead"; run.by = "fever"; }
     settle();
-    if (run.counts) post(resultOf(run, run.daily));
+    if (run.counts) post(resultOf(run, run.daily)); else if (run.week) post(playedWeekly(store, run.week));
   } catch { /* from a version too different to read */ }
   run = null;
   return store.stubs - had;
@@ -160,6 +174,7 @@ function settle() {
   const fresh = record(store.seen, run, paid.noted); store.stubs += fresh.length * REWARD; paid.fresh.push(...fresh);
   paid.goals.push(...reach(store, run));
   if (run.endless && run.t - run.dawnAt > store.endless.t) { paid.further = true; store.endless = { t: Math.floor(run.t - run.dawnAt), kills: run.kills }; }
+  if (run.week && run.status !== "play" && !paid.week) { paid.week = keepWeekly(store, resultOf(run, run.week)); if (paid.week.first) store.stubs += PRIZE; }
   if (run.counts) settleDaily(store, resultOf(run, run.daily));
   if (run.status !== "play" && !paid.listed) { paid.listed = true; paid.rank = addBest(store, { t: run.t, kills: run.kills, level: run.level, won, night: run.nightIndex, keeper: run.keeper, vows: run.vows.length }); }
   save(store);
@@ -168,17 +183,17 @@ function settle() {
 
 function finish() {
   const paid = settle(); dropNight(); run.over = true;
-  const daily = run.daily ? { result: resultOf(run, run.daily), counted: run.counts } : null;
+  const daily = run.week ? { result: resultOf(run, run.week), counted: true, ...paid.week } : run.daily ? { result: resultOf(run, run.daily), counted: run.counts } : null;
   run.counts = false;
   ui.showHud(false); ui.quiet(); input.clear();
   mode = "menu"; shownAt = performance.now();
   ui.screens.end(run, { ...paid, daily });
-  (daily?.counted ? post(daily.result) : Promise.resolve()).then(sync);
+  (daily?.counted ? post(run.week ? playedWeekly(store, run.week) : daily.result) : Promise.resolve()).then(sync);
 }
 
-/** The sun is up. Go in, or do not. A daily night always ends here, so that every score means the same thing. */
+/** The sun is up. Go in, or do not. A daily night or a weekly challenge always ends here, so that every score means the same thing. */
 function atDawn() {
-  if (run.daily) return finish();
+  if (run.daily || run.week) return finish();
   settle(); keepNight(run);
   ui.showHud(false); ui.quiet(); input.clear();
   mode = "menu"; shownAt = performance.now();
@@ -204,7 +219,7 @@ onTaken(() => { if (run && !run.over && run.status !== "dead") { run = null; hom
 addEventListener("pagehide", keep);
 document.addEventListener("visibilitychange", () => { if (document.hidden) keep(); });
 
-function pause() { if (mode !== "play") return; mode = "paused"; ui.hint(null); input.clear(); ui.screens.pause(run); audio.play({ t: "ui" }); }
+function pause() { if (mode !== "play") return; mode = "paused"; ui.hint(null); input.clear(); pad.clear(); ui.screens.pause(run); audio.play({ t: "ui" }); }
 function resume() { fill(true); sides(); ui.hide(); mode = "play"; left = 0; input.clear(); }
 
 /** Across the counter. Every price is paid here and nowhere else. */
@@ -228,6 +243,21 @@ function trade(name, value, el) {
   ui.screens.shop(said); refocus(`${name}:${value}`);
 }
 
+/** Judith goes home, once. Without a value it starts from the beginning; otherwise it says what was pressed. */
+let home2 = null;
+function homecoming(value) {
+  const h = text.homecoming;
+  if (value === undefined) { home2 = { at: 0, answer: 0 }; audio.play({ t: "doorbell" }); }
+  else if (!home2) return;
+  else { home2.at++; if (h.asks.some(([id]) => id === value)) home2.answer = Number(value); }
+  const lines = [...h.before, ...(home2.answer ? [...h.after[home2.answer], ...h.last] : [])], i = home2.at;
+  // By the second of the last lines he has given her the ribbon.
+  if (i < lines.length) return ui.screens.homecoming(lines[i], i === h.before.length - 1 ? h.asks : null, i > lines.length - h.last.length && home2.answer > 0);
+  store.home = home2.answer; home2 = null; store.keeper = "judith";
+  if (!store.goals.includes("home")) grant(store, "home");
+  store.seen.ribbon ??= 1; save(store); audio.play({ t: "path" }); ui.screens.homegift(); sync();
+}
+
 /** Everything a button can ask for. */
 function act(name, value, el) {
   audio.start();
@@ -236,7 +266,9 @@ function act(name, value, el) {
   else if (name === "carryon") carryOn();
   else if (name === "putdown") { keep(); home(); }
   else if (name === "setup") { newOmens(); ui.screens.setup(setup); }
-  else if (["shop", "best", "settings", "help", "register", "daily", "goals"].includes(name)) ui.screens[name]();
+  else if (name === "shop" && setup.keeper === "judith" && store.keepers.includes("judith") && !store.home) homecoming();
+  else if (name === "scene") homecoming(value);
+  else if (["shop", "best", "settings", "help", "register", "daily", "weekly", "goals"].includes(name)) ui.screens[name]();
   else if (name === "keeper") {
     if (!store.keepers.includes(value)) { if (keepers[value].goal || store.stubs < keepers[value].cost) return; store.stubs -= keepers[value].cost; store.keepers.push(value); save(store); }
     setup.keeper = value; ui.screens.setup(setup); refocus(`keeper:${value}`);
@@ -249,6 +281,7 @@ function act(name, value, el) {
   else if (name === "answer") { if (performance.now() - shownAt < 400) return; if (answer(run, value === "yes")) { flush(); after(); } }
   else if (name === "path") { if (performance.now() - shownAt < 400) return; if (choosePath(run, Number(value))) { flush(); after(); } }
   else if (name === "startdaily") { const n = dailyNight(dayNumber()); begin(n.seed, n.place, n); }
+  else if (name === "startweekly") { const n = weeklyNight(weekKey(dayNumber())); begin(n.seed, n.place, n); }
   else if (name === "board") openBoard(Number(value));
   else if (name === "week") openWeek(Number(value));
   else if (name === "install") { if (app.install === "ask") app.ask().then(retitle); else ui.screens.install(); }
@@ -284,7 +317,7 @@ function act(name, value, el) {
 /** The server has the last word on what somebody is called. */
 function signed(day, data) {
   if (data.you) Object.assign(store.board, data.you);
-  store.board.sent = day; save(store);
+  store.board[isWeek(day) ? "week" : "sent"] = day; save(store);
 }
 /** Takes a name, typed or picked. Somebody already on the board keeps their scores under the new one. */
 async function sign(name) {
@@ -303,7 +336,7 @@ async function sign(name) {
 }
 async function leave(el) {
   el.disabled = true;
-  try { await leaveBoard(store.board.id); store.board = { id: "", name: "", tag: 0, sent: 0, auto: false }; save(store); sync(); if (document.getElementById("board")) openBoard(board.day); }
+  try { await leaveBoard(store.board.id); store.board = { id: "", name: "", tag: 0, sent: 0, week: 0, auto: false }; save(store); sync(); if (document.getElementById("board")) openBoard(board.day); }
   catch { el.disabled = false; el.textContent = "The board cannot be reached. Try again later"; }
 }
 
@@ -390,14 +423,14 @@ let board = null;
 /** A scored night still being played. The board keeps the first score it is given, so an unfinished one must never reach it. */
 const outOn = (day) => { const n = nightLeft(); return !!n?.counts && n.day === day && playable(); };
 async function openBoard(day, sign = false) {
-  const mine = playedDaily(store, day), out = outOn(day), b = board = { day, out, names: board?.day === day && board.names ? board.names : [...new Set([store.board.name, ...someNames()])].filter(Boolean).slice(0, 3), wait: true };
+  const wk = isWeek(day), mine = wk ? playedWeekly(store, day) : playedDaily(store, day), out = outOn(day), b = board = { day, out, names: board?.day === day && board.names ? board.names : [...new Set([store.board.name, ...someNames()])].filter(Boolean).slice(0, 3), wait: true };
   ui.screens.board(b);
   try {
-    const send = mine && !out && (sign || store.board.auto || store.board.sent === day);
+    const send = mine && !out && (sign || store.board.auto || store.board[wk ? "week" : "sent"] === day);
     b.data = await (send ? sendScore(store.board, mine) : readBoard(day));
     if (send) signed(day, b.data);
   } catch (e) {
-    b.error = { 400: "The board would not take that score. It only takes today's night.", 429: "That was too many at once. Wait a minute and try again." }[e.status] ?? "The board cannot be reached. Your score is safe on this device.";
+    b.error = { 400: `The board would not take that score. It only takes ${wk ? "this week's challenge" : "today's night"}.`, 429: "That was too many at once. Wait a minute and try again." }[e.status] ?? "The board cannot be reached. Your score is safe on this device.";
   }
   b.wait = false;
   // They may have gone somewhere else while it was being read.
@@ -413,7 +446,7 @@ async function openWeek(day) {
 }
 /** The result of a daily night, as text to paste anywhere. Phones get their own share sheet. */
 async function share(day) {
-  const result = playedDaily(store, day), note = document.getElementById("shared");
+  const result = isWeek(day) ? playedWeekly(store, day) : playedDaily(store, day), note = document.getElementById("shared");
   if (!result) return;
   const words = shareText(result, /^https?:$/.test(location.protocol) && !/^(localhost|127\.|\[::1)/.test(location.hostname) ? location.origin + location.pathname : "");
   const say = (s) => { note.textContent = s; };
@@ -463,7 +496,8 @@ function present(e) {
   if (store.settings.hints) guide.hear(e);
   if (e.t === "face" && !store.settings.scares) return audio.play({ t: "scream" }, run);
   audio.play(e, run);
-  if (e.t === "take") { const said = text.picked(e, run); if (said) { view.note(said); buzz(18); } }
+  { const said = text.told(e); if (said) view.note(said, ui.titled()); }
+  if (e.t === "take") { const said = text.picked(e, run); if (said) { view.note(said, ui.titled()); buzz(18); } }
   if (BUZZ[e.t]) buzz(BUZZ[e.t]);
   const say = (l, ms) => store.settings.captions && ui.caption(l, ms);
   if (e.t === "face") view.showFace();
@@ -494,18 +528,19 @@ function frame(now) {
   requestAnimationFrame(frame);
   const raw = Math.min(250, now - last); last = now;
   const dt = Math.min(0.1, raw / 1000);
+  pad.poll(now, dt);
   if (mode === "play") {
     left += dt * speed;
     let n = 0;
     while (left >= STEP && mode === "play" && n++ < 6 * speed) {
       left -= STEP;
       if (bot && (botN++ % 6 === 0 || !botMove)) botMove = bot.botInput(run);
-      step(run, STEP, bot ? botMove : input.read());
+      step(run, STEP, bot ? botMove : steer());
       if (run.events.length) flush();
       if (["levelup", "reliquary", "bargain", "path"].includes(run.status)) { if (bot) while (bot.botAnswer(run)); else open(); }
     }
     if (left > STEP * 6) left = 0; // a stall is not paid back as a burst
-    ui.hint(store.settings.hints && mode === "play" ? guide.step(run, dt, { touch, map: store.settings.map }) : null, guide.current === "skill");
+    ui.hint(store.settings.hints && mode === "play" ? guide.step(run, dt, { touch, map: store.settings.map, pad: pad.on ? pad.names : null }) : null, guide.current === "skill");
     if (mode === "play") input.rest();
     ui.hud(run); vitals(run, now / 1000, dt); minimap(run, now / 1000, dt);
     view.pace(raw);

@@ -68,7 +68,7 @@ test("names from the lists always pass, and the page trusts nothing it is sent",
 });
 
 test("who you are on the board is saved, moves with your progress, and is checked", () => {
-  const none = { id: "", name: "", tag: 0, sent: 0, auto: false }, who = { id: newId(), name: "Old Wick", tag: 315, sent: 4, auto: true }; assert.deepEqual(mergeSave({ board: who }).board, who);
+  const none = { id: "", name: "", tag: 0, sent: 0, week: 0, auto: false }, who = { id: newId(), name: "Old Wick", tag: 315, sent: 4, week: 0, auto: true }; assert.deepEqual(mergeSave({ board: who }).board, who);
   assert.deepEqual(mergeSave({ board: { id: "zz", name: "Bad  <Name>", tag: 1e6, sent: -1, auto: 1 } }).board, none); assert.deepEqual(mergeSave({}).board, none);
   const s = mergeSave({ board: who }); assert.deepEqual(fromCode(toCode(s)).board, who);
 });

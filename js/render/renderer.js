@@ -4,6 +4,7 @@
  * few things that show through the dark (eyes, telegraphs, the watcher).
  */
 import { boons } from "../engine/boons.js";
+import { PRAYER } from "../engine/happenings.js";
 import { pickups } from "../text.js";
 import { weaponStats } from "../engine/upgrades.js";
 import { struck } from "./sprites.js";
@@ -72,8 +73,8 @@ export function createRenderer(canvas, sprites, settings, look = {}) {
   resize();
 
   let notes = [];
-  /** Says what something did, over the keeper's head. Newer ones push older ones up. */
-  function note([title, line, rgb]) { notes = [{ title: title.replaceAll("0", "O"), line, rgb, t: 0 }, ...notes].slice(0, W < 680 || H < 480 ? 1 : 3); }
+  /** Says what something did, over the keeper's head. Newer ones push older ones up. `low` puts it by their feet, when there is something written above. */
+  function note([title, line, rgb], low = false) { if (low) notes = []; notes = [{ low, title: title.replaceAll("0", "O"), line, rgb, t: 0 }, ...notes].slice(0, W < 680 || H < 480 ? 1 : 3); }
   /** Outlined, so it can be read over anything. */
   function words(s, x, y, font, fill, edge) { g.font = font; g.lineJoin = "round"; g.lineWidth = edge; g.strokeStyle = "rgba(8,4,2,.9)"; g.strokeText(s, x, y); g.fillStyle = fill; g.fillText(s, x, y); }
   const loose = (d) => boons[d.kind] || ["oil", "broth", "lure", "passing"].includes(d.kind);
@@ -88,7 +89,7 @@ export function createRenderer(canvas, sprites, settings, look = {}) {
     const x = clamp(toX(px), Math.min(W / 2, 170), Math.max(W / 2, W - 170));
     let y = Math.max(toY(py) - 62 * zoom, H < 480 ? 166 : 0);
     for (const n of notes) {
-      n.t += dt;
+      n.t += dt; if (n.low) y = toY(py) + 78 * zoom + 21;
       const up = Math.min(1, n.t * 7), out = clamp((2.6 - n.t) * 2.5, 0, 1);
       g.globalAlpha = up * out;
       words(n.line, x, y - n.t * 5, 'italic 19px "Fell"', "#f6e8c2", 4);
@@ -140,6 +141,9 @@ export function createRenderer(canvas, sprites, settings, look = {}) {
     else if (e.t === "clamp") { fx.push({ k: "clamp", x: e.x, y: e.y, r: e.r, t: 0, life: 0.4 }); puff(e.x, e.y, 5, "#2b2422", 70, 3.5, 0.7, 40); }
     else if (e.t === "spit") puff(e.x + Math.cos(e.a) * 14, e.y - 30, 5, "#e0cc92", 60, 2.4, 0.45);
     else if (e.t === "splash") { puff(e.x, e.y, 9, "#dcc88e", 110, 3, 0.5); shake = Math.max(shake, 3); }
+    else if (e.t === "kneel") fx.push({ k: "toll", x: e.x, y: e.y, r: e.r, t: 0, life: 0.7, big: true });
+    else if (e.t === "lamplit") { corpseLights.push({ x: e.x, y: e.y - 40, t: 1, r: 260 }); fx.push({ k: "burst", x: e.x, y: e.y - 40, r: settings.flashes ? 120 : 40, t: 0, life: 0.35 }); puff(e.x, e.y - 20, 14, "#ffd58a", 150, 2.6, 0.6, 40); }
+    else if (e.t === "spill") puff(e.x, e.y, 2, "#d8c48a", 50, 2.6, 0.4);
     else if (e.t === "watcher") watcher = { a: e.a, t: 0, dur: e.dur };
     else if (e.t === "burst-out") shake = Math.max(shake, 9);
     else if (e.t === "skill") {
@@ -276,6 +280,9 @@ export function createRenderer(canvas, sprites, settings, look = {}) {
     floorwork(run);
     if (run.glow) { const w = run.glow, k = Math.min(1, w.t * 1.4), r = w.r * zoom; g.globalAlpha = k * 0.85; g.drawImage(sprites.warm, toX(w.x) - r * 1.3, toY(w.y) - r * 1.2, r * 2.6, r * 2.4); g.globalAlpha = k * 0.5; g.strokeStyle = "#ffc46a"; g.lineWidth = 2 * zoom; g.beginPath(); g.ellipse(toX(w.x), toY(w.y), r, r * 0.92, 0, 0, TAU); g.stroke(); g.globalAlpha = 1; if (Math.random() < 0.4) { const q = Math.random() * TAU, d = Math.random() * w.r; puff(w.x + Math.cos(q) * d, w.y + Math.sin(q) * d, 1, "#ffc46a", 20, 2, 0.8, 50); } }
     if (run.ward) circle(run.ward);
+    if (run.hap?.id === "round") for (const l of run.hap.lamps) if (!l.lit) { g.globalAlpha = 0.45 + Math.sin(time * 4) * 0.2; g.strokeStyle = "#ffc46a"; g.lineWidth = 2 * zoom; g.setLineDash([7 * zoom, 6 * zoom]); g.beginPath(); g.ellipse(toX(l.x), toY(l.y), 36 * zoom, 31 * zoom, 0, 0, TAU); g.stroke(); g.setLineDash([]); g.globalAlpha = 1; }
+    // Closing in while there is still time to stop, and then holding.
+    if (run.hap?.id === "prayer" && run.hap.part !== "walk") { const h = run.hap, warn = h.part === "warn", k = warn ? h.left / PRAYER.warn : 0, r = (30 + k * 90) * zoom; g.globalAlpha = warn ? 0.85 - k * 0.5 : 0.95; g.strokeStyle = warn ? "#f2d28c" : "#fff2cc"; g.lineWidth = (warn ? 2.5 : 4) * zoom; g.beginPath(); g.ellipse(toX(px), toY(py + 6), r, r * 0.86, 0, 0, TAU); g.stroke(); g.globalAlpha = 1; }
     if (run.pit) grave(run.pit);
     if (run.stats.smoulder && dawn <= 0) for (const e of run.enemies) if (e.lit && !e.hidden && Math.random() < 0.012) puff(e.x, e.y - e.r, 2, "#f0913a", 26, 2.4, 0.7, 60);
     for (const s of run.sites) site(s, py);
@@ -298,6 +305,9 @@ export function createRenderer(canvas, sprites, settings, look = {}) {
     eachProp((kind, x, y, key) => run.sites.some((q) => Math.abs(q.x - x) < 95 && y > q.y - 60 && y < q.y + 130) || features.some((f) => (f.kind === "pool" ? inPool({ ...f, r: f.r + 14 }, x, y - 6) : Math.hypot(f.x - x, f.y - y) < f.r + 34)) || visible.push({ y: kind === "tree" || kind === "willow" ? y : y - 90, py: y, x, prop: kind, key }));
     for (const c of dead) { c.t += dt; visible.push({ y: c.y - 14, x: c.x, c }); }
     dead = dead.filter((c) => c.t < c.burn + 2.5);
+    const hap = run.hap;
+    if (hap?.lamps) for (const l of hap.lamps) visible.push({ y: l.y, x: l.x, act: sprites.acts[l.lit ? "lamplit" : "lamp"] });
+    if (hap?.id === "cart") visible.push({ y: hap.y + 12, x: hap.x, act: sprites.acts.cart[Math.floor(time * 11) % 4], face: Math.cos(hap.a) < 0 ? -1 : 1 });
     visible.push({ y: py, x: px, hero: true });
     visible.sort((m, n) => m.y - n.y);
 
@@ -325,13 +335,14 @@ export function createRenderer(canvas, sprites, settings, look = {}) {
     }
     // Whatever is making them stronger can be seen on the ground they stand on.
     if (playing) Object.keys(run.boons).forEach((id, i) => { const left = run.boons[id], r = (50 + i * 9) * zoom; g.globalAlpha = left < 3 ? 0.35 + 0.3 * Math.sin(time * 9) ** 2 : 0.75; g.drawImage(sprites.glow[id], toX(px) - r, toY(py) - r * 0.6, r * 2, r * 1.2); }); g.globalAlpha = 1;
-    for (const v of visible) body(run, v, px, py);
+    for (const v of visible) if (v.act) sprite(v.act.img, v.act, v.x, v.y, v.face ?? 1); else body(run, v, px, py);
     // A keeper lost in the press still shows through it.
     if (playing) { g.globalAlpha = 0.38; const s = sprites.keepers[run.keeper], strip = run.player.moving ? s.sets.walk : s.sets.idle; sprite(strip[Math.floor(time * (run.player.moving ? 13 : 3.5)) % strip.length], s, px, py + 9, body.face ?? 1); g.globalAlpha = 1; }
     air(run, px, py, a, dt);
     darkness(run, px, py, a, dt);
     beyond(run, px, py, a, dt);
     if (run.status !== "dead" && run.status !== "won" && !settings.map) pointers(run);
+    if (run.hap?.id === "wind" && dawn <= 0) wind(run.hap, dt);
     signs(run, px, py, dt);
     overlays(run, dt);
   }
@@ -614,6 +625,8 @@ export function createRenderer(canvas, sprites, settings, look = {}) {
       if (b.type === "overseer") hole(b.x + b.face * 14, b.y - 50, b.state === "hit" || b.state === "stoke" ? 200 : 130, 0.75);
       if (b.type === "ferryman" && !b.hidden) hole(b.x + b.face * 52, b.y - 145, 95, 0.6);
     }
+    if (run.hap?.lamps) for (const l of run.hap.lamps) hole(l.x, l.y - 50, l.lit ? 170 + Math.sin(time * 5 + l.x) * 6 : 66, l.lit ? 1 : 0.7);
+    if (run.hap?.id === "cart") hole(run.hap.x, run.hap.y - 26, 118 + Math.sin(time * 7) * 5, 0.9);
     if (run.glow) hole(run.glow.x, run.glow.y, run.glow.r * 1.35, Math.min(1, run.glow.t));
     if (run.ward) hole(run.ward.x, run.ward.y, run.ward.r * 1.25, 0.8 * Math.min(1, run.ward.t));
     for (const c of corpseLights) { c.t -= dt; hole(c.x, c.y, c.r, clamp(c.t, 0, 1)); }
@@ -688,20 +701,35 @@ export function createRenderer(canvas, sprites, settings, look = {}) {
   /** With the map turned off, a poor box or reliquary that is off the screen: a small one at the edge, on the side it is on. */
   function pointers(run) {
     const pad = 30, top = Math.min(150, H * 0.24), low = Math.min(W < 680 ? 170 : 110, H * 0.24);
-    for (const it of [...run.drops, ...run.sites.filter((s) => !s.used)]) {
-      const place = !!sprites.sites[it.kind];
+    for (const it of [...run.drops, ...run.sites.filter((s) => !s.used), ...(run.hap?.lamps ?? []).filter((l) => !l.lit).map((l) => ({ ...l, kind: "lamp" }))]) {
+      const place = !!sprites.sites[it.kind] || it.kind === "lamp";
       if (!place && it.kind !== "poorbox" && it.kind !== "reliquary" && it.kind !== "cursebox" && it.kind !== "leaf") continue;
       const x = toX(it.x), y = toY(it.y - 14);
       if (x > 8 && x < W - 8 && y > 8 && y < H - 8) continue;
       // Slide it in along the line from the middle of the screen until it fits.
       const cx = W / 2, cy = H / 2, dx = x - cx, dy = y - cy;
       const k = Math.min((W / 2 - pad) / Math.max(1, Math.abs(dx)), (dy < 0 ? cy - top : cy - low) / Math.max(1, Math.abs(dy)));
-      const s = place ? sprites.sites[it.kind] : sprites.items[it.kind], ex = cx + dx * k, ey = cy + dy * k, a = Math.atan2(dy, dx), n = place ? 0.42 : 0.62;
+      const s = it.kind === "lamp" ? sprites.acts.lamp : place ? sprites.sites[it.kind] : sprites.items[it.kind], ex = cx + dx * k, ey = cy + dy * k, a = Math.atan2(dy, dx), n = place ? 0.42 : 0.62;
       g.globalAlpha = 0.5 + Math.sin(time * 3.4) * 0.14; g.drawImage(sprites.warm, ex - 42, ey - 42, 84, 84);
       g.globalAlpha = 0.85; g.drawImage(s.img, ex - (s.w / 2) * n, ey - (s.h * 0.5) * n - 4, s.w * n, s.h * n);
       g.fillStyle = "#d9b469"; g.save(); g.translate(ex + Math.cos(a) * 23, ey + Math.sin(a) * 23); g.rotate(a); g.beginPath(); g.moveTo(6, 0); g.lineTo(-3, -5); g.lineTo(-3, 5); g.fill(); g.restore();
     }
     g.globalAlpha = 1;
+  }
+
+  /** Streaks of it, going the way it is going, so that you can see which way to lean. */
+  let blown = [];
+  function wind(h, dt) {
+    const x = Math.cos(h.a), y = Math.sin(h.a), v = 520 * zoom * h.force, L = Math.hypot(W, H) / 2;
+    if (blown.length < 34) blown.push({ u: (Math.random() - 0.5) * 2 * L, s: (Math.random() - 0.5) * 2 * L, l: 40 + Math.random() * 90, k: 0.6 + Math.random() * 0.8, t: Math.random() * TAU });
+    g.save(); g.translate(W / 2, H / 2); g.rotate(h.a); g.lineCap = "round"; g.strokeStyle = "#d9d2ba";
+    for (const b of blown) {
+      b.u += v * b.k * dt; if (b.u > L) { b.u = -L; b.s = (Math.random() - 0.5) * 2 * L; }
+      g.globalAlpha = 0.24 * h.force * b.k; g.lineWidth = 1.6 * b.k; const w = Math.sin(time * 2 + b.t) * 7; g.beginPath(); g.moveTo(b.u - b.l, b.s); g.quadraticCurveTo(b.u - b.l / 2, b.s + w, b.u, b.s); g.stroke();
+    }
+    g.restore(); g.globalAlpha = 1;
+    // And one plain arrow by the keeper's feet.
+    const cx = W / 2 + x * 58 * zoom, cy = H / 2 + 14 * zoom + y * 52 * zoom; g.save(); g.translate(cx, cy); g.rotate(h.a); g.globalAlpha = 0.6 * h.force; g.fillStyle = "#efe6c8"; g.beginPath(); g.moveTo(11 * zoom, 0); g.lineTo(-6 * zoom, -8 * zoom); g.lineTo(-2 * zoom, 0); g.lineTo(-6 * zoom, 8 * zoom); g.fill(); g.restore(); g.globalAlpha = 1;
   }
 
   /** Fog rolls in and out, over everything. */

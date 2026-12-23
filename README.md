@@ -65,6 +65,7 @@ js/engine/   The rules. No DOM, no audio, no clock. Seeded, so a run can be repl
 js/render/   Figures, the three places, leather, skin, the heart and the lantern, all drawn in code
 js/audio.js  Drones, heartbeat, whispers, knocks, bells and a choir
 js/ui.js     Menus and heads-up display (ordinary HTML, usable by keyboard)
+js/pad.js    Controllers: walking, the skill, and moving through the menus
 js/text.js   Everything the parish says
 ```
 
@@ -78,9 +79,9 @@ Some decisions worth explaining:
 
 ## The board and online saves
 
-The daily night has a leaderboard. Progress can be kept online too. These are the only parts of the game with a server: a Cloudflare Worker and a D1 (SQLite) database, all in `server/`.
+The daily night and the weekly challenge each have a leaderboard. Progress can be kept online too. These are the only parts of the game with a server: a Cloudflare Worker and a D1 (SQLite) database, all in `server/`.
 
-- **Private by design.** There are no accounts. Names are typed or picked, checked for rude words on the server, and shown to everyone. A row holds the night, the name, the result and a random number, and is deleted after 30 days.
+- **Private by design.** There are no accounts. Names are typed or picked, checked for rude words on the server, and shown to everyone. A row holds the night, the name, the result and a random number, and is deleted after 30 days, or eight weeks for the weekly challenge.
 - **Two people can share a name, never a number.** The database refuses the same pair twice, even at the same moment.
 - **Six words instead of an account.** The browser works out a key from them with PBKDF2 and sends only that, so the words themselves are never stored anywhere but the player's device.
 - **The browser's save comes first.** Every online save carries a version, so an old copy cannot replace a newer one. If two devices have both moved on, the player chooses.

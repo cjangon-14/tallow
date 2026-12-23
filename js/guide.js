@@ -10,12 +10,12 @@ const ripe = (run) => run.weapons.find((w) => !w.evolved && w.level >= MAX_LEVEL
 
 /** In order of importance. `when` starts a hint, `did` is the event that ends it early. */
 export const lessons = {
-  move: { when: (r) => r.t > 0.8, over: (r, s) => s.walked > 150, say: (r, o) => (o.touch ? "Press anywhere and drag to walk." : "Walk with WASD or the arrow keys.") },
+  move: { when: (r) => r.t > 0.8, over: (r, s) => s.walked > 150, say: (r, o) => (o.pad ? "Walk with the left stick." : o.touch ? "Press anywhere and drag to walk." : "Walk with WASD or the arrow keys.") },
   weapons: { when: (r, s) => s.taught("move") && r.enemies.length > 0, say: () => "Your weapons strike by themselves. All you have to do is keep moving." },
   strike: { when: (r) => near(r, r.strikes.filter((x) => x.dmg), 150), say: () => "Red marks on the ground show where a blow will land. Step out of them." },
   hurt: { when: (r) => r.player.hp < r.player.maxHp * 0.45, say: (r, o) => `You are badly hurt. Look for a bowl of broth${o.map ? ", one of the gold marks on the map" : " just outside the light"}.` },
   tallow: { tell: true, when: (r) => near(r, r.drops.filter((d) => d.kind === "tallow"), 240), did: (e) => e.t === "take" && e.kind === "tallow", say: () => "Walk near the tallow they leave behind. It fills your lamp, and enough of it gives you a level." },
-  skill: { when: (r) => r.skillT <= 0 && (r.t > 45 || r.enemies.filter((e) => Math.hypot(e.x - r.player.x, e.y - r.player.y) < 130).length > 5), did: (e) => e.t === "skill", say: (r, o) => { const k = keepers[r.keeper].skill; return `${o.touch ? "Tap the round button" : "Press Space"} for ${k.name}. ${k.text}.`; } },
+  skill: { when: (r) => r.skillT <= 0 && (r.t > 45 || r.enemies.filter((e) => Math.hypot(e.x - r.player.x, e.y - r.player.y) < 130).length > 5), did: (e) => e.t === "skill", say: (r, o) => { const k = keepers[r.keeper].skill; return `${o.pad ? `Press ${o.pad.a}` : o.touch ? "Tap the round button" : "Press Space"} for ${k.name}. ${k.text}.`; } },
   lamp: { tell: true, when: (r) => r.oil < r.stats.oilMax * 0.45, did: (e) => e.t === "take" && e.kind === "oil", say: () => "Your lamp is running low. The light shrinks, and they are faster in the dark. Gather tallow or find oil." },
   boon: { when: (r) => near(r, r.drops.filter((d) => boons[d.kind]), 340), did: (e) => e.t === "take" && !!boons[e.kind], say: () => "Something is glowing nearby. Walk into it, and it makes you stronger for a few seconds." },
   box: { when: (r) => r.t > 60 && r.drops.some((d) => d.kind === "poorbox"), did: (e) => e.t === "take" && e.kind === "poorbox", say: (r, o) => (o.map ? "The small chests on the map are poor boxes. Walk into one to open it." : "The arrows at the edge point to poor boxes. Walk into one to open it.") },

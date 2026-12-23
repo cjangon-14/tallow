@@ -23,7 +23,7 @@ import { stepPlace, placeIds, WADE } from "./places.js";
 export { answer, stayOut, choosePath };
 export const STEP = 1 / 60;
 
-export function createRun({ seed = 1, keeper = "maud", night = 0, meta = {}, omen = null, unlocked = [], tonight = [], vows = [], gentle = false, leaves = [], place = placeIds[(seed >>> 0) % placeIds.length] } = {}) {
+export function createRun({ seed = 1, keeper = "maud", night = 0, meta = {}, omen = null, unlocked = [], tonight = [], brings = [], vows = [], gentle = false, leaves = [], place = placeIds[(seed >>> 0) % placeIds.length] } = {}) {
   const rng = createRng(seed);
   const run = {
     seed, rng, keeper, place, near: [], nearT: 0, beat: 0, wading: false, snag: 0, pull: null, skillT: 0, skillMax: 1, path: null, second: 0, glow: null, alight: 0, pit: null, sun: null, smoulderT: 0, tonight, vows: [...vows], boons: {}, hap: null, haps: [], hapAt: 125, lastHap: null, unlocked, gentle, sites: [], bargain: null, endless: false, dawnAt: 0, hurtAt: 0,
@@ -43,6 +43,8 @@ export function createRun({ seed = 1, keeper = "maud", night = 0, meta = {}, ome
   run.oil = run.stats.oilMax;
   run.rerolls = run.stats.rerolls;
   run.revives = run.stats.revives;
+  // Whatever a keeper never goes out without.
+  for (const id of brings) applyUpgrade(run, { kind: "relic", id, n: 1 });
   if (tonight.includes("key")) applyUpgrade(run, rollRelic(run, "crowned"));
   return run;
 }
@@ -244,6 +246,7 @@ function levelCheck(run) {
   if (run.xp < run.need) return;
   run.xp -= run.need;
   run.level++;
+  if (run.stats.mend) heal(run, run.stats.mend);
   run.need = xpNeed(run.level);
   run.offers = drawOffers(run);
   run.status = "levelup";

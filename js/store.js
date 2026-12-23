@@ -7,6 +7,7 @@ import { readWords } from "./cloud.js";
 import { goals, goalIds, lettersRead } from "./goals.js";
 import { vowIds, harder } from "./engine/vows.js";
 import { placeIds } from "./engine/places.js";
+import { isWeek } from "./daily.js";
 
 const KEY = "tallow:v1";
 const calm = typeof matchMedia === "function" && matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -15,7 +16,7 @@ const coarse = typeof matchMedia === "function" && matchMedia("(pointer: coarse)
 
 const fresh = () => ({
   settings: { volume: 0.8, ambience: 0.9, effects: 0.85, shake: calm ? 0 : 0.8, flashes: !calm, scares: true, captions: true, hints: true, map: true, stick: "dynamic", lefty: false, full: coarse, buzz: true, spin: true },
-  stubs: 0, meta: {}, tonight: [], panes: ["amber"], pane: "amber", keepers: ["maud"], keeper: "maud", nights: 0, best: [], runs: 0, wins: 0, seen: {}, taught: [], goals: [], dawns: [], marks: {}, endless: { t: 0, kills: 0 }, daily: { streak: 0, best: 0, nights: [] }, board: { id: "", name: "", tag: 0, sent: 0, auto: false }, cloud: { words: "", rev: 0, at: 0, mark: "" },
+  stubs: 0, meta: {}, tonight: [], panes: ["amber"], pane: "amber", keepers: ["maud"], keeper: "maud", nights: 0, best: [], runs: 0, wins: 0, seen: {}, taught: [], goals: [], dawns: [], marks: {}, endless: { t: 0, kills: 0 }, home: 0, daily: { streak: 0, best: 0, nights: [] }, weekly: { nights: [] }, board: { id: "", name: "", tag: 0, sent: 0, week: 0, auto: false }, cloud: { words: "", rev: 0, at: 0, mark: "" },
 });
 
 export function mergeSave(raw) {
@@ -49,8 +50,11 @@ export function mergeSave(raw) {
     out.daily.nights = raw.daily.nights.filter((n) => n && [n.day, n.score, n.t, n.kills, n.bosses].every(whole)).map(({ day, score, t, kills, bosses, won }) => ({ day, score, t, kills, bosses, won: !!won })).sort((a, b) => b.day - a.day).slice(0, 14);
     out.daily.streak = Math.floor(num(raw.daily.streak, 0)); out.daily.best = Math.floor(num(raw.daily.best, 0));
   }
+  if (Array.isArray(raw.weekly?.nights)) out.weekly.nights = raw.weekly.nights.filter((n) => n && [n.day, n.score, n.t, n.kills, n.bosses].every((v) => Number.isInteger(v) && v >= 0) && isWeek(n.day)).map(({ day, score, t, kills, bosses, won, dawn, tries }) => ({ day, score, t, kills, bosses, won: !!won, dawn: !!dawn, tries: Math.max(1, Math.floor(num(tries, 1))) })).sort((a, b) => b.day - a.day).slice(0, 10);
+  // Whether Judith has been home, and what she told him.
+  if ([1, 2].includes(raw.home) && out.keepers.includes("judith")) { out.home = raw.home; if (!out.goals.includes("home")) out.goals.push("home"); }
   const b = raw.board;
-  if (b && typeof b === "object") out.board = { id: /^[0-9a-f]{32}$/.test(b.id) ? b.id : "", name: isName(b.name) ? b.name : "", tag: Number.isInteger(b.tag) && b.tag > 0 && b.tag < 10000 ? b.tag : 0, sent: Math.floor(num(b.sent, 0)), auto: b.auto === true };
+  if (b && typeof b === "object") out.board = { id: /^[0-9a-f]{32}$/.test(b.id) ? b.id : "", name: isName(b.name) ? b.name : "", tag: Number.isInteger(b.tag) && b.tag > 0 && b.tag < 10000 ? b.tag : 0, sent: Math.floor(num(b.sent, 0)), week: Math.floor(num(b.week, 0)), auto: b.auto === true };
   const c = raw.cloud;
   if (c && readWords(c.words)) out.cloud = { words: readWords(c.words), rev: Math.floor(num(c.rev, 0)), at: num(c.at, 0), mark: String(c.mark ?? "").slice(0, 12) };
   return out;

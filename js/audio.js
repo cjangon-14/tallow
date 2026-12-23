@@ -255,6 +255,16 @@ export function createAudio(settings) {
     sworn: () => { shriek(0.4, 1.1); thud(0.8); },
     left: () => hiss({ kind: "lowpass", f: 500, to: 120, dur: 0.9, gain: 0.2, a: 0.2, send: 0.5 }),
     hap: (e) => { bell(e.id === "funeral" ? 98 : 110, 0.24, 5); if (e.id === "feast") shriek(0.16, 1.2); else hiss({ kind: "lowpass", f: 260, to: 900, dur: 2.4, gain: 0.3, a: 1, send: 0.5 }); if (e.id === "funeral") sing([196, 175, 165], 2.4, 0.04); },
+    // A small bell with a rope that needs oil, and then the big one.
+    pray: () => { [0, 0.3, 0.6].forEach((at) => bell(330, 0.09, 1, 0, at)); },
+    kneel: () => { dip(0.25, 1.1); bell(98, 0.24, 3.4); sing([196, 233], 0.9, 0.05); },
+    amen: () => bell(392, 0.05, 1.6),
+    spill: (e, pan) => every("spill", 0.7) && hiss({ kind: "lowpass", f: 260, to: 170, dur: 0.6, gain: 0.26, a: 0.2, pan, send: 0.2 }),
+    gust: () => hiss({ kind: "lowpass", f: 220, to: 760, dur: 2.2, gain: 0.34, a: 0.9, send: 0.4 }),
+    // Each one is a step higher than the last.
+    lamplit: (e, pan) => { hiss({ kind: "lowpass", f: 240, to: 900, dur: 0.4, gain: 0.26, a: 0.06, pan }); bell([262, 294, 349, 392, 523][e.n - 1], 0.1, 2.2, pan * 0.4); },
+    alllit: () => [262, 330, 392, 523].forEach((f, i) => bell(f, 0.07, 2.8, 0, 0.25 + i * 0.11)),
+    doorbell: () => { [0, 0.16, 0.36].forEach((at, i) => bell(784 - i * 60, 0.05, 1.1, 0, at)); hiss({ kind: "lowpass", f: 420, to: 160, dur: 0.9, gain: 0.16, a: 0.1, at: 0.1 }); },
     path: () => { bell(196, 0.16, 3); bell(294, 0.1, 3); },
     boonend: () => tone({ type: "triangle", f: 330, to: 208, dur: 0.45, gain: 0.07, a: 0.03, send: 0.4 }),
     skillready: () => tone({ type: "triangle", f: 523, to: 520, dur: 0.5, gain: 0.05, a: 0.02, send: 0.6 }),

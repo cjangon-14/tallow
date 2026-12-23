@@ -132,6 +132,41 @@ export const sites = {
   },
 };
 
+/* Things that turn up for a minute and go again --------------------------- */
+export const acts = {
+  // One of the forty. Somebody has been round and put it out.
+  lamp(g) { lamppost(g, false); },
+  lamplit(g) { lamppost(g, true); },
+  // From the works, loaded past the boards. It has no horse, and nobody has remarked on it. Faces right.
+  cart(g, { p = 0 } = {}) {
+    for (const x of [-30, 27]) { wheel(g, x + 5, -15, 14, p, "#120b07", "#2a1a10"); }
+    line(g, C.woodDark, 6, [38, -20], [70, -10]); line(g, C.wood, 2.4, [38, -21], [69, -11.4]); line(g, C.woodDark, 5, [66, -18], [71, -2]);
+    // Under the sheet, and not quite under it.
+    for (const [x, y, a] of [[-34, -56, -2.2], [-6, -66, -1.5], [22, -58, -1]]) { limb(g, C.skinMid, [[x, y + 14], [x, y]], 6, 4.4); hand(g, C.skin, x, y, a, 12, 4, 0.8, 1.8); }
+    blob(g, C.waxDark, [[-46, -30], [-42, -54], [-24, -62], [-8, -56], [6, -66], [26, -58], [42, -50], [46, -30]]); blob(g, C.wax, [[-30, -34], [-26, -52], [-10, -52], [4, -60], [24, -53], [38, -46], [40, -33]]);
+    pressedFace(g, -16, -44, 1.15, -0.2, 1); pressedFace(g, 20, -44, 1.25, 0.18, 1);
+    poly(g, C.linenDark, [[-48, -36], [-44, -58], [-28, -64], [-30, -46], [-36, -34]]); curve(g, C.linenMid, 1.6, [-45, -56], [-36, -58], [-31, -46]);
+    poly(g, C.woodDark, [[-50, -36], [48, -36], [43, -14], [-45, -14]]); poly(g, C.wood, [[-46, -34], [45, -34], [43, -27], [-45, -27]]); poly(g, "#4a301c", [[-45, -25], [43, -25], [41, -17], [-43, -17]]);
+    for (const x of [-44, -14, 14, 40]) { g.fillStyle = C.ironDark; g.fillRect(x - 2, -38, 5, 25); g.fillStyle = C.iron; g.fillRect(x + 1, -37, 1.4, 22); }
+    // It has been running over for miles.
+    for (const [x, l] of [[-38, 26], [-24, 14], [-4, 30], [10, 17], [30, 24]]) { limb(g, C.waxDark, [[x, -36], [x, -36 + l]], 5, 4); limb(g, C.wax, [[x + 1, -36], [x + 1, -37 + l]], 2.2, 2); oval(g, C.wax, x + 0.4, -35 + l, 2.8, 4); }
+    for (const x of [-30, 27]) wheel(g, x, -13, 15, p, C.woodDark, "#8a6038");
+    curve(g, C.iron, 1.8, [44, -36], [50, -44], [54, -40]); flame(g, 54, -30, 9, -2); g.fillStyle = "rgba(255,190,90,.35)"; g.fillRect(48, -40, 12, 14); for (const x of [48, 60]) line(g, C.ironDark, 1.6, [x, -41], [x, -26]); line(g, C.ironDark, 3, [47, -41], [61, -41]); line(g, C.ironDark, 3, [47, -25], [61, -25]);
+  },
+};
+function wheel(g, x, y, r, p, rim, wood) {
+  g.save(); g.translate(x, y); g.rotate(p); for (let i = 0; i < 4; i++) { const a = (i / 4) * Math.PI; line(g, INK, 4, [-Math.cos(a) * r, -Math.sin(a) * r], [Math.cos(a) * r, Math.sin(a) * r]); line(g, wood, 2, [-Math.cos(a) * r, -Math.sin(a) * r], [Math.cos(a) * r, Math.sin(a) * r]); }
+  g.strokeStyle = INK; g.lineWidth = 6; g.beginPath(); g.arc(0, 0, r, 0, TAU); g.stroke(); g.strokeStyle = rim === C.woodDark ? C.wood : rim; g.lineWidth = 3; g.beginPath(); g.arc(0, 0, r, 0, TAU); g.stroke(); oval(g, C.ironDark, 0, 0, 4); oval(g, C.iron, 1, -1, 1.8); g.restore();
+}
+function lamppost(g, lit) {
+  blob(g, "#0f0b08", [[-14, 5], [-9, -5], [9, -5], [14, 5], [0, 9]]); poly(g, C.ironDark, [[-7, 0], [-4, -14], [4, -14], [7, 0]]); line(g, INK, 7, [0, -10], [0, -60]); line(g, C.ironDark, 5, [0, -10], [0, -60]); line(g, C.iron, 1.5, [1.4, -12], [1.4, -58]);
+  line(g, C.ironDark, 3.4, [-11, -54], [11, -54]); for (const x of [-11, 11]) oval(g, C.iron, x, -54, 2.2);
+  if (lit) { const f = g.createRadialGradient(0, -74, 1, 0, -74, 17); f.addColorStop(0, "#fffbe2"); f.addColorStop(0.45, "#ffd77e"); f.addColorStop(1, "#d98a34"); g.fillStyle = f; } else g.fillStyle = "#15100c";
+  g.beginPath(); g.moveTo(-8, -61); g.lineTo(8, -61); g.lineTo(13, -84); g.lineTo(-13, -84); g.fill();
+  if (lit) flame(g, 0, -63, 15); else { line(g, "#4b4338", 1, [-7, -80], [-3, -68]); line(g, C.waxDark, 5, [0, -62], [0, -68]); line(g, "#2b1a12", 1.4, [0, -68], [1.6, -73]); curve(g, "rgba(150,146,132,.6)", 1.6, [1.6, -74], [-2, -79], [3, -83]); }
+  for (const [a, b] of [[-8, -13], [8, 13], [0, 0]]) line(g, C.ironDark, a ? 2.6 : 1.4, [a, -61], [b, -84]); poly(g, INK, [[-17, -83], [-6, -97], [6, -97], [17, -83]]); poly(g, C.iron, [[1, -85], [2, -95], [5, -95], [13, -85]]); line(g, C.ironDark, 3, [0, -97], [0, -102]); line(g, C.ironDark, 3.4, [-9, -61], [9, -61]);
+}
+
 /* The ground -------------------------------------------------------------- */
 /** Trodden earth from tiled value noise: no two square feet alike, and no seam. */
 /** A tile of ground that repeats without a seam. `look` recolours it and can lay a floor over the top. */
