@@ -236,9 +236,13 @@ test("a poor box opens when it is reached, and a watched one wakes its guards", 
     assert.equal(r.status, "reliquary"); assert.equal(r.reward.length, 1); assert.equal(r.relics.length, 1);
     assert.equal(r.enemies.length > 0, !!v); closeReliquary(r); assert.equal(r.status, "play");
   }
-  const r = quietRun(); r.player.hp = r.player.maxHp = 1e6; let heard = 0;
-  for (let i = 0; i < 42 / STEP; i++) { step(r, STEP); heard += r.events.filter((e) => e.t === "box").length; r.events.length = 0; }
-  assert.equal(heard, 1); const b = r.drops.find((d) => d.kind === "poorbox"); assert.ok(Math.hypot(b.x, b.y) > r.light, "out in the dark");
+  const r = quietRun(); r.weapons = []; r.plan.elites = []; r.player.hp = r.player.maxHp = 1e6; let heard = 0;
+  step(r, STEP); const boxes = () => r.drops.filter((d) => d.kind === "poorbox"), first = boxes(); assert.equal(first.length, 4, "several at once");
+  assert.ok(first.every((b) => Math.hypot(b.x, b.y) > r.light), "out in the dark");
+  for (let i = 0; i < 150 / STEP; i++) { r.status = "play"; step(r, STEP); heard += r.events.filter((e) => e.t === "box").length; r.events.length = 0; }
+  assert.equal(heard, 1); assert.equal(boxes().length, 5, "and never more than five");
+  r.player.x = r.player.px = 9000; for (let i = 0; i < 2 / STEP; i++) { r.status = "play"; step(r, STEP); }
+  assert.equal(boxes().length, 5); assert.ok(boxes().every((b) => Math.hypot(b.x - r.player.x, b.y - r.player.y) < 2000), "none stranded");
 });
 
 test("the relics that change the rules do what they say", () => {

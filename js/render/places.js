@@ -76,7 +76,7 @@ export const pool = (g) => { blob(g, "#080c0a", [[-104, 2], [-92, -38], [-48, -5
 export const vent = (g) => { oval(g, "#0c0705", 0, 0, 50, 33); oval(g, C.ironDark, 0, 0, 46, 29.5); oval(g, "#120906", 0, 0, 39, 24); for (let i = -4; i <= 4; i++) { const x = i * 8.6, y = Math.sqrt(Math.max(0, 1 - (x / 40) ** 2)) * 25; line(g, C.ironDark, 4.5, [x, -y], [x, y]); line(g, C.iron, 1.4, [x + 1, -y], [x + 1, y]); } line(g, C.ironDark, 5, [-40, 0], [40, 0]); for (let i = 0; i < 8; i++) { const q = (i / 8) * TAU + 0.39; oval(g, C.iron, Math.cos(q) * 42.5, Math.sin(q) * 27, 2.3, 1.8); } hand(g, C.skinMid, -13, 9, -1.2, 12, 4, 0.9, 1.5); hand(g, C.skinMid, 14, 6, -1.7, 10, 4, 0.9, 1.5); };
 
 /* Ground: colour, what grows or lies on it, and any floor laid over the top ---------- */
-const mudFloor = (g, r, size, wrap) => { for (let i = 0; i < 16; i++) { const x = r.next() * size, y = r.next() * size, a = r.range(6, 17); wrap(x, y, 40, (u, v) => { oval(g, "rgba(8,13,11,.42)", u, v, a, a * 0.42); oval(g, "rgba(96,124,106,.16)", u - a * 0.2, v - a * 0.1, a * 0.55, a * 0.14); }); } };
+const mudFloor = (g, r, size, wrap) => { for (let i = 0; i < 8; i++) { const x = r.next() * size, y = r.next() * size, a = r.range(6, 17); wrap(x, y, 40, (u, v) => { oval(g, "rgba(8,13,11,.42)", u, v, a, a * 0.42); oval(g, "rgba(96,124,106,.16)", u - a * 0.2, v - a * 0.1, a * 0.55, a * 0.14); }); } };
 const boardFloor = (g, r, size) => {
   const rows = 12, h = size / rows;
   for (let y = 0; y < rows; y++) {

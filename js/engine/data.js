@@ -200,8 +200,8 @@ export const enemies = {
   under: { name: "Underfolk", hp: 46, speed: 92, dmg: 12, r: 17, xp: 4, mass: 9 },
   // Each of these belongs to one place. See places.js.
   saint: { name: "Weeping Saint", hp: 85, speed: 30, dmg: 11, r: 20, xp: 10, mass: 6 },
-  drowned: { name: "Drowned", hp: 50, speed: 44, dmg: 11, r: 14, xp: 2, mass: 1.4 },
-  stilt: { name: "Stilter", hp: 66, speed: 64, dmg: 15, r: 13, xp: 4, mass: 1.4 },
+  drowned: { name: "Drowned", hp: 64, speed: 51, dmg: 11, r: 14, xp: 2, mass: 1.4 },
+  stilt: { name: "Stilter", hp: 66, speed: 64, dmg: 15, r: 13, xp: 3, mass: 1.4 },
   stoker: { name: "Stoker", hp: 74, speed: 46, dmg: 12, r: 15, xp: 4, mass: 2 },
   melted: { name: "Half-Rendered", hp: 54, speed: 50, dmg: 10, r: 15, xp: 3, mass: 1.6 },
   deacon: { name: "The Long Deacon", hp: 5000, speed: 96, dmg: 22, r: 26, xp: 60, mass: 60, boss: true },

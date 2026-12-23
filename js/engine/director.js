@@ -24,7 +24,7 @@ export function planNight(rng, place = "yard") {
 
 export function createDirector() {
   return {
-    spawnT: 0, nextScare: 34, last: null, faces: 0, lastFace: -999, giftT: 14, boxT: 38, calm: 0,
+    spawnT: 0, nextScare: 34, last: null, faces: 0, lastFace: -999, giftT: 14, boxT: 100, boxed: false, calm: 0,
     pending: [], tension: 0, midBoss: false, render: false, seen: {},
   };
 }
@@ -190,17 +190,35 @@ function spawn(run, dt) {
   while (n-- > 0) spawnEnemy(run, pickType(run), ...outside(run, a + run.rng.range(-0.9, 0.9)));
 }
 
-/** The parish poor boxes. Well outside the light, and about a third of them are watched. */
+/**
+ * The parish poor boxes. Several are out there from the start, scattered, and more turn up
+ * as the night goes on. About a third of them are watched.
+ */
+const BOXES = 4, MOST_BOXES = 5;
+function placeBox(run) {
+  const p = run.player, others = run.drops.filter((x) => x.kind === "poorbox");
+  let x, y;
+  // Anywhere outside the light, and not on top of another one.
+  for (let tries = 0; tries < 12; tries++) {
+    const a = run.rng.next() * TAU, r = run.rng.range(400, 1400);
+    x = p.x + Math.cos(a) * r; y = p.y + Math.sin(a) * r;
+    if (others.every((o) => Math.hypot(o.x - x, o.y - y) > 450)) break;
+  }
+  run.drops.push(drop("poorbox", x, y, run.rng.chance(0.35) ? 1 : 0));
+  return Math.atan2(y - p.y, x - p.x);
+}
 function poorBoxes(run, dt) {
   const d = run.director, p = run.player;
-  if ((d.boxT -= dt) > 0) return;
-  d.boxT = run.rng.range(50, 66);
-  // One left far behind is lost. One still in reach is enough to be going on with.
-  run.drops = run.drops.filter((x) => x.kind !== "poorbox" || Math.hypot(x.x - p.x, x.y - p.y) < 1100);
-  if (run.drops.some((x) => x.kind === "poorbox")) return;
-  const a = run.rng.next() * TAU, r = run.rng.range(470, 620);
-  run.drops.push(drop("poorbox", p.x + Math.cos(a) * r, p.y + Math.sin(a) * r, run.rng.chance(0.35) ? 1 : 0));
-  run.events.push({ t: "box", a });
+  if (!d.boxed) { d.boxed = true; for (let i = 0; i < BOXES; i++) placeBox(run); }
+  const was = d.boxT;
+  d.boxT -= dt;
+  if (d.boxT > 0 && Math.floor(was) === Math.floor(d.boxT)) return;
+  // Once a second: any left far behind turn up somewhere nearer.
+  const lost = run.drops.filter((x) => x.kind === "poorbox" && Math.hypot(x.x - p.x, x.y - p.y) > 2000);
+  if (lost.length) { run.drops = run.drops.filter((x) => !lost.includes(x)); for (const _ of lost) placeBox(run); }
+  if (d.boxT > 0) return;
+  d.boxT = run.rng.range(105, 130);
+  if (run.drops.filter((x) => x.kind === "poorbox").length < MOST_BOXES) run.events.push({ t: "box", a: placeBox(run) });
 }
 
 /** They stand up all round the box, with one gap to run through. */

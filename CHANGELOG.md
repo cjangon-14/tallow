@@ -3,6 +3,11 @@
 To release a version: add a section here, then change the number in `js/version.js` and `package.json`.
 Fixes raise the last number (1.0.1), new content the middle one (1.1.0), and a big overhaul the first (2.0.0).
 
+## 2.5.0 (23 December 2026)
+
+- Poor boxes are scattered around the map from the start, several at once, and more turn up through the night
+- About half as many ponds in the Sunken Fen
+
 ## 2.4.0 (23 December 2026)
 
 Every place has its own boss, half way through the night.

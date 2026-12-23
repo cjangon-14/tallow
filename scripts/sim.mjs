@@ -31,10 +31,10 @@ for (const keeper of args.keeper ? [args.keeper] : Object.keys(keepers)) {
       if (n % 3600 === 0) levels.push(`${run.level}/${run.enemies.length}`);
       run.events.length = 0;
     }
-    out.push({ t: run.t, won: run.status === "won", level: run.level, kills: run.kills, by: run.by, bossAt, oil: oil / n, low: low / n, stubs: stubsEarned(run) });
+    out.push({ t: run.t, won: run.status === "won", level: run.level, kills: run.kills, by: run.by, bossAt, oil: oil / n, low: low / n, stubs: stubsEarned(run), relics: run.relics.reduce((a, x) => a + (x.n ?? 1), 0) });
     if ("verbose" in args) console.log(`${run.status} ${run.t.toFixed(0)}s L${run.level} k${run.kills} by ${run.by} boss ${bossAt?.toFixed(0)} oil ${(oil / n).toFixed(0)} low ${(100 * low / n).toFixed(0)}% stubs ${stubsEarned(run)} | ${levels.join(" ")} | ${describeBuild(run)}`);
   }
   const avg = (k) => out.reduce((a, o) => a + (o[k] ?? 0), 0) / out.length;
   const ts = out.map((o) => o.t).sort((a, b) => a - b);
-  console.log(`${keeper}: won ${out.filter((o) => o.won).length}/${RUNS}  median ${ts[RUNS >> 1].toFixed(0)}s  level ${avg("level").toFixed(1)}  kills ${avg("kills").toFixed(0)}  oil ${avg("oil").toFixed(0)}  stubs ${avg("stubs").toFixed(0)}  boss down ${out.filter((o) => o.bossAt).length} in ${(avg("bossAt") * RUNS / (out.filter((o) => o.bossAt).length || 1) - 210).toFixed(0)}s  killed by it ${out.filter((o) => ["deacon", "ferryman", "overseer"].includes(o.by)).length}  peak ${peak}  slowest step ${worst.toFixed(1)}ms`);
+  console.log(`${keeper}: won ${out.filter((o) => o.won).length}/${RUNS}  median ${ts[RUNS >> 1].toFixed(0)}s  level ${avg("level").toFixed(1)}  kills ${avg("kills").toFixed(0)}  oil ${avg("oil").toFixed(0)}  stubs ${avg("stubs").toFixed(0)}  relics ${avg("relics").toFixed(1)}  boss down ${out.filter((o) => o.bossAt).length} in ${(avg("bossAt") * RUNS / (out.filter((o) => o.bossAt).length || 1) - 210).toFixed(0)}s  killed by it ${out.filter((o) => ["deacon", "ferryman", "overseer"].includes(o.by)).length}  peak ${peak}  slowest step ${worst.toFixed(1)}ms`);
 }
