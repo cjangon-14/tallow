@@ -1,4 +1,6 @@
 /** Everything kept between visits. Survives missing, blocked or damaged storage. */
+import { chandlery } from "./engine/data.js";
+
 const KEY = "tallow:v1";
 const calm = typeof matchMedia === "function" && matchMedia("(prefers-reduced-motion: reduce)").matches;
 
@@ -15,7 +17,7 @@ export function mergeSave(raw) {
   for (const [k, v] of Object.entries(raw.settings ?? {})) if (k in base.settings && typeof v === typeof base.settings[k] && (typeof v !== "number" || (v >= 0 && v <= 1))) out.settings[k] = v;
   for (const k of ["stubs", "nights", "runs", "wins"]) out[k] = Math.floor(num(raw[k], 0));
   out.nights = Math.min(out.nights, 2);
-  if (raw.meta && typeof raw.meta === "object") for (const [k, v] of Object.entries(raw.meta)) if (num(v, 0)) out.meta[k] = Math.floor(v);
+  if (raw.meta && typeof raw.meta === "object") for (const [k, v] of Object.entries(raw.meta)) if (Object.hasOwn(chandlery, k) && num(v, 0)) out.meta[k] = Math.min(chandlery[k].max, Math.floor(v));
   if (Array.isArray(raw.keepers)) out.keepers = [...new Set(["maud", ...raw.keepers.filter((k) => ["maud", "crake", "isolde"].includes(k))])];
   if (out.keepers.includes(raw.keeper)) out.keeper = raw.keeper;
   if (Array.isArray(raw.best)) out.best = raw.best.filter((b) => b && Number.isFinite(b.t) && Number.isFinite(b.kills)).slice(0, 5);
@@ -32,6 +34,24 @@ export function wipe(state) {
   const { settings } = state;
   Object.assign(state, fresh(), { settings });
   save(state);
+}
+
+const MARK = "TALLOW1";
+const sum = (s) => { let h = 2166136261; for (let i = 0; i < s.length; i++) h = Math.imul(h ^ s.charCodeAt(i), 16777619); return (h >>> 0).toString(36); };
+/** Progress as text that can be copied to another device. Settings stay behind: they belong to the device. */
+export function toCode(state) {
+  const { settings, ...rest } = state;
+  const body = btoa(JSON.stringify(rest)).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+  return `${MARK}.${body}.${sum(body)}`;
+}
+/** The progress in a code, or null if it is not one or was cut short. */
+export function fromCode(code) {
+  try {
+    const [mark, body, check] = String(code).replace(/\s+/g, "").split(".");
+    if (mark !== MARK || check !== sum(body)) return null;
+    const { settings, ...rest } = mergeSave(JSON.parse(atob(body.replace(/-/g, "+").replace(/_/g, "/"))));
+    return rest;
+  } catch { return null; }
 }
 
 /** Wins first, then longest survived, then most put down. Returns the new entry's rank, or -1. */

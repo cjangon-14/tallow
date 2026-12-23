@@ -19,7 +19,8 @@ A night lasts eight minutes, with one boss in the middle and one at the end. You
 - **7 weapons**, each with five levels and an "anointed" form unlocked by carrying the right charm
 - **7 kinds of enemy, crowned elites and 2 bosses**, arriving in a different order each night
 - **3 keepers**, 8 omens that bend the rules of a run, 3 nights of rising difficulty, and permanent upgrades bought between runs
-- Best runs, progress and settings are saved in the browser
+- Every enemy winds up before it attacks, and stopping it in time calls the blow off
+- Best runs, progress and settings are saved in the browser. **Settings → Move progress** gives you a code or a file to carry them to another device
 
 ![Level-up choices, nailed to leather](docs/offers.jpg)
 
@@ -27,7 +28,7 @@ A night lasts eight minutes, with one boss in the middle and one at the end. You
 
 Most survivor games make the crowd the threat. I wanted the **dark** to be the threat, and the crowd to be what lives in it.
 
-So the light is the health bar that matters. The lamp burns down constantly. Tallow is both experience *and* lamp oil, and it lies wherever things died, which is usually out at the edge. As the lamp runs low the circle shrinks and everything outside it speeds up. Several enemies are built on that rule: Snuffers ignore you and go for the lamp, and the Stillfolk are frozen while your light is on them and run when it is not.
+So the light is the health bar that matters. The lamp burns down constantly. Tallow is both experience *and* lamp oil, and it lies wherever things died, which is usually out at the edge. As the lamp runs low the circle shrinks and everything outside it speeds up. Several enemies are built on that rule: Snuffers go for the lamp and put a bell over it, and the Stillfolk are frozen while your light is on them and run when it is not.
 
 ![The lamp nearly out, health draining from the heart, and the Long Deacon standing over you](docs/gutter.jpg)
 
@@ -50,7 +51,7 @@ The only files it borrows are two typefaces, both under the SIL Open Font Licens
 
 ```
 js/engine/   The rules. No DOM, no audio, no clock. Seeded, so a run can be replayed.
-js/render/   Sprites, leather, skin, the heart and the lantern, all drawn in code
+js/render/   Figures, churchyard, leather, skin, the heart and the lantern, all drawn in code
 js/audio.js  Drones, heartbeat, whispers, knocks, bells and a choir
 js/ui.js     Menus and heads-up display (ordinary HTML, usable by keyboard)
 js/text.js   Everything the parish says

@@ -4,6 +4,7 @@
  * few things that show through the dark (eyes, telegraphs, the watcher).
  */
 import { weaponStats } from "../engine/upgrades.js";
+import { struck } from "./sprites.js";
 
 const TAU = Math.PI * 2;
 const mix = (a, b, t) => a + (b - a) * t;
@@ -13,17 +14,38 @@ const CHUNK = 270;
 
 // What still catches the light from outside it: [x, y, size, brightness].
 const EYES = {
-  kneeler: [[-5.3, -62, 11, 0.85]], snuffer: [[13, -44, 7, 0.32]], handmaid: [[12.6, -24, 7, 0.9], [8, -21, 4, 0.5], [15, -18, 4, 0.5]],
-  still: [[7, -71, 7, 1], [6, -64.5, 7, 1]], weeper: [[2.6, -53, 6, 0.75], [6, -53, 6, 0.75]], tub: [[8, -76, 7, 0.8], [13, -76, 7, 0.8]],
-  deacon: [[0, -148, 14, 1], [9, -148, 14, 1]], chorister: [[1, -31, 5, 0.22]],
+  kneeler: [[1, -70, 12, 0.85]], snuffer: [[6, -57, 8, 0.32]], handmaid: [[14, -28, 7, 0.9], [18, -29, 7, 0.9]],
+  still: [[18, -74, 7, 1], [18, -67, 7, 1]], weeper: [[2.7, -55, 6, 0.75], [7, -55, 6, 0.75]], tub: [[7, -91, 7, 0.8], [14, -91, 7, 0.8]],
+  deacon: [[-1.5, -167, 14, 1], [9.5, -167, 14, 1]], chorister: [[1, -32, 6, 0.24]],
 };
+const TOP = { kneeler: 74, chorister: 38, snuffer: 86, handmaid: 42, still: 82, weeper: 70, tub: 102 };
+const GAIT = { chorister: 18, snuffer: 9, handmaid: 15, weeper: 7, tub: 6, deacon: 9, render: 4 }; // frames a second
+const at = (list, k) => list[clamp(Math.floor(k * list.length), 0, list.length - 1)];
+
+/** Which drawing something is, right now. */
+function pose(e, s, time, frozen) {
+  const S = s.sets, k = e.max ? 1 - e.st / e.max : 0;
+  if (e.type === "render") return e.state === "walk" ? S.walk[Math.floor(e.age * GAIT.render) % S.walk.length] : S.open[Math.floor(time * 6) % 4];
+  if (e.type === "deacon") {
+    if (e.state === "reach") return at(S.reach, 1 - e.st / 0.85);
+    if (e.state === "lunge") return at(S.lunge, 1 - e.st / 0.5);
+    if (S[e.state]) return S[e.state][Math.floor(time * 7) % S[e.state].length];
+  }
+  if (e.type === "still" && (frozen || e.state === "held")) return S.held[Math.floor(e.phase) % 4];
+  if (frozen) return S.walk[Math.floor(e.phase) % S.walk.length];
+  if (e.state === "wind") return at(S.wind, k * 1.3);
+  if (e.state === "hit") return at(S.hit, k);
+  const n = S.walk.length;
+  if (e.type === "kneeler") return S.walk[Math.floor(((e.age * 5 + e.phase) / TAU) * n) % n];
+  return S.walk[Math.floor((e.type === "still" ? time * 22 : e.age * GAIT[e.type]) + e.phase * 3) % n];
+}
 
 export function createRenderer(canvas, sprites, settings) {
   const g = canvas.getContext("2d", { alpha: false });
   const dark = document.createElement("canvas"), d = dark.getContext("2d");
   let W = 1, H = 1, dpr = 1, quality = 1, zoom = 1, time = 0;
   let shake = 0, hurt = 0, dawn = 0, faceT = 0, faceKind = 0, watcher = null;
-  let parts = [], stains = [], fx = [], effigies = new Map(), corpseLights = [];
+  let parts = [], stains = [], fx = [], effigies = new Map(), corpseLights = [], dead = [], fallen = 0;
   const cam = { x: 0, y: 0 };
   const visible = [];
 
@@ -37,7 +59,7 @@ export function createRenderer(canvas, sprites, settings) {
   }
   resize();
 
-  function reset() { parts = []; stains = []; fx = []; effigies = new Map(); corpseLights = []; shake = hurt = dawn = faceT = 0; watcher = null; zoom = 0; }
+  function reset() { parts = []; stains = []; fx = []; effigies = new Map(); corpseLights = []; dead = []; fallen = 0; shake = hurt = dawn = faceT = 0; watcher = null; zoom = 0; }
 
   function puff(x, y, n, color, speed, size = 2, life = 0.6, up = 0) {
     if (parts.length > 420) return;
@@ -52,6 +74,8 @@ export function createRenderer(canvas, sprites, settings) {
     if (e.t === "hit") { if (Math.random() < 0.5) puff(e.x, e.y, 1, "#d9b469", 50, 1.8, 0.35); }
     else if (e.t === "die") {
       puff(e.x, e.y, e.boss ? 60 : e.elite ? 24 : 5, Math.random() < 0.5 ? "#c9b377" : "#5e1712", e.boss ? 190 : 85, e.elite || e.boss ? 4 : 2.4, 0.7);
+      dead.push({ x: e.x, y: e.y + e.r * 0.6, type: e.type, face: e.face ?? 1, k: e.elite ? 1.5 : 1, t: 0, burn: e.boss ? 1.8 : 0.55 });
+      if (dead.length > 90) dead.shift();
       stains.push({ x: e.x, y: e.y, s: e.r / 14, a: Math.random() * TAU, t: 1 });
       if (stains.length > 130) stains.shift();
       if (e.boss || e.elite) corpseLights.push({ x: e.x, y: e.y, t: 1.4, r: e.boss ? 380 : 170 });
@@ -61,6 +85,10 @@ export function createRenderer(canvas, sprites, settings) {
     else if (e.t === "burst") { fx.push({ k: "burst", x: e.x, y: e.y, r: e.r, t: 0, life: 0.28 }); puff(e.x, e.y, 3, "#ff9d3a", 120, 2.2, 0.4); }
     else if (e.t === "hurt") { hurt = 1; shake = Math.max(shake, 4 + e.amount * 0.35); puff(p.x, p.y, 6, "#6d1712", 90, 2.4, 0.5); }
     else if (e.t === "strike") { fx.push({ k: "strike", x: e.x, y: e.y, a: e.a, len: e.len, t: 0, life: 0.22 }); shake = Math.max(shake, 7); }
+    else if (e.t === "breath") { fx.push({ k: "breath", x: e.x, y: e.y, a: e.a, len: e.len, t: 0, life: 0.34, seed: Math.random() * 9 }); }
+    else if (e.t === "slam") { fx.push({ k: "slam", x: e.x, y: e.y, r: e.r, t: 0, life: 0.5 }); puff(e.x, e.y, 14, "#6b5a40", 190, 3.2, 0.55); shake = Math.max(shake, 8); }
+    else if (e.t === "clamp") { fx.push({ k: "clamp", x: e.x, y: e.y, r: e.r, t: 0, life: 0.4 }); puff(e.x, e.y, 5, "#2b2422", 70, 3.5, 0.7, 40); }
+    else if (e.t === "spit") puff(e.x + Math.cos(e.a) * 14, e.y - 30, 5, "#e0cc92", 60, 2.4, 0.45);
     else if (e.t === "splash") { puff(e.x, e.y, 9, "#dcc88e", 110, 3, 0.5); shake = Math.max(shake, 3); }
     else if (e.t === "watcher") watcher = { a: e.a, t: 0, dur: e.dur };
     else if (e.t === "burst-out") shake = Math.max(shake, 9);
@@ -87,14 +115,15 @@ export function createRenderer(canvas, sprites, settings) {
     for (let y = oy; y < H; y += T) for (let x = ox; x < W; x += T) g.drawImage(sprites.ground, x, y, T + 1, T + 1);
   }
 
-  const KINDS = ["stoneA", "stoneB", "stoneA", "cross", "tree", "pew", "taper", "effigy", "stoneB", null, null];
-  function eachProp(fn) {
+  const KINDS = ["stoneA", "stoneB", "grave", "cross", "tree", "pew", "taper", "effigy", "stoneB", "fence", "angel", "coffin", "stoneA", null, null, null, null, null, null, null, null];
+  const FLATS = ["slabs", "bones", "roots", "book", "wreath", "slabs", "roots", null, null, null, null, null];
+  function eachProp(fn, kinds = KINDS, salt = 0) {
     const x0 = Math.floor((cam.x - W / 2 / zoom - 70) / CHUNK), x1 = Math.floor((cam.x + W / 2 / zoom + 70) / CHUNK);
     const y0 = Math.floor((cam.y - H / 2 / zoom - 20) / CHUNK), y1 = Math.floor((cam.y + H / 2 / zoom + 140) / CHUNK);
     for (let cy = y0; cy <= y1; cy++) for (let cx = x0; cx <= x1; cx++) for (let i = 0; i < 3; i++) {
-      let h = Math.imul(cx * 374761393 + cy * 668265263 + i * 1274126177, 1103515245) >>> 0;
+      let h = Math.imul(cx * 374761393 + cy * 668265263 + (i + salt) * 1274126177, 1103515245) >>> 0;
       h = Math.imul(h ^ (h >>> 13), 1274126177) >>> 0;
-      const kind = KINDS[h % KINDS.length];
+      const kind = kinds[h % kinds.length];
       if (kind) fn(kind, (cx + ((h >>> 8) & 255) / 256) * CHUNK, (cy + ((h >>> 16) & 255) / 256) * CHUNK, `${cx},${cy},${i}`);
     }
   }
@@ -114,8 +143,10 @@ export function createRenderer(canvas, sprites, settings) {
     g.setTransform(dpr, 0, 0, dpr, 0, 0);
     g.imageSmoothingEnabled = true;
     ground();
+    eachProp((kind, x, y) => { const s = sprites.flats[kind]; sprite(s.img, s, x, y); }, FLATS, 7);
     for (const s of stains) { const w = 70 * s.s * zoom; g.drawImage(sprites.stain, toX(s.x) - w / 2, toY(s.y) - w / 2, w, w); }
     zones(run);
+    marks(run, 1);
 
     // Collect what is on screen, sorted from back to front.
     visible.length = 0;
@@ -127,17 +158,19 @@ export function createRenderer(canvas, sprites, settings) {
       if (Math.abs(x - cam.x) > mx + e.r || y < cam.y - my - 20 || y > cam.y + my + 170) continue;
       visible.push({ y, x, e });
     }
-    eachProp((kind, x, y, key) => visible.push({ y, x, prop: kind, key }));
+    eachProp((kind, x, y, key) => visible.push({ y: kind === "tree" ? y : y - 90, py: y, x, prop: kind, key }));
+    for (const c of dead) { c.t += dt; visible.push({ y: c.y - 14, x: c.x, c }); }
+    dead = dead.filter((c) => c.t < c.burn + 2.5);
     visible.push({ y: py, x: px, hero: true });
     visible.sort((m, n) => m.y - n.y);
 
     // Shadows thrown away from the lamp: longer and thinner the further out you stand.
     for (const v of visible) {
-      if (v.hero) continue;
-      const dx = v.x - px, dy = v.y - py, dist = Math.hypot(dx, dy);
+      if (v.hero || v.c) continue;
+      const dx = v.x - px, dy = (v.py ?? v.y) - py, dist = Math.hypot(dx, dy);
       if (dist > L * 1.15 || (v.e && dawn > 0)) continue;
       const r = v.e ? v.e.r : 11, len = (r * 1.6 + dist * 0.42) * (v.e?.type === "deacon" ? 2.2 : 1), wide = r * 1.5;
-      g.save(); g.translate(toX(v.x), toY(v.y)); g.rotate(Math.atan2(dy, dx));
+      g.save(); g.translate(toX(v.x), toY(v.py ?? v.y)); g.rotate(Math.atan2(dy, dx));
       g.globalAlpha = clamp(1.15 - dist / (L * 1.2), 0, 0.85);
       g.drawImage(sprites.shadow, -r * 0.5 * zoom, (-wide / 2) * zoom, len * zoom, wide * zoom);
       g.restore();
@@ -152,10 +185,33 @@ export function createRenderer(canvas, sprites, settings) {
       sprite(s.img, s, x, y - (it.kind === "tallow" ? 0 : 2 + Math.sin(time * 3 + x) * 2));
     }
     for (const v of visible) body(run, v, px, py);
+    // A keeper lost in the press still shows through it.
+    if (playing) { g.globalAlpha = 0.38; const s = sprites.keepers[run.keeper], strip = run.player.moving ? s.sets.walk : s.sets.idle; sprite(strip[Math.floor(time * (run.player.moving ? 13 : 3.5)) % strip.length], s, px, py + 9, body.face ?? 1); g.globalAlpha = 1; }
     air(run, px, py, a, dt);
     darkness(run, px, py, a, dt);
     beyond(run, px, py, a, dt);
     overlays(run, dt);
+  }
+
+  /** Where a blow is about to land. Drawn on the ground, then again faintly over the dark. */
+  function marks(run, alpha) {
+    for (const s of run.strikes) {
+      const k = 1 - s.t / s.max;
+      g.save(); g.globalAlpha = alpha; g.translate(toX(s.x), toY(s.y)); if (!s.r) g.rotate(s.a);
+      g.lineCap = "round";
+      if (s.r) {
+        g.scale(1, 0.92);
+        g.fillStyle = `rgba(120,20,12,${0.14 + k * 0.22})`; g.beginPath(); g.arc(0, 0, s.r * zoom, 0, TAU); g.fill();
+        g.strokeStyle = `rgba(206,62,34,${0.3 + k * 0.45})`; g.lineWidth = 1.8 * zoom; g.setLineDash([9 * zoom, 5 * zoom]); g.beginPath(); g.arc(0, 0, s.r * zoom, 0, TAU); g.stroke(); g.setLineDash([]);
+        g.fillStyle = `rgba(160,30,16,${0.2 + k * 0.2})`; g.beginPath(); g.arc(0, 0, s.r * k * zoom, 0, TAU); g.fill();
+      } else {
+        // Scratched into the ground, nails first.
+        g.fillStyle = `rgba(110,18,12,${0.12 + k * 0.24})`; g.beginPath(); g.moveTo(0, -s.w * 0.5 * zoom); g.lineTo(s.len * 0.94 * zoom, -s.w * zoom); g.lineTo(s.len * zoom, 0); g.lineTo(s.len * 0.94 * zoom, s.w * zoom); g.lineTo(0, s.w * 0.5 * zoom); g.closePath(); g.fill();
+        g.strokeStyle = `rgba(206,62,34,${0.25 + k * 0.45})`;
+        for (let i = -2; i <= 2; i++) { g.lineWidth = (i % 2 ? 1.3 : 2) * zoom; g.beginPath(); g.moveTo(6 * zoom, i * s.w * 0.22 * zoom); g.lineTo(s.len * k * (1 - Math.abs(i) * 0.05) * zoom, i * s.w * 0.46 * zoom); g.stroke(); }
+      }
+      g.restore();
+    }
   }
 
   function zones(run) {
@@ -191,12 +247,18 @@ export function createRenderer(canvas, sprites, settings) {
   function body(run, v, px, py) {
     if (v.hero) {
       const s = sprites.keepers[run.keeper], p = run.player;
-      if (run.status === "dead") return;
+      if (run.status === "dead") { fallen += 1 / 60; return sprite(at(s.sets.die, fallen / 1.5), s, px, py + 9, body.face ?? 1); }
       if (p.hurtT > 0 && Math.floor(time * 16) % 2 && settings.flashes) g.globalAlpha = 0.55;
-      const f = p.moving ? Math.floor(time * 10) % 6 : 0;
+      const strip = p.moving ? s.sets.walk : s.sets.idle, f = Math.floor(time * (p.moving ? 13 : 3.5)) % strip.length;
       if (Math.abs(p.fx) > 0.15) v.f = p.fx > 0 ? 1 : -1;
-      sprite(s.frames[f], s, px, py + 9, (body.face = v.f ?? body.face ?? 1), 1);
+      sprite(strip[f], s, px, py + 9, (body.face = v.f ?? body.face ?? 1), 1);
       g.globalAlpha = 1;
+      return;
+    }
+    if (v.c) {
+      const c = v.c, s = sprites.enemies[c.type];
+      g.globalAlpha = clamp((c.burn + 2.5 - c.t) / 1.5, 0, 1);
+      sprite(at(s.sets.die, c.t / c.burn), s, c.x, c.y, c.face, c.k); g.globalAlpha = 1;
       return;
     }
     if (v.prop) {
@@ -210,31 +272,29 @@ export function createRenderer(canvas, sprites, settings) {
         kind = `effigy${st.n}`;
       }
       const s = sprites.props[kind];
-      return sprite(s.img, s, v.x, v.y, kind.startsWith("effigy") && px < v.x ? -1 : 1);
+      // Nothing gets to hide behind the scenery: it is unfair, and they do not need the help.
+      g.globalAlpha = kind === "tree" ? 0.62 : 1; sprite(s.img, s, v.x, v.py, kind.startsWith("effigy") && px < v.x ? -1 : 1); g.globalAlpha = 1;
+      return;
     }
     const e = v.e, k = e.elite ? 1.5 : 1;
-    let s = sprites.enemies[e.type], f = Math.floor(e.age * (e.type === "chorister" ? 9 : 5) + e.phase) % 4;
-    if (e.type === "still") f = e.state === "held" ? Math.floor(e.phase) % 4 : Math.floor(time * 14) % 4;
-    if (run.hush > 1.6 && !e.boss) f = 0;
-    if (e.state === "crouch") { s = sprites.poses.handmaidCrouch; f = Math.floor(time * 18) % 2; }
-    if (e.type === "deacon" && (e.state === "reach" || e.state === "lunge" || e.state === "sermon")) { s = sprites.poses.deaconReach; f %= 2; }
-    if (e.type === "deacon" && e.state === "spent") { s = sprites.poses.deaconSpent; f %= 2; }
-    if (e.type === "render" && e.state !== "walk") { s = sprites.poses.renderOpen; f %= 2; }
+    const s = sprites.enemies[e.type], img = pose(e, s, time, run.hush > 1.6 && !e.boss);
     if (dawn > 0) {
       // One by one, they lie down.
       const k = clamp(dawn * 2.2 - e.phase * 0.12, 0, 1);
       if (k >= 1) return;
-      g.globalAlpha = 1 - k; sprite(s.frames[f], s, v.x, v.y + e.r * 0.6, e.face, k * 0.15 + (e.elite ? 1.5 : 1), 1 - k * 0.8); g.globalAlpha = 1;
+      g.globalAlpha = Math.min(1, 2.5 - k * 2.5); sprite(k > 0.05 ? at(s.sets.die, k) : img, s, v.x, v.y + e.r * 0.6, e.face, e.elite ? 1.5 : 1); g.globalAlpha = 1;
       return;
     }
     const born = e.age < 0.35 && !e.boss ? e.age / 0.35 : 1;
     const breathe = e.boss ? 1 + Math.sin(time * 2.2) * 0.014 : 1;
-    sprite((e.flash > 0.06 ? s.hot : s.frames)[f], s, v.x, v.y + e.r * 0.6, e.face, k * (0.7 + 0.3 * born), breathe);
+    // Struck things flinch; things about to strike shake.
+    const jolt = e.flash > 0 ? (Math.random() - 0.5) * 3 : e.state === "wind" ? Math.sin(time * 60) * 0.9 : 0;
+    sprite(e.flash > 0.06 ? struck(img) : img, s, v.x + jolt, v.y + e.r * 0.6, e.face, k * (0.7 + 0.3 * born), breathe);
     if (e.elite) crown(e, v.x, v.y);
   }
 
   function crown(e, x, y) {
-    const top = sprites.enemies[e.type].h * 1.5 - 20;
+    const top = TOP[e.type] * 1.5 - e.r * 0.6 - 4;
     for (let i = -1; i <= 1; i++) { const s = sprites.items.candle; sprite(s.img, s, x + i * 9, y - top + Math.abs(i) * 3, 1, 0.7); }
   }
 
@@ -262,6 +322,13 @@ export function createRenderer(canvas, sprites, settings) {
         g.globalAlpha = (1 - k) * 0.7; g.strokeStyle = "#d9b76a";
         for (let i = 0; i < (q.big ? 3 : 2); i++) { const r = q.r * Math.pow(k, 0.5) * (1 - i * 0.14); g.lineWidth = (4 - i) * zoom * (1 - k * 0.6); g.beginPath(); g.ellipse(toX(q.x), toY(q.y), r * zoom, r * zoom * 0.94, 0, 0, TAU); g.stroke(); }
         g.globalAlpha = 1;
+      } else if (q.k === "slam") {
+        // Cracked ground, and the dust going out.
+        g.save(); g.translate(toX(q.x), toY(q.y)); g.scale(1, 0.92); g.globalAlpha = 1 - k; g.strokeStyle = "#120b07"; g.lineCap = "round";
+        for (let i = 0; i < 11; i++) { const o = i * 0.571 + q.x, r = q.r * zoom * Math.min(1, 0.5 + k * 2); g.lineWidth = (3.5 - (i % 3)) * zoom; g.beginPath(); g.moveTo(Math.cos(o) * r * 0.2, Math.sin(o) * r * 0.2); g.lineTo(Math.cos(o + 0.13) * r * 0.6, Math.sin(o + 0.13) * r * 0.6); g.lineTo(Math.cos(o - 0.05) * r, Math.sin(o - 0.05) * r); g.stroke(); }
+        g.strokeStyle = "#b29b72"; g.lineWidth = 5 * zoom * (1 - k); g.beginPath(); g.arc(0, 0, q.r * zoom * Math.sqrt(k), 0, TAU); g.stroke(); g.restore();
+      } else if (q.k === "clamp") {
+        g.globalAlpha = 1 - k; g.strokeStyle = "#e0ba66"; g.lineWidth = 3.5 * zoom * (1 - k * 0.7); g.beginPath(); g.ellipse(toX(q.x), toY(q.y), q.r * zoom * (1 + k * 0.4), q.r * zoom * 0.8 * (1 + k * 0.4), 0, 0, TAU); g.stroke(); g.globalAlpha = 1;
       }
     }
     fx = fx.filter((q) => q.t < q.life);
@@ -299,6 +366,7 @@ export function createRenderer(canvas, sprites, settings) {
     let n = 0;
     for (const b of run.shots) if (b.kind === "ember" && n++ < 40) hole(b.x, b.y, 62, 0.75);
     for (const b of run.hostile) if (n++ < 90) hole(b.x, b.y, 34, 0.75);
+    for (const q of fx) if (q.k === "breath") hole(q.x + Math.cos(q.a) * q.len * 0.55, q.y + Math.sin(q.a) * q.len * 0.55 - 14, 62, 1 - q.t / q.life);
     for (const q of fx) if (q.k === "burst") hole(q.x, q.y, q.r * 1.9, 1 - q.t / q.life);
     for (const it of run.drops) if (it.kind !== "tallow") hole(it.x, it.y - 6, 40 + Math.sin(time * 4 + it.x) * 5, 0.85);
     for (const e of run.enemies) if (e.elite) hole(e.x, e.y - e.r * 2.4, 74, 0.65);
@@ -313,6 +381,11 @@ export function createRenderer(canvas, sprites, settings) {
     g.drawImage(sprites.warm, toX(px) - w, toY(py - 14) - w, w * 2, w * 2);
     for (const b of run.shots) if (b.kind === "ember") g.drawImage(sprites.spark, toX(mix(b.px, b.x, a)) - 15 * zoom, toY(mix(b.py, b.y, a) - 12) - 15 * zoom, 30 * zoom, 30 * zoom);
     for (const q of fx) if (q.k === "burst") { const r = q.r * (0.7 + q.t * 2) * zoom; g.globalAlpha = (1 - q.t / q.life) * 0.7; g.drawImage(sprites.spark, toX(q.x) - r, toY(q.y) - r, r * 2, r * 2); }
+    for (const q of fx) if (q.k === "breath") {
+      // A cough of flame, widest at the far end.
+      const k = q.t / q.life;
+      for (let i = 0; i < 7; i++) { const o = (i + 1) / 7, far = q.len * o * Math.min(1, 0.4 + k * 2.5), r = (7 + o * 15) * (1 - k * 0.5) * zoom, w = Math.sin(q.seed + i * 2.3 + k * 9) * 4 * o; g.globalAlpha = (1 - k) * 0.85; g.drawImage(sprites.spark, toX(q.x + Math.cos(q.a) * far - Math.sin(q.a) * w) - r, toY(q.y + Math.sin(q.a) * far + Math.cos(q.a) * w - 16 + o * 8) - r, r * 2, r * 2); }
+    }
     g.globalAlpha = 1;
     g.globalCompositeOperation = "source-over";
     g.drawImage(dark, 0, 0, W, H);
@@ -337,13 +410,7 @@ export function createRenderer(canvas, sprites, settings) {
       }
     }
     g.globalAlpha = 1;
-    for (const s of run.strikes) {
-      const k = 1 - s.t / s.max;
-      g.save(); g.translate(toX(s.x), toY(s.y)); g.rotate(s.a);
-      g.fillStyle = `rgba(116,22,14,${0.12 + k * 0.26})`; g.fillRect(0, -s.w * zoom, s.len * zoom, s.w * 2 * zoom);
-      g.fillStyle = `rgba(214,74,40,${0.2 + k * 0.35})`; g.fillRect(0, -s.w * zoom, s.len * zoom * k, 1.6 * zoom); g.fillRect(0, (s.w - 1.6) * zoom, s.len * zoom * k, 1.6 * zoom);
-      g.restore();
-    }
+    marks(run, 0.4);
     for (const q of fx) if (q.k === "strike") {
       const k = q.t / q.life;
       g.save(); g.translate(toX(q.x), toY(q.y - 10)); g.rotate(q.a); g.globalAlpha = 1 - k; g.strokeStyle = "#b8a88c"; g.lineCap = "round";

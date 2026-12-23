@@ -9,7 +9,7 @@ import { createInput } from "./input.js";
 import { createUi } from "./ui.js";
 import { createVitals } from "./render/vitals.js";
 import { publishTextures } from "./render/materials.js";
-import { load, save, wipe, addBest } from "./store.js";
+import { load, save, wipe, addBest, toCode, fromCode } from "./store.js";
 import * as text from "./text.js";
 
 const store = load();
@@ -97,11 +97,35 @@ function act(name, value, el) {
   else if (name === "toggle") { store.settings[value] = !store.settings[value]; el.setAttribute("aria-pressed", store.settings[value]); el.textContent = store.settings[value] ? "On" : "Off"; save(store); }
   else if (name === "set") { store.settings[value] = Number(el.value); audio.mix(); save(store); }
   else if (name === "wipe") { if (el.dataset.sure) { wipe(store); setup.keeper = "maud"; setup.night = 0; ui.screens.settings(); } else { el.dataset.sure = "1"; el.textContent = "Press again to erase everything"; } }
+  else if (name === "carry") ui.screens.carry(toCode(store));
+  else if (name.endsWith("code")) carry(name);
   else if (name === "resume") resume();
   else if (name === "abandon") { run.status = "dead"; run.by = "fever"; finish(); }
   else if (name === "choose") { if (performance.now() - shownAt < 260) return; if (choose(run, Number(value))) { audio.play({ t: "ui" }); after(); } }
   else if (name === "reroll") { if (reroll(run)) ui.screens.levelup(run); }
   else if (name === "close") { closeReliquary(run); after(); }
+}
+/** Moving progress between devices, by code or by file. */
+let waiting = null;
+async function carry(name) {
+  const at = (id) => document.getElementById(id), say = (s) => { at("carried").textContent = s; };
+  if (name === "copycode") {
+    try { await navigator.clipboard.writeText(at("mine").value); say("Copied. Paste it on the other device."); }
+    catch { at("mine").focus(); at("mine").select(); say("Your browser would not copy it. The code is selected, so copy it yourself."); }
+  } else if (name === "savecode") {
+    const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([at("mine").value], { type: "text/plain" })); a.download = "tallow-progress.txt"; a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 2000); say("Saved as tallow-progress.txt.");
+  } else if (name === "pickcode") {
+    at("codefile").onchange = async (e) => { const f = e.target.files[0]; if (f && f.size < 20000) { at("theirs").value = (await f.text()).trim(); carry("loadcode"); } else if (f) say("That file is not a Tallow code."); };
+    at("codefile").click();
+  } else if (name === "loadcode") {
+    const code = at("theirs").value.trim(), found = fromCode(code);
+    if (!found) { waiting = null; return say(code ? "That code is damaged or incomplete. Copy all of it and try again." : "Paste a code first."); }
+    // Loading replaces what is here, so it takes two presses.
+    if (waiting !== code) { waiting = code; return say(`This code holds ${found.stubs} stubs, ${found.keepers.length} of 3 keepers and ${found.wins} nights finished. It replaces your progress here. Press Load code again to accept.`); }
+    waiting = null; Object.assign(store, found); setup.keeper = store.keeper; setup.night = 0;
+    const kept = save(store); ui.screens.carry(toCode(store)); say(kept ? "Loaded. Your progress is here now." : "Loaded, but this browser will not keep it after you close the page.");
+  }
 }
 const refocus = (id) => document.querySelector(`[data-do="${id}"]`)?.focus({ preventScroll: true });
 

@@ -118,7 +118,16 @@ export function createUi({ store, sprites, act }) {
         <div class="row"><button data-mat="skin" class="btn main" type="button" data-first data-do="title">Back</button></div></div>`, { mode: "solid" });
     },
     settings() {
-      show(`<div data-mat="leather" class="sheet"><h1>Settings</h1>${settingRows()}<div class="row"><button data-mat="skin" class="btn main" type="button" data-first data-do="title">Done</button><button class="btn bare" type="button" data-do="wipe">Erase all progress</button></div></div>`, { mode: "solid" });
+      show(`<div data-mat="leather" class="sheet"><h1>Settings</h1>${settingRows()}<div class="row"><button data-mat="skin" class="btn main" type="button" data-first data-do="title">Done</button><button data-mat="leather" class="btn" type="button" data-do="carry">Move progress</button><button class="btn bare" type="button" data-do="wipe">Erase all progress</button></div></div>`, { mode: "solid" });
+    },
+    carry(code) {
+      show(`<div data-mat="leather" class="sheet carry"><h1>Move progress</h1>
+        <p>Your stubs, keepers and upgrades are kept in this browser only. To carry them to another phone or computer, copy this code and load it there.</p>
+        <label for="mine">Your code</label><textarea id="mine" readonly rows="3" spellcheck="false">${code}</textarea>
+        <div class="row"><button data-mat="skin" class="btn main" type="button" data-first data-do="copycode">Copy code</button><button data-mat="leather" class="btn" type="button" data-do="savecode">Save as file</button></div>
+        <label for="theirs">Load a code</label><textarea id="theirs" rows="3" spellcheck="false" autocomplete="off" autocapitalize="off" placeholder="Paste a code here"></textarea>
+        <p id="carried" role="status"></p>
+        <div class="row"><button data-mat="leather" class="btn" type="button" data-do="loadcode">Load code</button><button data-mat="leather" class="btn" type="button" data-do="pickcode">Open file</button><button class="btn bare" type="button" data-do="settings">Back</button></div><input id="codefile" type="file" accept=".txt,text/plain" hidden></div>`, { mode: "solid" });
     },
     help() {
       show(`<div data-mat="leather" class="sheet wide"><h1>How to survive</h1>

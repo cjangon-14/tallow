@@ -114,6 +114,26 @@ test("a hush stops them, a snuffer steals oil, a procession ignores you until to
   hurtEnemy(r, p, 1); assert.equal(p.proc, null);
 });
 
+/** One enemy beside the player, stepped until its blow lands. */
+function duel(type, dist, act) {
+  const run = quietRun({ seed: 3 }); run.weapons = [];
+  const e = spawnEnemy(run, type, dist, 0); e.cd = 0;
+  const seen = [];
+  for (let i = 0; i < 150; i++) { act?.(run, e, i); step(run, STEP, { x: 0, y: 0 }); seen.push(...run.events.filter((v) => v.x === undefined || v.by === undefined || v.by === type).map((v) => v.t)); run.events.length = 0; run.enemies = run.enemies.filter((o) => o === e); if (seen.includes("hurt")) break; }
+  return { run, e, seen };
+}
+
+test("every attack winds up first, lands if you stand still, and is called off if the attacker is stopped", () => {
+  for (const [type, dist, sign] of [["kneeler", 55, "breath"], ["snuffer", 60, "clamp"], ["tub", 70, "slam"], ["chorister", 70, "snap"], ["weeper", 150, "spit"]]) {
+    let wound = 0;
+    const { seen } = duel(type, dist, (run, e) => { if (e.state === "wind") wound++; });
+    assert.ok(wound >= 20, `${type} gives at least a third of a second of warning`);
+    assert.ok(seen.includes(sign) && seen.includes("hurt"), `${type} lands: ${seen}`);
+    const stopped = duel(type, dist, (run, e) => { if (e.state === "wind") e.stun = 9; });
+    assert.ok(!stopped.seen.includes(sign) && !stopped.seen.includes("hurt"), `${type} is called off`);
+  }
+});
+
 test("damage respects the moment of mercy, relight works once, then the run ends", () => {
   const r = quietRun({ meta: { relight: 1 } });
   r.hurtPlayer(10, "tub"); r.hurtPlayer(10, "tub"); assert.equal(r.player.hp, r.player.maxHp - 10);

@@ -4,6 +4,74 @@ import { spawnEnemy, dropTallow } from "./combat.js";
 const TAU = Math.PI * 2;
 const walk = (e, ux, uy, v, dt) => { e.x += ux * v * dt; e.y += uy * v * dt; };
 
+/**
+ * Every attack is the same three beats: wind up (you can see it), hit, then rest.
+ * Killing or stunning the thing while it winds up calls the blow off.
+ */
+export const blows = {
+  kneeler: { near: 66, wind: 0.65, hit: 0.35, rest: [3, 4.8] },     // coughs up its flame
+  chorister: { near: 92, wind: 0.4, hit: 0.3, rest: [2.4, 3.8] },     // drops, then hops with its mouth open
+  snuffer: { near: 92, wind: 0.6, hit: 0.4, rest: [2.4, 3.6] },     // rears up and puts the bell over you
+  handmaid: { near: 160, wind: 0.68, hit: 0.42, rest: [1.6, 2.6], free: true },
+  weeper: { near: 300, wind: 0.7, hit: 0.35, rest: [3, 4.2], free: true },
+  tub: { near: 112, wind: 0.95, hit: 0.5, rest: [2.2, 3.4], free: true }, // both fists, all round it
+};
+const CROWD = 4; // how many of the small ones may wind up at once
+
+const strike = (run, e, o) => run.strikes.push({ src: e, ox: 0, oy: 0, x: e.x, y: e.y, t: e.st, max: e.st, by: e.type, ...o });
+
+const windUp = {
+  kneeler(run, e) { strike(run, e, { a: Math.atan2(e.ay, e.ax), len: 78, w: 13, dmg: e.dmg, ev: "breath" }); },
+  chorister() {},
+  snuffer(run, e, d) { const k = Math.min(d, 62); strike(run, e, { ox: e.ax * k, oy: e.ay * k, r: 30, dmg: e.dmg, ev: "clamp" }); },
+  handmaid(run, e) { run.events.push({ t: "crouch", x: e.x, y: e.y }); },
+  weeper(run, e) { run.events.push({ t: "weep", x: e.x, y: e.y }); },
+  tub(run, e) { strike(run, e, { r: 80 * (e.elite ? 1.25 : 1), dmg: e.dmg * 0.85, ev: "slam" }); run.events.push({ t: "heave", x: e.x, y: e.y }); },
+};
+const letGo = {
+  weeper(run, e) {
+    e.n = (e.n ?? 0) + 1;
+    // Every third time, a spread of three.
+    for (const o of e.n % 3 && !e.elite ? [0] : [-0.3, 0, 0.3]) {
+      const a = Math.atan2(e.ay, e.ax) + o;
+      run.hostile.push({ x: e.x, y: e.y - 14, px: e.x, py: e.y - 14, vx: Math.cos(a) * 122, vy: Math.sin(a) * 122, r: 7, dmg: e.dmg, life: 3.4, by: "weeper" });
+    }
+    run.events.push({ t: "spit", x: e.x, y: e.y, a: Math.atan2(e.ay, e.ax) });
+  },
+  chorister(run, e) { run.events.push({ t: "snap", x: e.x, y: e.y }); },
+};
+const LEAP = { chorister: 270, handmaid: 390 };
+
+/** Runs an attack if one is under way or due. Returns true while it has the body. */
+function attack(run, e, ux, uy, d, dt) {
+  const b = blows[e.type];
+  if (!b) return false;
+  if (e.state === "wind") {
+    if (e.type === "handmaid" || e.type === "weeper") { e.ax = ux; e.ay = uy; }
+    if ((e.st -= dt) <= 0) { e.state = "hit"; e.st = e.max = b.hit; letGo[e.type]?.(run, e); }
+    return true;
+  }
+  if (e.state === "hit") {
+    if (LEAP[e.type]) walk(e, e.ax, e.ay, LEAP[e.type], dt);
+    if ((e.st -= dt) <= 0) { e.state = "walk"; e.cd = run.rng.range(...b.rest); }
+    return true;
+  }
+  e.cd = (e.cd ?? run.rng.range(0, 0.8)) - dt;
+  if (e.state !== "walk" || e.cd > 0 || d > b.near * (e.elite ? 1.2 : 1) || (!b.free && run.winding >= CROWD)) return false;
+  if (!b.free) run.winding++;
+  e.state = "wind"; e.st = e.max = b.wind; e.ax = ux; e.ay = uy;
+  windUp[e.type](run, e, d);
+  return true;
+}
+
+/** The bell came down on the lamp. */
+export function snuffed(run, e) {
+  if (e.state === "flee") return;
+  run.oil = Math.max(0, run.oil - 16);
+  run.events.push({ t: "snuff" });
+  e.state = "flee"; e.st = 1.6; e.touchT = 1; e.cd = 2;
+}
+
 const mind = {
   kneeler(run, e, ux, uy, d, v, dt) {
     // They shuffle: a lurch, then a pause.
@@ -21,19 +89,7 @@ const mind = {
     }
     walk(e, ux, uy, v, dt);
   },
-  handmaid(run, e, ux, uy, d, v, dt) {
-    e.st -= dt;
-    if (e.state === "walk") {
-      walk(e, ux, uy, v, dt);
-      if (d < 165 && e.st <= 0) { e.state = "crouch"; e.st = 0.6; run.events.push({ t: "crouch", x: e.x, y: e.y }); }
-    } else if (e.state === "crouch") {
-      e.ax = ux; e.ay = uy;
-      if (e.st <= 0) { e.state = "leap"; e.st = 0.45; }
-    } else {
-      walk(e, e.ax, e.ay, 390, dt);
-      if (e.st <= 0) { e.state = "walk"; e.st = run.rng.range(1.2, 2.2); }
-    }
-  },
+  handmaid(run, e, ux, uy, d, v, dt) { walk(e, ux, uy, v, dt); },
   still(run, e, ux, uy, d, v, dt) {
     // Watched by the lamp it does not move. The moment it is dark, it runs.
     e.state = e.lit ? "held" : "run";
@@ -43,12 +99,6 @@ const mind = {
     const want = Math.min(run.light - 30, 185);
     const dir = d > want + 20 ? 1 : d < want - 30 ? -1 : 0;
     walk(e, ux * dir - uy * 0.35, uy * dir + ux * 0.35, v, dt);
-    e.st -= dt;
-    if (e.st <= 0 && d < 300) {
-      e.st = run.rng.range(2.8, 4);
-      run.hostile.push({ x: e.x, y: e.y - 14, px: e.x, py: e.y - 14, vx: ux * 118, vy: uy * 118, r: 7, dmg: e.dmg, life: 3.6, by: "weeper" });
-      run.events.push({ t: "spit", x: e.x, y: e.y });
-    }
   },
 };
 
@@ -57,6 +107,8 @@ export function stepEnemies(run, dt) {
   const list = run.enemies;
   const hushed = run.hush > 1.6;             // everything stands and looks at you
   const frenzy = run.frenzy > 0 ? 1.45 : 1;
+  run.winding = 0;
+  for (const e of list) if (e.state === "wind" && !blows[e.type]?.free) run.winding++;
   for (const e of list) {
     e.px = e.x; e.py = e.y;
     e.age += dt;
@@ -72,9 +124,13 @@ export function stepEnemies(run, dt) {
     const d = Math.hypot(dx, dy) || 1;
     const ux = dx / d, uy = dy / d;
     e.lit = d < run.light * 0.98 && run.gutter <= 0;
-    if (Math.abs(dx) > 3) e.face = dx > 0 ? 1 : -1;
+    if (Math.abs(dx) > 3 && e.state !== "hit") e.face = dx > 0 ? 1 : -1;
     if (e.boss) { bosses[e.type](run, e, ux, uy, d, dt); touch(run, e, d); continue; }
-    if (e.stun > 0) { e.stun -= dt; continue; }
+    if (e.stun > 0) {
+      e.stun -= dt;
+      if (e.state === "wind") { e.state = "walk"; e.cd = 1; }
+      continue;
+    }
     if (e.proc) {
       // The procession walks past and does not care, unless something disturbs it.
       e.face = e.proc.x > 0 ? 1 : -1;
@@ -85,7 +141,7 @@ export function stepEnemies(run, dt) {
     }
     if (hushed) continue;
     const v = e.speed * frenzy * (e.slow > 0 ? 0.5 : 1) * (e.lit ? 1 : 1.2) * (e.rush ? 1.3 : 1);
-    mind[e.type](run, e, ux, uy, d, v, dt);
+    if (!attack(run, e, ux, uy, d, dt)) mind[e.type](run, e, ux, uy, d, v, dt);
     touch(run, e, d);
     // Left behind: slip around and come back out of the dark somewhere else.
     if (d > 820) {
@@ -99,11 +155,7 @@ export function stepEnemies(run, dt) {
 
 function touch(run, e, d) {
   if (e.hidden || d > e.r + run.player.r - 2 || e.touchT > 0) return;
-  if (e.type === "snuffer" && e.state !== "flee") {
-    run.oil = Math.max(0, run.oil - 16);
-    run.events.push({ t: "snuff" });
-    e.state = "flee"; e.st = 1.6; e.touchT = 1;
-  }
+  if (e.type === "snuffer") snuffed(run, e);
   run.hurtPlayer(e.dmg, e.type);
 }
 

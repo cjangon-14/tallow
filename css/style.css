@@ -181,3 +181,9 @@ th, td { padding: 8px 12px 8px 0; border-bottom: 1px dashed #6b4c2b; }
 }
 @media (prefers-reduced-motion: reduce) { .grain, .flame, .level .pick { animation: none; } }
 @media (forced-colors: active) { button[data-mat]:focus-visible { outline-color: Highlight; } }
+
+/* Moving progress between devices */
+.carry label { display: block; margin: 14px 0 6px; color: var(--bone, #d8c8a0); }
+.carry textarea { width: 100%; box-sizing: border-box; resize: none; padding: 10px 12px; font: 14px/1.4 ui-monospace, Consolas, monospace; color: #e6d8b4; background: #120b08; border: 1px solid #5a4030; border-radius: 3px; word-break: break-all; }
+.carry textarea:focus-visible { outline: 2px solid #d8853a; outline-offset: 2px; }
+.carry #carried { min-height: 1.4em; margin: 8px 0 0; }

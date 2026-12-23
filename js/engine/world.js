@@ -9,7 +9,7 @@ import { createGrid } from "./grid.js";
 import { keepers, nights, omens, weapons } from "./data.js";
 import { recalc, drawOffers, applyUpgrade, openReliquary, xpNeed } from "./upgrades.js";
 import { stepWeapons, stepShots, stepZones, hurtEnemy } from "./combat.js";
-import { stepEnemies } from "./ai.js";
+import { stepEnemies, snuffed } from "./ai.js";
 import { planNight, createDirector, stepDirector } from "./director.js";
 
 export const STEP = 1 / 60;
@@ -129,13 +129,17 @@ function stepHostile(run, dt) {
     if (Math.hypot(b.x - p.x, b.y - p.y) < b.r + p.r - 3) { b.life = 0; hurtPlayer(run, b.dmg, b.by); }
   }
   run.hostile = run.hostile.filter((b) => b.life > 0);
+  // A blow belongs to whoever is winding it up. No body, no blow.
+  run.strikes = run.strikes.filter((s) => !s.src || !(s.src.dead || s.src.stun > 0));
   for (const s of run.strikes) {
+    if (s.src) { s.x = s.src.x + s.ox; s.y = s.src.y + s.oy; }
     s.t -= dt;
     if (s.t > 0 || !s.dmg) continue;
     const dx = p.x - s.x, dy = p.y - s.y;
     const along = dx * Math.cos(s.a) + dy * Math.sin(s.a), side = Math.abs(-dx * Math.sin(s.a) + dy * Math.cos(s.a));
-    if (along > 0 && along < s.len && side < s.w + p.r - 4) hurtPlayer(run, s.dmg, s.by);
-    run.events.push({ t: "strike", x: s.x, y: s.y, a: s.a, len: s.len });
+    const struck = s.r ? Math.hypot(dx, dy) < s.r + p.r - 6 : along > 0 && along < s.len && side < s.w + p.r - 4;
+    if (struck) { hurtPlayer(run, s.dmg, s.by); if (s.by === "snuffer") snuffed(run, s.src); }
+    run.events.push({ t: s.ev ?? "strike", x: s.x, y: s.y, a: s.a, len: s.len, r: s.r });
   }
   run.strikes = run.strikes.filter((s) => s.t > 0);
 }

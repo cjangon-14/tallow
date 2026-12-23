@@ -23,6 +23,7 @@ export function botInput(run, skill = 1) {
       for (const z of run.zones) if (z.kind === "wax" && Math.hypot(z.x - x, z.y - y) < z.r + 14) score -= 7 * skill;
       for (const s of run.strikes) {
         const dx = x - s.x, dy = y - s.y;
+        if (s.r) { if (Math.hypot(dx, dy) < s.r + 14) score -= 9 * skill; continue; }
         const along = dx * Math.cos(s.a) + dy * Math.sin(s.a), side = Math.abs(-dx * Math.sin(s.a) + dy * Math.cos(s.a));
         if (along > 0 && along < s.len && side < s.w + 16) score -= 12 * skill;
       }

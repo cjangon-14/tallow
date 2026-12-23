@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { mergeSave, addBest } from "../js/store.js";
+import { mergeSave, addBest, toCode, fromCode } from "../js/store.js";
 
 test("a damaged save falls back to safe values", () => {
   for (const bad of [null, 5, "x", [], { settings: { volume: "loud", shake: 40 }, stubs: -3, nights: 99, keepers: ["nobody"], best: [null, { t: "a" }] }]) {
@@ -21,4 +21,17 @@ test("best nights: dawn beats dusk, longer beats shorter, five are kept", () => 
   const st = { best: [] }, e = (t, won = false) => ({ t, won, kills: 1, night: 0 });
   assert.equal(addBest(st, e(100)), 0); assert.equal(addBest(st, e(200)), 0); assert.equal(addBest(st, e(550, true)), 0); assert.equal(addBest(st, e(470)), 1);
   addBest(st, e(5)); assert.equal(addBest(st, e(1)), -1); assert.equal(st.best.length, 5);
+});
+
+test("a progress code moves everything but the settings, and a damaged one is refused", () => {
+  const s = mergeSave({ settings: { volume: 0.1 }, stubs: 321, meta: { coat: 1 }, keepers: ["maud", "isolde"], keeper: "isolde", nights: 2, runs: 9, wins: 3, best: [{ t: 480, kills: 900, won: true, night: 1, keeper: "isolde" }] });
+  const { settings, ...rest } = s, code = toCode(s);
+  assert.deepEqual(fromCode(code), rest);
+  assert.deepEqual(fromCode(`  ${code.slice(0, 30)}\n${code.slice(30)} `), rest, "line breaks from pasting are fine");
+  for (const bad of ["", "hello", null, code.slice(0, -9), code.replace(".", ".A"), code.toLowerCase()]) assert.equal(fromCode(bad), null);
+});
+
+test("upgrades cannot go past their limit or be invented", () => {
+  assert.deepEqual(Object.keys(mergeSave({ meta: { nonsense: 4, constructor: 2 } }).meta), []);
+  assert.ok(mergeSave({ meta: { coat: 99 } }).meta.coat < 99);
 });

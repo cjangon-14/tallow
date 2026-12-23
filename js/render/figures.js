@@ -1,0 +1,230 @@
+/**
+ * The congregation. Every figure faces right with its feet at the origin, in world units.
+ * o.p is the walk phase, o.w how far wound up (0..1), o.a how far into the blow (0..1).
+ */
+import { TAU, C, blob, poly, oval, line, curve, limb, flesh, hand, pressedFace, teeth, flame, candle } from "./draw.js";
+
+const mix = (a, b, k) => a + (b - a) * k;
+
+// Shuffles on its knees with a taper forced down its throat. When it bows, the fire comes out.
+export function kneeler(g, { p, w, a }) {
+  const s = Math.sin(p), c = Math.cos(p), sway = s * 2, bow = a * 9 - w * (1 - a) * 5;
+  // Bare soles, trailing.
+  flesh(g, [[-9, -6], [-17 - s * 2, -4], [-24 - s * 2.5, -2]], 5, 3.2); hand(g, C.skinMid, -24 - s * 2.5, -2, 2.7, 4.5, 4, 0.8, 1.3, 0);
+  poly(g, C.clothDark, [[-22 - s, 1], [-17, -8], [-9, -13], [10, -11], [14 + s, 1], [9, -2], [5, 2], [0, -2], [-5, 2], [-10, -1], [-15, 2]]);
+  blob(g, C.cloth, [[-15, 0], [-15 + bow * 0.2, -20], [-11 + bow * 0.6, -35], [-2 + bow, -40], [6 + bow, -32], [8 + bow * 0.4, -14], [12 + s, 0], [0, 2]]);
+  blob(g, C.clothLight, [[-3, -3], [-3 + bow * 0.4, -20], [1 + bow, -36], [5 + bow, -29], [6 + bow * 0.3, -12], [7, -3]]);
+  // The spine has come through the habit.
+  for (let i = 0; i < 6; i++) { const k = i / 5, x = mix(-14, -9 + bow * 0.6, k) - Math.sin(k * 3) * 1.5, y = mix(-10, -36, k); oval(g, C.skinMid, x, y, 2.3, 1.7, -0.5); oval(g, C.tooth, x - 0.4, y - 0.5, 1.3, 0.9, -0.5); }
+  curve(g, C.waxMid, 1.8, [1 + bow, -36], [4 + bow * 0.7, -26], [2, -16]); curve(g, C.wax, 1, [3 + bow, -35], [7 + bow * 0.6, -24], [6, -18]);
+  // Head: thrown back, jaw broken wide open.
+  g.save(); g.translate(-3 + bow, -38); g.rotate(-0.12 + s * 0.05 - w * (1 - a) * 0.4 + a * 1.75);
+  limb(g, C.skinDark, [[0, 4], [-2, -3]], 6.5, 6); line(g, C.skin, 1, [1.6, 3], [0.6, -3]);
+  blob(g, C.skinMid, [[-11, -4], [-13, -13], [-8, -20], [-2, -18], [0, -9], [-2, -1]]); blob(g, C.skin, [[-9, -7], [-10, -14], [-6, -18], [-2, -15], [-2, -7]]);
+  blob(g, C.skinMid, [[-1, -3], [7, -6], [12, -16], [9, -19], [5, -12], [0, -8]]); line(g, C.skin, 1.4, [7, -7], [10.5, -15]);
+  blob(g, C.hole, [[-4, -16], [0, -7], [5, -10], [9, -18], [3, -20]]); oval(g, w > 0.4 || a ? "#d2581a" : C.rawDark, 1.8, -13, 3.6, 3.4);
+  teeth(g, -4, -17, -0.5, -9, 4, -2.6, 0.9); teeth(g, 9, -17, 4, -10, 4, -2.6, 0.9);
+  oval(g, C.hole, -7.2, -14.5, 2.1, 1.7, 0.7); oval(g, C.hole, -9.6, -9, 1.5, 1.2, 0.7); curve(g, C.wax, 1.2, [-7, -13.5], [-10, -10], [-10, -3]);
+  limb(g, C.waxMid, [[2, -12], [3, -27]], 5.4, 4.6); line(g, C.wax, 2, [3, -13], [3.8, -26]); curve(g, C.wax, 1.6, [0.4, -26], [-1.6, -20], [-1, -15]); line(g, C.waxMid, 1.5, [5.4, -25], [6, -19]);
+  flame(g, 3.2, -28.5, 9 + s * 0.8 + w * 6 + a * 5, s * 1.4);
+  g.restore();
+  // Praying hands, tied, and grown together.
+  const hy = -24 + s * 0.8 - w * 5 + a * 7;
+  flesh(g, [[-1 + bow, -32], [6 + bow * 0.5, -21], [14, hy]], 4.4, 3); flesh(g, [[3 + bow, -31], [10 + bow * 0.4, -20], [15, hy]], 4, 3);
+  hand(g, C.skin, 15, hy, -1.15, 8, 4, 0.3, 1.7, -0.1); line(g, C.linenMid, 1.7, [11.5, hy + 2], [16.5, hy + 3.4]); line(g, C.linenMid, 1.7, [11.5, hy + 4.4], [16, hy + 5.4]); curve(g, C.linenMid, 1, [13, hy + 5], [12 + s, hy + 10], [14 + s, hy + 13]);
+}
+
+// A small robe with no head, running on its hands. The neck is the mouth.
+export function chorister(g, { p, w, a }) {
+  const s = Math.sin(p), c = Math.cos(p), up = Math.abs(c) * 2 + a * 5 - w * 5;
+  g.translate(0, -up); g.rotate(a * 0.35 - w * 0.1 + s * 0.05);
+  const gy = up;
+  flesh(g, [[-4, -10], [-10 - a * 6, -8], [-9 - s * 6 - a * 9, gy]], 3.2, 2); flesh(g, [[2, -10], [-2 - a * 6, -7], [-1 + s * 6 - a * 9, gy]], 3.2, 2);
+  flesh(g, [[-3, -25], [-9 + a * 14, -15], [-8 + s * 7 + a * 26, gy - a * 10]], 3, 1.7, C.skinDark, C.skinMid); hand(g, C.skinMid, -8 + s * 7 + a * 26, gy - 1 - a * 10, a ? 0.2 : 1.3, 5.5, 4, 1, 1.1);
+  poly(g, C.rawDark, [[-12, -4], [-7, -26], [6, -27], [12, -5], [8, -7], [4, -2], [0, -7], [-4, -2], [-8, -6]]);
+  poly(g, C.linenMid, [[-12 - s, -6], [-8, -22], [-5, -29], [6, -29], [8, -20], [12 - s, -7], [8, -10], [5, -5], [1, -10], [-3, -5], [-7, -10]]);
+  blob(g, C.linen, [[-1, -9], [0, -22], [4, -28], [7, -19], [9, -9]]);
+  for (const x of [-6, -2, 3]) line(g, C.linenDark, 0.8, [x, -24], [x * 1.4, -9]);
+  blob(g, C.blood, [[-5, -29], [6, -29], [6, -20], [3, -10], [0, -17], [-3, -13], [-4, -21]]); blob(g, C.raw, [[-1, -28], [4, -28], [3.5, -19], [1, -21]]);
+  flesh(g, [[4, -25], [11 + a * 6, -17 - a * 5], [13 - s * 7 + a * 12, gy - a * 15]], 3.2, 1.8); hand(g, C.skin, 13 - s * 7 + a * 12, gy - 1 - a * 15, a ? -0.1 : 1.1, 6.5, 5, 1.1, 1.1);
+  // A pleated ruff, still clean on one side.
+  for (let i = 0; i < 9; i++) { const k = (i / 8) * Math.PI; oval(g, i % 2 ? C.linen : C.linenMid, 0.5 - Math.cos(k) * 9, -27.5 + Math.sin(k) * 2.6, 2.4, 3, -Math.cos(k) * 0.5); }
+  g.save(); g.translate(1, -31); g.rotate(0.24 + s * 0.12 + a * 0.55); const open = 1 + w * 0.2 + a * 0.4;
+  oval(g, C.skinDark, 0, 1.6, 8, 5); oval(g, C.skin, 0, 0.6, 7.6, 4.4); oval(g, C.raw, 0, -0.4, 6.6, 3.7 * open); oval(g, C.hole, 0, -0.2, 4.9, 2.6 * open);
+  for (let i = 0; i < 13; i++) { const q = (i / 13) * TAU, r = 6.3, l = 3 + (i % 3) * 1.1; const x = Math.cos(q) * r, y = -0.4 + Math.sin(q) * 3.4 * open; poly(g, C.tooth, [[x - 1, y], [x + 1, y + 0.2], [x * 0.93, y - l]]); }
+  curve(g, C.raw, 2.4, [0, 0], [3 + s * 2, -6 - a * 3], [7 + s * 3 + a * 5, -5 - a * 4]);
+  g.restore();
+}
+
+// Tall and stooped, a brass snuffer where the head should be. It wants the lamp, not you.
+export function snuffer(g, { p, w, a }) {
+  const s = Math.sin(p), c = Math.cos(p), lean = a * 12 - w * (1 - a) * 6;
+  flesh(g, [[-4, -27], [-8 - s * 5, -14], [-8 - s * 9, 0]], 5, 3, "#120c0b", "#2c2321"); flesh(g, [[2, -27], [5 + s * 5, -14], [2 + s * 9, 0]], 5, 3, "#120c0b", "#2c2321");
+  hand(g, C.skinMid, -8 - s * 9, -1, 0.2, 5, 3, 0.5, 1.2, 0); hand(g, C.skinMid, 2 + s * 9, -1, 0.2, 5, 3, 0.5, 1.2, 0);
+  flesh(g, [[-7 + lean * 0.5, -54], [-18, -42 + c], [-15 + c * 3, -20]], 3.8, 2); hand(g, C.skinMid, -15 + c * 3, -20, 1.4, 11, 4, 0.7, 1.3);
+  poly(g, C.clothDark, [[-18 - s, -8], [-15, -34], [-11 + lean * 0.4, -56], [3 + lean, -62], [11 + lean, -50], [8, -26], [10 + s, -7], [6, -13], [3, -5], [-1, -13], [-5, -5], [-9, -13], [-13, -5]]);
+  // The coat hangs open on nothing much.
+  blob(g, C.skinDark, [[-2, -26], [-3 + lean * 0.4, -48], [4 + lean * 0.8, -56], [8 + lean * 0.8, -46], [6, -27], [2, -22]]);
+  for (let i = 0; i < 6; i++) { const k = i / 5, x = mix(1, 3 + lean * 0.7, k), y = mix(-28, -51, k); curve(g, C.skin, 1.1, [x - 4, y + 1], [x + 1, y - 2.5], [x + 4.6, y + 1]); }
+  poly(g, C.clothLight, [[-7, -20], [-8 + lean * 0.4, -46], [-3 + lean * 0.7, -57], [-1 + lean * 0.5, -46], [-3, -24]]);
+  line(g, C.linenDark, 1.6, [-10, -29], [8, -30]); curve(g, C.linenDark, 1.2, [7, -30], [9 + s * 2, -22], [7 + s * 3, -17]);
+  g.save(); g.translate(5 + lean * 1.2, -57 + a * 9); g.rotate(0.5 + c * 0.05 - w * (1 - a) * 0.75 + a * 1.1);
+  // Fingers where a jaw might be.
+  for (let i = -3; i <= 3; i++) { const q = s * 0.5 + i; curve(g, i % 2 ? C.skinMid : C.skin, 1.7, [i * 2.6, 8], [i * 3.4, 14], [i * (2.5 + a * 1.6) + Math.sin(q) * 1.6, 19 + Math.abs(Math.cos(q)) * 2 + w * 3]); }
+  oval(g, C.brassDark, 0, 10, 12, 4.2); oval(g, C.hole, 0, 10.4, 10, 3);
+  blob(g, C.brassDark, [[-13, 11], [-10, 0], [-3, -23], [3, -23], [10, 0], [13, 11], [0, 9]]); blob(g, C.brass, [[-6, 8], [-4, -4], [0, -22], [3, -21], [8, -1], [10, 8]]); line(g, C.brassLight, 1.5, [5, 4], [1.8, -16]);
+  for (const y of [-12, -4, 4]) curve(g, C.brassDark, 1.1, [-4 - (y + 12) * 0.36, y], [0, y + 2], [4 + (y + 12) * 0.36, y]);
+  pressedFace(g, 1.4, 0.5, 0.72, 0, 0.9 + w); oval(g, C.brassDark, 0, -24, 2.6, 2.6); oval(g, C.brassLight, 0.6, -24.6, 1);
+  curve(g, "rgba(20,14,12,0.8)", 2, [0, -26], [-3 + s * 2, -31], [1 - s * 2, -36]);
+  g.restore();
+  const hx = 27 + a * 12 - w * (1 - a) * 9, hy = -44 + s * 2 - w * 9 + a * 12;
+  flesh(g, [[4 + lean, -51], [16 + lean * 0.6, -40 + s], [hx, hy]], 4, 2); hand(g, C.skin, hx, hy, 0.05 - w * 0.6 + a * 0.3, 13, 5, 1.15, 1.5);
+}
+
+// A knot of other people's arms under one head of hair.
+export function handmaid(g, { p, w, a }) {
+  const y = w * (1 - a) * 9 - a * 11, legs = [[-1, -34, 0.2], [-0.66, -25, 1.8], [-0.28, -15, 3.4], [0.3, 15, 0.9], [0.64, 26, 2.5], [1, 35, 4.1]];
+  legs.forEach(([k, reach, q], i) => {
+    const lift = a ? 14 + Math.abs(k) * 6 : Math.max(0, Math.sin(p + q)) * 8 * (1 - w), x = reach + (a ? 13 + k * 8 : Math.cos(p + q) * 5) + w * (1 - a) * k * 5;
+    const far = i % 2, dark = far ? "#4e4036" : C.skinDark, light = far ? C.skinMid : C.skin;
+    flesh(g, [[k * 10, -20 + y], [k * 26 + a * 8, -36 + y - Math.abs(k) * 6], [x, -lift]], 5, 2.3, dark, light); hand(g, light, x, -lift - 1, reach > 0 || a ? 0.25 : Math.PI - 0.25, 7.5, 5, 1.2, 1.3);
+    if (i === 4) line(g, C.brassLight, 1.2, [x + 1.6, -lift - 2], [x + 3, -lift - 0.6]);
+  });
+  blob(g, C.skinDark, [[-18, -17 + y], [-16, -31 + y], [-2, -38 + y], [13, -32 + y], [16, -18 + y], [0, -10 + y]]); blob(g, C.skinMid, [[-11, -25 + y], [-7, -33 + y], [3, -36 + y], [11, -29 + y], [5, -23 + y]]);
+  for (let k = -3; k <= 2; k++) { curve(g, C.skinDark, 1.5, [k * 4.5, -34 + y + Math.abs(k)], [k * 5.5 - 2, -24 + y], [k * 5, -15 + y]); oval(g, C.tooth, k * 4.5, -35.5 + y + Math.abs(k), 1.5, 1.1); }
+  for (let k = 0; k < 6; k++) line(g, C.rawDark, 1, [-14 + k * 3, -20 + y + (k % 2) * 2], [-12.5 + k * 3, -23 + y + (k % 2) * 2]);
+  // Hair to the floor, and the face it is keeping from you.
+  g.save(); g.translate(13 + a * 5, -27 + y); g.rotate(a * -0.55 + w * 0.2);
+  blob(g, C.hair, [[-10, -11], [2, -13], [9, -5], [9, 12], [6, 26 - a * 8], [2, 14], [-2, 25 - a * 5], [-5, 12], [-9, 20], [-12, 2]]);
+  blob(g, C.skinMid, [[-2, -7], [5, -8], [7, 1], [4, 10], [0, 9], [-3, 1]]); blob(g, C.skin, [[0, -6], [5, -6], [6, 1], [3, 8], [0, 4]]);
+  oval(g, C.hole, 1, -1.5, 1.4, 2.1); oval(g, C.hole, 5, -1.7, 1.1, 1.9); blob(g, C.hole, [[-0.5, 3.5], [5.5, 3], [5, 7 + a * 5 + w * 2], [1.5, 8 + a * 5 + w * 2]]); teeth(g, 0, 3.4, 5.5, 3, 4, 2, 0.7);
+  for (let k = 0; k < 9; k++) curve(g, k % 3 ? "#0b0605" : "#33241f", 1, [-8 + k * 1.9, -10], [-9 + k * 2.3, 4], [-9 + k * 2.2 + Math.sin(p + k) * 1.6 - a * 7, 18 + ((k * 5) % 9) - a * 8]);
+  g.restore();
+}
+
+// Its head is on the wrong way round, and it is pleased. In the light it stands. In the dark it runs.
+export function still(g, { p, held = -1 }) {
+  const run = held < 0, s = run ? Math.sin(p) : 0, c = run ? Math.cos(p) : 0, lean = run ? 11 : 0, tilt = run ? 0.3 + s * 0.1 : [0, 0.12, 0.34, 0.2][held];
+  const up = run ? Math.abs(c) * 3 : 0; g.translate(0, -up);
+  const leg = (d, x) => (run ? [[x, -35], [x + 8 + d * 13, -20 - Math.max(0, d) * 4], [x - 2 + d * 20, up - Math.max(0, -c * d) * 9]] : [[x, -35], [x * 1.5 + (held === 2 ? 2 : 0), -18], [x * 1.3, 0]]);
+  flesh(g, leg(-s, -3), 5, 2.8, "#54463a", C.skinMid); hand(g, C.skinMid, ...leg(-s, -3)[2].map((v, i) => v - (i ? 1 : 0)), 0.1, 6, 4, 0.5, 1.2, 0);
+  flesh(g, leg(s, 3), 5, 2.8); hand(g, C.skin, ...leg(s, 3)[2].map((v, i) => v - (i ? 1 : 0)), 0.1, 6, 4, 0.5, 1.2, 0);
+  const far = run ? [[lean - 7, -58], [lean + 4 - s * 9, -47], [lean + 17 - s * 6, -53 + c * 3]] : [[-8, -58], [-12, -39], [-10, -17]];
+  flesh(g, far, 3.4, 2, "#54463a", C.skinMid); hand(g, C.skinMid, ...far[2], run ? -0.1 : 1.6, 11, 4, run ? 1.1 : 0.45, 1.2);
+  blob(g, C.skinMid, [[-7, -31], [-6 + lean * 0.4, -44], [-10 + lean, -59], [0 + lean, -63], [10 + lean, -58], [7 + lean * 0.5, -45], [7, -32], [0, -28]]); blob(g, C.skin, [[0, -35], [2 + lean * 0.5, -46], [1 + lean, -60], [8 + lean, -57], [6 + lean * 0.5, -45], [5, -34]]);
+  // Seen from behind: shoulder blades, spine.
+  for (let k = 0; k < 7; k++) { const q = k / 6, x = mix(0, lean, q), y = mix(-33, -60, q); oval(g, C.skinDark, x + 0.6, y + 0.8, 1.7, 1.4); oval(g, C.tooth, x, y, 1.2, 1); if (k > 1) { curve(g, C.skinDark, 1, [x - 1.5, y], [x - 5, y + 1], [x - 7, y + 4]); curve(g, C.skinDark, 1, [x + 1.5, y], [x + 5, y + 1], [x + 7, y + 4]); } }
+  const near = run ? [[lean + 7, -57], [lean + 13 + s * 9, -45], [lean + 28 + s * 6, -52 - c * 3]] : [[8, -58], [12, -39], [10, -17]];
+  flesh(g, near, 3.4, 2); hand(g, C.skin, ...near[2], run ? -0.15 : 1.5, 12, 4, run ? 1.2 : 0.45, 1.3);
+  curve(g, C.skinDark, 4.2, [lean, -61], [lean - 2, -65], [lean + 3, -68]); for (let k = 0; k < 3; k++) line(g, C.rawDark, 0.9, [lean - 2 + k, -62 - k * 2], [lean + 3 + k, -63 - k * 2]);
+  g.save(); g.translate(lean + 5, -71); g.rotate(1.25 + tilt);
+  blob(g, C.skinMid, [[-8, 6], [-9, -6], [0, -13], [9, -6], [8, 6], [0, 13]]); blob(g, "#d5c5a2", [[-6, 4], [-7, -5], [0, -10], [7, -5], [6, 4], [0, 10]]);
+  for (const x of [-3.5, 3.5]) { oval(g, C.rawDark, x, -2.3, 2.9, 3.1); oval(g, C.hole, x, -2.3, 2.2, 2.5); }
+  oval(g, C.hole, 0, 1.6, 0.9, 1.2); g.strokeStyle = C.hole; g.lineWidth = 3.2; g.lineCap = "round"; g.beginPath(); g.arc(0, 0.5, 7, 0.22, Math.PI - 0.22); g.stroke();
+  for (let k = 0; k < 9; k++) { const q = 0.34 + k * 0.31; line(g, C.tooth, 1.2, [Math.cos(q) * 6.1, 0.5 + Math.sin(q) * 6.1], [Math.cos(q) * 7.9, 0.5 + Math.sin(q) * 7.9]); }
+  line(g, C.rawDark, 0.9, [6.9, 2], [9, -3]); line(g, C.rawDark, 0.9, [-6.9, 2], [-9, -3]);
+  g.restore();
+}
+
+// A bride, some time ago. She keeps her face covered until she wants you to have it.
+export function weeper(g, { p, w, a }) {
+  const s = Math.sin(p), c = Math.cos(p), show = Math.max(w, a);
+  g.translate(0, -5 + s * 1.8); g.rotate(a * 0.16 - w * (1 - a) * 0.14);
+  for (let k = -4; k <= 4; k++) curve(g, k % 2 ? C.waxDark : C.waxMid, 2.6, [k * 3, -18], [k * 3.8 + s * 2, -9], [k * 3.9 + c * 2.4, 3 + ((k * k) % 5)]);
+  poly(g, C.linenDark, [[-18 - s, -9], [-13, -36], [-9, -56], [1, -64], [10, -56], [13, -34], [17 - s, -10], [12, -15], [8, -8], [3, -14], [-2, -7], [-7, -14], [-12, -7]]);
+  blob(g, C.linenMid, [[-8, -14], [-7, -38], [-2, -58], [6, -58], [10, -36], [12, -15], [3, -18]]); blob(g, C.linen, [[3, -18], [4, -34], [8, -35], [11, -17]]);
+  for (let k = 0; k < 5; k++) curve(g, C.linenDark, 0.9, [-6 + k * 3.4, -38], [-8 + k * 4, -26], [-10 + k * 5, -13]);
+  line(g, C.linenDark, 1.6, [-8, -37], [11, -37]); blob(g, C.rawDark, [[0, -34], [6, -36], [8, -24], [4, -12], [1, -22]]);
+  // Face.
+  blob(g, C.hole, [[-4, -51], [2, -59], [10, -54], [11, -44], [5, -38], [-2, -42]]); oval(g, C.skin, 4.5, -48.5, 4.9, 6.8); oval(g, C.skinMid, 2, -48, 2, 5);
+  oval(g, C.hole, 2.7, -50, 1.7, 2.7 + show); oval(g, C.hole, 7, -50, 1.5, 2.6 + show); oval(g, C.hole, 5.2, -43.5 + show, 1.4 + show, 1.6 + show * 2.6);
+  for (const [x, l] of [[2.7, 24], [7, 28]]) { curve(g, C.waxMid, 2.6, [x, -48], [x - 0.6 + s, -36], [x + 1, -48 + l]); curve(g, C.wax, 1.3, [x + 0.3, -48], [x + s, -36], [x + 1.3, -50 + l]); }
+  if (show > 0.6) oval(g, C.wax, 6.5, -43, 2.6 * show, 2.2 * show);
+  // Hands: over the eyes, or not.
+  const hx = mix(9, 17, show), hy = mix(-46, -34, show) + s * 0.5;
+  flesh(g, [[-6, -39], [-13, -30], [mix(0, -14, show), mix(-44, -18, show)]], 3, 1.8, C.skinDark, C.skinMid); hand(g, C.skinMid, mix(0, -14, show), mix(-44, -18, show), mix(-0.7, 1.4, show), 8, 4, 0.6, 1.3);
+  flesh(g, [[9, -38], [17, -30], [hx, hy]], 3, 1.8); hand(g, C.skin, hx, hy, mix(-2.1, -0.3, show), 8.5, 5, 0.7 + show * 0.5, 1.3);
+  // Lace, and dead flowers.
+  g.globalAlpha = 0.5; blob(g, C.linen, [[-13, -20], [-12, -44], [-6, -62], [2, -66], [9, -61], [2, -58], [-4, -46], [-6, -22]]); g.globalAlpha = 1;
+  for (let k = 0; k < 7; k++) line(g, "rgba(236,226,198,0.4)", 0.7, [-7 + k * 2.2, -60 + Math.abs(k - 3)], [-14 + k * 2.4, -22 + (k % 3) * 3]);
+  for (let k = 0; k < 6; k++) { const x = -6 + k * 3, y = -62 - Math.sin((k / 5) * Math.PI) * 3; oval(g, k % 2 ? C.blood : "#3f352b", x, y, 2.1, 1.8); oval(g, C.raw, x + 0.4, y - 0.4, 0.9, 0.7); }
+}
+
+// Several parishioners, sewn into one. The seam moves.
+export function tub(g, { p, w, a }) {
+  const s = Math.sin(p), c = Math.cos(p), up = w * (1 - a), j = s * 1.6;
+  g.scale(1 + a * 0.07 - up * 0.04, 1 - a * 0.09 + up * 0.05);
+  flesh(g, [[-17, -22], [-20 - s * 2, -9], [-19, -Math.max(0, s) * 5]], 15, 11); flesh(g, [[15, -22], [19 + s * 2, -9], [18, -Math.max(0, -s) * 5]], 15, 11);
+  hand(g, C.skinMid, -19, -Math.max(0, s) * 5, 0.2, 8, 4, 0.7, 2.6, 0); hand(g, C.skin, 18, -Math.max(0, -s) * 5, 0.2, 8, 4, 0.7, 2.6, 0);
+  const far = [[-28, -60], [-46, -52 - up * 40 + a * 14], [-42 + up * 8 + a * 10, -26 + j - up * 66 + a * 18]]; flesh(g, far, 13, 8, "#54463a", C.skinMid); hand(g, C.skinMid, ...far[2], 1.5 - up * 3, 13, 5, 1, 3);
+  blob(g, C.skinDark, [[-42, -30 + j], [-41, -58], [-24, -80], [6, -84], [32, -74], [44, -48], [40, -20 + j], [16, -7], [-18, -8]]);
+  blob(g, C.skinMid, [[-30, -34 + j], [-28, -60], [-10, -77], [16, -78], [36, -58], [38, -32 + j], [18, -14], [-12, -15]]); blob(g, C.skin, [[4, -34], [8, -64], [22, -70], [34, -50], [32, -30], [16, -22]]);
+  for (const [x, y, z, r, o] of [[-27, -54, 1, -0.4, 0.7], [-24, -30, 1.15, 0.2, 1], [22, -62, 0.95, 0.35, 0.3], [27, -38, 1.3, 0.15, 1], [12, -20, 0.9, -0.3, 0.6], [-9, -66, 0.8, -0.2, 0.5], [-13, -18, 0.85, 0.4, 0.8]]) pressedFace(g, x + Math.sin(p + x) * 1, y + Math.cos(p + y) * 0.9, z * (1 + up * 0.14), r, o * (0.65 + 0.5 * Math.abs(Math.sin(p + x))) + up * 0.6);
+  // Hands pressing from the inside.
+  g.globalAlpha = 0.55; hand(g, "#d8c7a0", 14, -48, -1.2 + s * 0.1, 11, 5, 1.2, 2.4); hand(g, "#d8c7a0", -20, -44, -2 - s * 0.1, 10, 5, 1.2, 2.2); g.globalAlpha = 1;
+  const gape = 1.6 + up * 5 + a * 2; blob(g, C.rawDark, [[0 - gape, -76], [1 + gape, -76], [3 + gape * 1.2, -44], [gape, -12], [-gape, -12], [-gape * 1.2 - 2, -44]]); blob(g, C.raw, [[-gape * 0.4, -70], [1 + gape * 0.5, -70], [2 + gape * 0.5, -44], [0, -18], [-gape * 0.6, -44]]);
+  for (let i = 0; i < 8; i++) { const y = -72 + i * 8; line(g, C.linen, 1.7, [-5 - gape, y + (i % 2) * 2], [6 + gape, y + 2 - (i % 2) * 3]); oval(g, C.hole, -5 - gape, y + (i % 2) * 2, 1.2); oval(g, C.hole, 6 + gape, y + 2 - (i % 2) * 3, 1.2); }
+  // Not much of a head, but it is the one that talks.
+  g.save(); g.translate(9 + s, -82); g.rotate(0.1 + s * 0.08); oval(g, C.skinDark, 0, 2, 10, 5); blob(g, C.skinMid, [[-9, 0], [-9, -13], [0, -19], [9, -14], [10, -2], [1, 4]]); blob(g, C.skin, [[0, -2], [0, -16], [7, -14], [8, -3]]);
+  oval(g, C.hole, -2, -9, 1.9, 2); oval(g, C.hole, 5, -9, 1.8, 2); oval(g, C.hole, 1.8, -2.5, 2.8, 1.3 + up * 3 + a); teeth(g, -0.5, -3.5, 4, -3.5, 3, 1.8, 0.7); line(g, C.linen, 0.9, [-6, -14], [-4, -11]); line(g, C.linen, 0.9, [-6, -11], [-4, -14]); g.restore();
+  const near = [[32, -58], [50, -48 - up * 44 + a * 14], [48 - up * 6 + a * 2, -22 - j - up * 74 + a * 16]]; flesh(g, near, 14, 9); hand(g, C.skin, ...near[2], 1.4 - up * 2.9, 14, 5, 1, 3.2);
+}
+
+/** mode: walk | reach (o.w winds, o.a strikes) | spent | sermon */
+export const deacon = (mode) => (g, { p, w, a }) => {
+  const s = Math.sin(p), c = Math.cos(p), spent = mode === "spent", preach = mode === "sermon", lean = spent ? 34 : mode === "reach" ? 6 + a * 20 - w * (1 - a) * 12 : s * 2, drop = spent ? 26 : 0;
+  flesh(g, [[-8, -52], [-12 - s * 7, -28], [-11 - s * 11, 0]], 7, 4.5, "#0d0808", "#261d1c"); flesh(g, [[6, -52], [11 + s * 7, -28], [6 + s * 11, 0]], 7, 4.5, "#0d0808", "#261d1c");
+  blob(g, "#120c0b", [[-17 - s * 11, 0], [-14 - s * 11, -7], [-3 - s * 11, -4], [3 - s * 11, 1]]); blob(g, "#120c0b", [[0 + s * 11, 0], [3 + s * 11, -7], [14 + s * 11, -4], [20 + s * 11, 1]]);
+  const sh = [lean, -132 + drop];
+  const arm = (side) => {
+    const x0 = sh[0] + side * 15, y0 = sh[1] + 5, dark = side < 0 ? "#54463a" : C.skinDark, light = side < 0 ? C.skinMid : C.skin; let pts, q, len = 24;
+    if (mode === "reach") { const k = a || 0; pts = [[x0, y0], [x0 + mix(-6, 34, k), y0 + mix(-26, -2, k) + side * 6], [x0 + mix(22, 88, k) - w * (1 - k) * 12, y0 + mix(-30, 26, k) + side * 9]]; q = mix(-0.8, 0.35, k); len = 30; }
+    else if (preach) { pts = [[x0, y0], [x0 + side * 26, y0 - 12], [x0 + side * 34, y0 - 48 + s * 3]]; q = -Math.PI / 2 + side * 0.25; }
+    else if (spent) { pts = [[x0, y0], [x0 + side * 14 + 8, y0 + 46], [x0 + side * 22 + 6, -6]]; q = 0.6; }
+    else { pts = [[x0, y0], [x0 + side * 17 + c * 3 * side, y0 + 46], [x0 + side * 13 + s * 7 * side, y0 + 101]]; q = 1.45; }
+    flesh(g, pts, 7.5, 4, dark, light); poly(g, "#1b1312", [[x0 - 7, y0 - 6], [x0 + 7, y0 - 6], [mix(x0, pts[1][0], 0.62) + 7, mix(y0, pts[1][1], 0.62)], [mix(x0, pts[1][0], 0.5), mix(y0, pts[1][1], 0.74)], [mix(x0, pts[1][0], 0.62) - 7, mix(y0, pts[1][1], 0.58)]]);
+    hand(g, light, ...pts[2], q, len, 5, mode === "walk" ? 0.7 : 1.15, 2.6);
+  };
+  arm(-1);
+  poly(g, "#120c0b", [[-25 - s * 2, -22], [-22, -70], [-20 + lean, sh[1] + 4], [lean, sh[1] - 9], [19 + lean, sh[1] + 4], [19, -66], [24 + s * 2, -20], [17, -32], [12, -15], [6, -30], [0, -14], [-6, -31], [-12, -16], [-18, -32]]);
+  blob(g, "#2b2120", [[-3, -32], [-4 + lean * 0.4, -80], [2 + lean, sh[1] - 2], [15 + lean, sh[1] + 8], [14, -66], [15, -30]]);
+  // Stole, buttons, and the book he is chained to.
+  for (const o of [-7, 7]) { poly(g, C.blood, [[lean + o - 2.6, sh[1] + 2], [lean + o + 2.6, sh[1] + 2], [o + 3.4, -50], [o + 2, -45], [o, -50], [o - 3.4, -46]]); line(g, C.brass, 1.2, [o * 1.05, -62], [o * 1.05, -54]); line(g, C.brass, 1.2, [o * 1.05 - 2, -59.5], [o * 1.05 + 2, -59.5]); }
+  for (let i = 0; i < 9; i++) oval(g, C.tooth, mix(lean, 1, i / 8), mix(sh[1] + 10, -44, i / 8), 1.4, 1.4);
+  curve(g, C.iron, 1.5, [-12, -66], [-20, -54], [-17 + s * 2, -46]); g.save(); g.translate(-17 + s * 2, -40); g.rotate(0.2 + s * 0.12); g.fillStyle = "#3a1712"; g.fillRect(-7, -7, 14, 17); g.fillStyle = C.linen; g.fillRect(-6, 8, 12, 2.4); line(g, C.brass, 1.3, [0, -4], [0, 5]); line(g, C.brass, 1.3, [-3, -1], [3, -1]); g.restore();
+  // The face. The mouth goes most of the way down.
+  g.save(); g.translate(lean + 3, sh[1] - 8); g.rotate(spent ? 0.75 : preach ? -0.28 : lean * 0.012 + a * 0.2); const jaw = spent ? 15 : 13 + w * 7 + a * 9 + (preach ? 12 : 0);
+  limb(g, C.skinDark, [[-2, 6], [0, -8]], 11, 9); for (const x of [-3, 1, 4]) line(g, C.skin, 1, [x, 5], [x * 0.8, -5]);
+  blob(g, C.skinMid, [[-13, -20], [-11, -40], [1, -46], [13, -39], [14, -20], [10, 0 + jaw * 0.5], [2, 4 + jaw], [-8, jaw * 0.5]]); blob(g, C.skin, [[-4, -22], [-3, -40], [6, -43], [12, -32], [11, -18], [6, -13]]);
+  for (const [x, y] of [[-4.5, -27], [6.5, -27]]) { oval(g, C.rawDark, x, y, 4.6, 6); oval(g, C.hole, x, y, 3.7, 5.2); oval(g, "#f2d79a", x + 0.8, y + 0.5, 1, 1); }
+  oval(g, C.hole, 1.5, -19, 1.7, 2.4); blob(g, C.hole, [[-7, -14], [2, -17], [10, -14], [9, -2 + jaw * 0.4], [2, 1 + jaw], [-5, -2 + jaw * 0.4]]); blob(g, C.rawDark, [[-3, -8], [2, -10], [6, -8], [5, jaw * 0.5], [2, jaw * 0.8], [-1, jaw * 0.5]]);
+  teeth(g, -6, -14, 9.5, -14, 7, 6, 1.1); teeth(g, 7, jaw * 0.55, -3, jaw * 0.55, 5, 5, 1);
+  for (let i = 0; i < 5; i++) curve(g, C.hair, 1.4, [-11 + i * 0.8, -38], [-15 - i, -24], [-13 - i * 1.6 + s * 2, -8 + i * 3]);
+  blob(g, "#0f0a09", [[-34, -39], [-14, -46], [2, -47], [22, -45], [36, -36], [14, -37], [-14, -37]]); blob(g, "#1a1211", [[-14, -43], [-13, -62], [-2, -66], [11, -63], [14, -43], [0, -40]]); line(g, C.blood, 3, [-13, -46], [13, -46]); poly(g, "#2c2220", [[4, -44], [5, -61], [10, -60], [12, -44]]);
+  g.restore(); arm(1);
+};
+
+/** Mother Render. She is the mound as well. */
+export const render = (open) => (g, { p, w }) => {
+  const s = Math.sin(p), c = Math.cos(p), k = open ? 0.5 + w * 0.5 : 0, ty = -88 - k * 10;
+  oval(g, C.waxDark, 0, 0, 116, 13); oval(g, C.waxMid, 4, -2, 108, 9);
+  // The ones still trying to climb out.
+  for (const [x, h, q] of [[-88, 26, 0], [-66, 40, 1.4], [70, 38, 2.6], [92, 24, 4]]) { const t = Math.sin(p + q) * 3; flesh(g, [[x * 0.86, -8], [x + t, -h * 0.6], [x * 1.02 + t * 1.6, -h - k * 8]], 7, 3.6, C.waxDark, C.waxMid); hand(g, C.waxMid, x * 1.02 + t * 1.6, -h - k * 8, -Math.PI / 2 + t * 0.06, 13, 5, 1.1, 2.2); }
+  blob(g, C.waxDark, [[-112, 2], [-98, -36], [-64, -72 + s], [-24, -92], [26, -92], [66, -70 - s], [98, -36], [112, 2], [0, 9]]); blob(g, C.waxMid, [[-86, -2], [-74, -36], [-44, -66 + s], [-10, -84], [32, -84], [70, -58 - s], [92, -24], [98, -2], [0, 3]]); blob(g, C.wax, [[8, -14], [14, -58], [30, -78], [58, -60], [78, -30], [70, -10], [34, -4]]);
+  for (let i = 0; i < 17; i++) { const x = -92 + i * 11.5, t = -82 + Math.abs(i - 8) * 6.4, l = 14 + ((i * 7) % 5) * 7; curve(g, i % 3 ? C.waxMid : C.wax, 4 - (i % 3) * 0.6, [x * 0.8, t], [x * 0.9 + s, t + l * 0.6], [x * 0.95, t + l]); oval(g, i % 3 ? C.waxMid : C.wax, x * 0.95, t + l, 2.7, 3.6); }
+  [[-72, -20, 1.5, -0.3], [-50, -44, 1.3, 0.1], [-32, -20, 1.7, 0.2], [-8, -42, 1.2, -0.1], [10, -20, 1.6, 0], [36, -48, 1.3, 0.2], [44, -20, 1.8, -0.15], [72, -26, 1.4, 0.3], [-90, -8, 1, 0], [90, -9, 1, 0], [-20, -64, 1, 0.3], [58, -8, 1, 0.4]].forEach(([x, y, z, r], i) => pressedFace(g, x + Math.sin(p + i) * 1.2, y + Math.cos(p + i * 2) * 1.2, z, r, 0.4 + 0.8 * Math.abs(Math.sin(p * 0.5 + i)) + k * 0.7));
+  for (const [x, y, h] of [[-78, -52, 14], [-60, -68, 18], [-40, -80, 15], [48, -79, 17], [66, -66, 20], [84, -46, 13]]) candle(g, x, y + 4, h, 5, true, s * 1.4);
+  // Her: hair, apron, throat, ladle.
+  const arm = (d) => { const up = open ? [[d * 22, ty + 14], [d * 52, ty - 4 - k * 12], [d * 62, ty - 46 - k * 16 + s * 3]] : [[d * 21, ty + 15], [d * 46, ty + 26 + s * 2 * d], [d * 57, ty + 56 + c * 3]]; flesh(g, up, 9, 5, d < 0 ? "#54463a" : C.skinDark, d < 0 ? C.skinMid : C.skin); hand(g, d < 0 ? C.skinMid : C.skin, ...up[2], open ? -Math.PI / 2 + d * 0.3 : 1.2 - d * 0.2, 19, 5, 1.1, 2.6); return up[2]; };
+  blob(g, C.hair, [[-24, ty - 6], [-22, ty - 50], [0, ty - 66], [22, ty - 50], [25, ty - 4], [30, ty + 34], [14, ty + 18], [-16, ty + 20], [-32, ty + 32]]); arm(-1);
+  blob(g, C.blood, [[-25, ty + 34], [-23, ty + 6], [0, ty - 5], [23, ty + 6], [27, ty + 34], [0, ty + 42]]); blob(g, C.linenMid, [[-14, ty + 40], [-14, ty + 10], [0, ty + 4], [14, ty + 10], [17, ty + 40], [0, ty + 46]]); for (let i = 0; i < 9; i++) line(g, i % 2 ? C.blood : C.rawDark, 1.7, [-12 + i * 3, ty + 14 + (i % 3) * 5], [-13 + i * 3.2, ty + 30 + (i % 4) * 3]);
+  limb(g, C.skinDark, [[0, ty + 6], [0, ty - 14]], 11, 10); for (const x of [-3, 2]) line(g, C.skin, 1.2, [x, ty + 2], [x, ty - 12]);
+  blob(g, C.skinMid, [[-15, ty - 28], [-13, ty - 48], [0, ty - 55], [14, ty - 48], [16, ty - 28], [9, ty - 11 + k * 11], [0, ty - 7 + k * 15], [-9, ty - 11 + k * 11]]); blob(g, C.skin, [[-2, ty - 30], [-1, ty - 49], [9, ty - 48], [13, ty - 31], [7, ty - 20]]);
+  // Eyes sewn shut; she does not need them.
+  for (const x of [-6, 7]) { oval(g, C.rawDark, x, ty - 33, 4.6, 3); line(g, C.hole, 1.6, [x - 4.5, ty - 33], [x + 4.5, ty - 32]); for (let i = -1; i <= 1; i++) line(g, C.linen, 0.9, [x + i * 2.6, ty - 36.5], [x + i * 2.6 + 0.6, ty - 29.5]); curve(g, C.wax, 1.9, [x, ty - 30], [x + 0.8, ty - 20], [x - 0.5, ty - 10 + s]); }
+  if (open) { blob(g, C.hole, [[-9, ty - 20], [1, ty - 23], [11, ty - 20], [10, ty - 8 + k * 9], [1, ty - 5 + k * 14], [-7, ty - 8 + k * 9]]); oval(g, "#c4501c", 1, ty - 6 + k * 5, 4.6, 6 * k); teeth(g, -8, ty - 20, 10, ty - 20, 7, 5.5, 1.2); teeth(g, 7, ty - 5 + k * 8, -4, ty - 5 + k * 8, 4, 4, 1.1); }
+  else { curve(g, C.hole, 2, [-6, ty - 18], [1, ty - 14], [8, ty - 19]); for (let i = 0; i < 4; i++) line(g, C.linen, 0.8, [-3 + i * 3, ty - 19], [-3 + i * 3, ty - 14]); }
+  curve(g, C.linen, 5, [-17, ty - 42], [0, ty - 57], [18, ty - 42]); for (let i = 0; i < 7; i++) { const q = -Math.PI * (0.14 + i * 0.12); candle(g, 0 + Math.cos(q) * 19, ty - 38 + Math.sin(q) * 20, 9 + (i === 3 ? 6 : i % 2 ? 0 : 3), 3.4, true, s); }
+  for (const d of [-1, 1]) for (let i = 0; i < 4; i++) curve(g, i % 2 ? "#2d1f1c" : "#0c0706", 2, [d * 15, ty - 44], [d * (20 + i * 2), ty - 16], [d * (19 + i * 3) + s * 2, ty + 14 + i * 6]);
+  const tip = arm(1); if (!open) { line(g, C.ironDark, 3.4, [tip[0] - 4, tip[1] + 6], [tip[0] + 14, tip[1] - 34]); line(g, C.iron, 1.4, [tip[0] - 3, tip[1] + 4], [tip[0] + 14, tip[1] - 33]); oval(g, C.ironDark, tip[0] - 7, tip[1] + 12, 9, 6, 0.3); oval(g, C.wax, tip[0] - 6, tip[1] + 10, 6.5, 3, 0.3); }
+};

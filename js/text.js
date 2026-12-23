@@ -8,11 +8,11 @@ export const voices = [
 ];
 
 export const arrivals = {
-  snuffer: ["Snuffers", "They want the lamp, not you."],
+  snuffer: ["Snuffers", "They want the lamp, not you. Watch for the bell."],
   handmaid: ["Handmaids", "When they crouch, move."],
-  weeper: ["Weepers", "What she cries is still hot."],
+  weeper: ["Weepers", "When she shows her face, move."],
   still: ["Stillfolk", "They only move in the dark."],
-  tub: ["Tubs", "The others are still inside."],
+  tub: ["Tubs", "When the arms go up, get clear."],
 };
 
 export const bossCards = {
@@ -47,13 +47,13 @@ export const dawns = [
 ];
 
 export const bestiary = [
-  ["kneeler", "Kneelers", "Slow, and never alone. The taper goes all the way down."],
-  ["chorister", "Choristers", "Quick and brittle. They follow the sound of you breathing."],
-  ["snuffer", "Snuffers", "One touch takes a sixth of your lamp oil."],
+  ["kneeler", "Kneelers", "Slow, and never alone. They rear back, then cough fire in a short line."],
+  ["chorister", "Choristers", "Quick and brittle. They drop low, then hop at you, mouth first."],
+  ["snuffer", "Snuffers", "They put the bell over your lamp and take some of the oil."],
   ["handmaid", "Handmaids", "They crouch, then leap in a straight line."],
   ["still", "Stillfolk", "Frozen in your light. Running outside it."],
-  ["weeper", "Weepers", "They keep their distance and spit hot wax."],
-  ["tub", "Tubs", "Slow and enormous. They open when they die."],
+  ["weeper", "Weepers", "They keep their distance, uncover their faces, and spit hot wax."],
+  ["tub", "Tubs", "Slow and enormous. Both fists come down all round them, and they open when they die."],
 ];
 
 const sides = ["to the right", "below, to the right", "below", "below, to the left", "to the left", "above, to the left", "above", "above, to the right"];
