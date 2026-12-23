@@ -2,7 +2,7 @@
 import { BASE, weapons, evolutions, charms, keepers, omens, chandlery, wares, MAX_WEAPONS, MAX_CHARMS, MAX_LEVEL, FULL, second } from "./data.js";
 import { vows, sworn, heal } from "./vows.js";
 import { boons } from "./boons.js";
-import { relics, rollRelic, rollCurse } from "./relics.js";
+import { relics, RANKS, rollRelic, rollCurse } from "./relics.js";
 import { match, partnerOf } from "./pairs.js";
 
 const ADD = ["hp", "regen", "speed", "damage", "haste", "area", "light", "pickup", "oilDrain", "xp", "crit", "slots",
@@ -151,20 +151,27 @@ export function answer(run, yes) {
   return true;
 }
 
-/** A reliquary always anoints a weapon if it can, otherwise gives 1 to 3 upgrades. There is a relic under them. */
+/**
+ * A reliquary holds three different relics, the best one last. From a crowned enemy you keep two of them, and
+ * `run.keep` says how many are still to be chosen. From a boss you keep all three. If a weapon is ready to be
+ * anointed that happens first, and takes the place of one of the relics.
+ */
 export function openReliquary(run, source = "crowned") {
-  const got = [];
-  const ready = run.weapons.find((w) => canEvolve(run, w));
-  const n = ready ? 1 : run.rng.chance(0.08) ? 3 : run.rng.chance(0.3) ? 2 : 1;
-  for (let i = 0; i < n; i++) {
-    const offer = ready ? { kind: "evolve", id: ready.id } : drawOffers(run, 1)[0];
-    applyUpgrade(run, offer);
-    got.push(offer);
-  }
-  const found = rollRelic(run, source);
-  applyUpgrade(run, found);
-  got.push(found);
-  return got;
+  const ready = run.weapons.find((w) => canEvolve(run, w)), got = ready ? [{ kind: "evolve", id: ready.id }] : [], found = [];
+  if (ready) applyUpgrade(run, got[0]);
+  while (found.length < 3) found.push(rollRelic(run, source, found.map((r) => r.id)));
+  found.sort((a, b) => RANKS.indexOf(relics[a.id].rarity) - RANKS.indexOf(relics[b.id].rarity));
+  if (source === "boss") for (const r of found) applyUpgrade(run, r);
+  else run.keep = ready ? 1 : 2;
+  return got.concat(found);
+}
+/** Keeps the relics at these places among the three. The rest go back in the dark. */
+export function keepRelics(run, chosen) {
+  const found = run.reward.filter((o) => o.kind === "relic");
+  if (run.status !== "reliquary" || !run.keep || new Set(chosen).size !== run.keep || chosen.length !== run.keep || !chosen.every((i) => found[i])) return false;
+  for (const i of chosen) applyUpgrade(run, found[i]);
+  run.keep = 0; run.reward = []; run.status = "play";
+  return true;
 }
 
 export const xpNeed = (level) => Math.round(3 + level * 3.6 + Math.pow(level, 2) * 0.74);

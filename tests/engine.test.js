@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 import { goals, reach, unlocked, goalFor } from "../js/goals.js";
 import { createRun, step, choose, reroll, closeReliquary, stubsEarned, answer, stayOut, choosePath, STEP } from "../js/engine/world.js";
 import { weapons, evolutions, charms, enemies, keepers, omens, nights, chandlery, MAX_LEVEL, FULL, MAX_WEAPONS, MAX_CHARMS, MAX_ENEMIES, NIGHT_LENGTH, BOSS_TIME } from "../js/engine/data.js";
-import { applyUpgrade, canEvolve, drawOffers, openReliquary, recalc, upgradePool, xpNeed } from "../js/engine/upgrades.js";
+import { applyUpgrade, canEvolve, drawOffers, keepRelics, openReliquary, recalc, upgradePool, xpNeed } from "../js/engine/upgrades.js";
 import { spawnEnemy, hurtEnemy, dropTallow, enemyScale, drop } from "../js/engine/combat.js";
 import { botInput, botChoice, botAnswer } from "../js/engine/bot.js";
 import { relics, rarities, RANKS, rollRelic, passingBy } from "../js/engine/relics.js";
@@ -92,6 +92,25 @@ test("a weapon is anointed only at full level with its own charm, and a reliquar
   applyUpgrade(r, { kind: "charm", id: "rope" }); assert.equal(canEvolve(r, w), false);
   applyUpgrade(r, { kind: "charm", id: weapons[w.id].charm }); assert.equal(canEvolve(r, w), true);
   assert.equal(openReliquary(r)[0].kind, "evolve"); assert.equal(w.evolved, "cinderchoir"); assert.equal(canEvolve(r, w), false);
+});
+
+test("a crowned enemy's chest offers three different relics, and two of them are kept", () => {
+  for (let seed = 1; seed < 60; seed++) {
+    const r = quietRun({ seed }); r.reward = openReliquary(r); r.status = "reliquary"; const ids = r.reward.map((o) => o.id), arms = r.weapons.length;
+    assert.equal(new Set(ids).size, 3); assert.ok(r.reward.every((o) => o.kind === "relic")); assert.equal(r.keep, 2); assert.equal(r.relics.length, 0, "nothing is taken before it is chosen");
+    for (const bad of [[], [0], [1, 1], [0, 3], [0, 1, 2], [NaN, 0]]) assert.equal(keepRelics(r, bad), false);
+    closeReliquary(r); assert.equal(r.status, "reliquary", "it cannot be walked away from");
+    assert.equal(keepRelics(r, [2, 0]), true); assert.deepEqual(r.relics.map((x) => x.id), [ids[2], ids[0]]);
+    assert.equal(r.status, "play"); assert.equal(r.keep, 0); assert.equal(r.weapons.length, arms); assert.equal(keepRelics(r, [0, 1]), false);
+  }
+});
+
+test("a weapon that evolves in a chest takes the place of one relic, and a boss's chest gives all three", () => {
+  const ripe = () => { const r = quietRun(), w = r.weapons[0]; w.level = MAX_LEVEL; applyUpgrade(r, { kind: "charm", id: weapons[w.id].charm }); return r; };
+  let r = ripe(); r.reward = openReliquary(r); r.status = "reliquary"; const kept = r.reward[1].id;
+  assert.equal(r.keep, 1); assert.equal(r.reward.length, 4); assert.equal(keepRelics(r, [0, 1]), false); assert.equal(keepRelics(r, [0]), true); assert.deepEqual(r.relics.map((x) => x.id), [kept]);
+  r = quietRun(); r.reward = openReliquary(r, "boss"); r.status = "reliquary";
+  assert.equal(r.keep, 0); assert.equal(r.relics.length, 3); assert.ok(r.relics.every((x) => ["epic", "legendary"].includes(relics[x.id].rarity))); closeReliquary(r); assert.equal(r.status, "play");
 });
 
 test("every weapon, plain and anointed, damages what is near it", () => {

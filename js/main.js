@@ -1,5 +1,7 @@
 /** Ties the pure engine to the canvas, the speakers, the menus and the clock. */
 import { relics, RANKS } from "./engine/relics.js";
+import { VERSION } from "./version.js";
+import { keepRelics } from "./engine/upgrades.js";
 import { createRun, step, choose, reroll, closeReliquary, answer, stayOut, choosePath, stubsEarned, STEP } from "./engine/world.js";
 import { omens, keepers, chandlery, wares, panes, spentOn, upgradeCost, nights } from "./engine/data.js";
 import { places, placeIds } from "./engine/places.js";
@@ -43,7 +45,7 @@ const minimap = createMinimap(document.getElementById("map"), sprites, store.set
 
 let run = null, scene = attract();
 let mode = "menu";          // menu | ready | play | paused | choosing | ending
-let left = 0, last = 0, endT = 0, shownAt = 0, speed = 1, bot = null, botMove = null, botN = 0;
+let left = 0, last = 0, endT = 0, shownAt = 0, chosen = null, speed = 1, bot = null, botMove = null, botN = 0;
 let guide = createGuide(store.taught);
 const touch = matchMedia("(pointer: coarse)").matches;
 const setup = { keeper: store.keeper, night: store.nights, omens: [], omen: null, vows: [], up: false, rushKeeper: "maud" };
@@ -301,7 +303,7 @@ function homecoming(value) {
 /** Everything a button can ask for. */
 function act(name, value, el) {
   audio.start();
-  if (name !== "set" && name !== "choose" && !["spin", "tick", "land", "reveal", "buy", "pack", "pane", "vow"].includes(name)) audio.play({ t: "ui" });
+  if (name !== "set" && name !== "choose" && !["spin", "tick", "land", "reveal", "relic", "buy", "pack", "pane", "vow"].includes(name)) audio.play({ t: "ui" });
   if (name === "accept" || name === "title") home();
   else if (name === "carryon") carryOn();
   else if (name === "putdown") { keep(); home(); }
@@ -311,6 +313,7 @@ function act(name, value, el) {
   else if (name === "write") write(el);
   else if (name === "scene") homecoming(value);
   else if (["shop", "best", "settings", "help", "register", "daily", "weekly", "goals"].includes(name)) ui.screens[name]();
+  else if (name === "news") { if (store.news !== VERSION) { store.news = VERSION; save(store); } ui.screens.news(); }
   else if (name === "bossnight") ui.screens.bossnight(setup);
   else if (name === "rushkeeper") { setup.rushKeeper = value; ui.screens.bossnight(setup); refocus(`rushkeeper:${value}`); }
   else if (name === "startrush") { const n = rushNight(rushKey(dayNumber()), setup.rushKeeper); begin(n.seed, null, n); }
@@ -358,7 +361,15 @@ function act(name, value, el) {
   else if (name === "spin") audio.play({ t: "spin" });
   else if (name === "tick") audio.play({ t: "tick", ...value });
   else if (name === "land") { audio.play({ t: "land", n: value }); buzz([20, 35, [30, 40, 60], [40, 40, 60, 40, 140]][value]); }
-  else if (name === "reveal") { if (run?.status !== "reliquary") return; shownAt = performance.now(); if (value !== "landed") act("land", RANKS.indexOf(relics[run.reward.at(-1).id].rarity)); audio.play({ t: "reveal" }); ui.screens.reliquary(run); }
+  else if (name === "reveal") { if (run?.status !== "reliquary") return; shownAt = performance.now(); if (value !== "landed") act("land", RANKS.indexOf(relics[run.reward.at(-1).id].rarity)); audio.play({ t: "reveal" }); if (run.keep && run.reward[0].kind === "relic") chosen = []; ui.screens.reliquary(run); }
+  else if (name === "relics") { if (performance.now() - shownAt < 260 || run?.status !== "reliquary") return; shownAt = performance.now(); chosen = run.keep ? [] : null; ui.screens.relics(run); }
+  else if (name === "relic") {
+    if (!chosen || performance.now() - shownAt < 260) return;
+    const i = Number(value); chosen = chosen.includes(i) ? chosen.filter((x) => x !== i) : [...chosen, i];
+    audio.play({ t: "ui" });
+    if (chosen.length < run.keep) ui.screens.keeping(chosen, run.keep);
+    else if (keepRelics(run, chosen)) { chosen = null; after(); }
+  }
   // A second press meant for the lid must not throw away the look inside.
   else if (name === "close") { if (performance.now() - shownAt < 260) return; closeReliquary(run); after(); }
 }
@@ -535,7 +546,7 @@ function after() {
   open();
 }
 function open() {
-  mode = "choosing"; shownAt = performance.now(); input.clear(); ui.quiet(); keepNight(run);
+  mode = "choosing"; chosen = null; shownAt = performance.now(); input.clear(); ui.quiet(); keepNight(run);
   ui.screens[{ levelup: "levelup", bargain: "bargain", path: "path" }[run.status] ?? "chest"](run);
 }
 
@@ -622,6 +633,7 @@ addEventListener("keydown", (e) => {
   if (e.repeat) return;
   if (e.code === "Escape" || e.code === "KeyP") { if (mode === "play") pause(); else if (mode === "paused") resume(); }
   else if (mode === "choosing" && /^(Digit|Numpad)[1-3]$/.test(e.code) && run.status === "levelup") act("choose", Number(e.code.at(-1)) - 1);
+  else if (mode === "choosing" && /^(Digit|Numpad)[1-3]$/.test(e.code) && run.status === "reliquary" && chosen) act("relic", Number(e.code.at(-1)) - 1);
   else if (mode === "choosing" && /^(Digit|Numpad)[12]$/.test(e.code) && run.status === "path") act("path", Number(e.code.at(-1)) - 1);
   else if (mode === "choosing" && e.code === "KeyR" && run.status === "levelup") act("reroll");
 });

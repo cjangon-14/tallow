@@ -1,7 +1,15 @@
 # Changelog
 
-To release a version: add a section here, then change the number in `js/version.js` and `package.json`.
+To release a version: add a section here, then change the number in `js/version.js` and `package.json`. Players read this in the game, so run `npm run offline` afterwards.
 Fixes raise the last number (1.0.1), new content the middle one (1.1.0), and a big overhaul the first (2.0.0).
+
+## 3.3.0 (24 December 2026)
+
+- Chests from crowned enemies hold three different relics, and you keep two. They no longer give weapon or charm upgrades
+- If a weapon is ready to evolve, the chest still evolves it, and you keep one relic as well
+- The chest from a boss gives you all three, and they are always epic or legendary
+- When a level offers a weapon that pairs with one you carry, its card is sewn in red and says what the pair is called and what it does
+- What's new: read what every version added, from the title screen
 
 ## 3.2.0 (24 December 2026)
 
@@ -181,7 +189,7 @@ A skill for every keeper, a night that everyone shares, and a book to fill.
 
 - Each keeper has a skill, on Space, E or a button: Maud opens the shutters, Tobias shoulders through, and Isolde draws a ring of silence
 - The daily night: one place, keeper and omen a day, the same for everyone, with nothing from the Chandlery. Your first try is scored, and the result can be shared
-- The collection: a parish register of every enemy, boss, place, relic and anointed weapon, with a line about each. New entries pay stubs
+- The collection: a parish register of every enemy, boss, place, relic and evolved weapon, with a line about each. New entries pay stubs
 
 ## 2.5.0 (23 December 2026)
 
@@ -223,7 +231,7 @@ Chests, and what is in them.
 More of everything.
 
 - 4 new enemies: Pallbearers, Candlewives, Blisters and Underfolk. Six of the nine that can join arrive each night, so nights differ more
-- 4 new weapons with anointed forms: Swinging Censer, Gin Traps, Red Thread and Burning Glass
+- 4 new weapons with evolved forms: Swinging Censer, Gin Traps, Red Thread and Burning Glass
 - 4 new charms: Tallow Tin, Burial Shroud, Glass Eye and Skin Psalter
 - 4 new permanent upgrades: Shepherd's Hook, Boiled Linen, Surgeon's Needle and Second Drawer
 - Sexton's Due and Ring of Vigil hit harder
@@ -245,7 +253,7 @@ New art, new attacks, and progress you can take with you.
 
 First version.
 
-- Three eight-minute nights, 7 weapons with anointed forms, 7 kinds of enemy, crowned elites and 2 bosses
+- Three eight-minute nights, 7 weapons with evolved forms, 7 kinds of enemy, crowned elites and 2 bosses
 - 3 keepers, 8 omens and permanent upgrades from the Chandlery
 - Leather and skin menus, a heart for health and a lantern for the lamp
 - Settings for flashes, jump scares, screen shake, captions and sound

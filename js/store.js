@@ -17,7 +17,7 @@ const coarse = typeof matchMedia === "function" && matchMedia("(pointer: coarse)
 
 const fresh = () => ({
   settings: { volume: 0.8, ambience: 0.9, effects: 0.85, shake: calm ? 0 : 0.8, flashes: !calm, scares: true, captions: true, hints: true, map: true, stick: "dynamic", lefty: false, full: coarse, buzz: true, spin: true },
-  stubs: 0, meta: {}, tonight: [], panes: ["amber"], pane: "amber", keepers: ["maud"], keeper: "maud", nights: 0, best: [], runs: 0, wins: 0, seen: {}, taught: [], goals: [], dawns: [], marks: {}, endless: { t: 0, kills: 0 }, endings: [], home: 0, daily: { streak: 0, best: 0, nights: [] }, weekly: { nights: [] }, rush: { nights: [] }, mastery: {}, pal: "", board: { id: "", name: "", tag: 0, sent: 0, week: 0, rush: 0, auto: false }, cloud: { words: "", rev: 0, at: 0, mark: "" },
+  news: "", stubs: 0, meta: {}, tonight: [], panes: ["amber"], pane: "amber", keepers: ["maud"], keeper: "maud", nights: 0, best: [], runs: 0, wins: 0, seen: {}, taught: [], goals: [], dawns: [], marks: {}, endless: { t: 0, kills: 0 }, endings: [], home: 0, daily: { streak: 0, best: 0, nights: [] }, weekly: { nights: [] }, rush: { nights: [] }, mastery: {}, pal: "", board: { id: "", name: "", tag: 0, sent: 0, week: 0, rush: 0, auto: false }, cloud: { words: "", rev: 0, at: 0, mark: "" },
 });
 
 export function mergeSave(raw) {
@@ -27,6 +27,8 @@ export function mergeSave(raw) {
   const out = { ...base, settings: { ...base.settings } };
   for (const [k, v] of Object.entries(raw.settings ?? {})) if (k in base.settings && typeof v === typeof base.settings[k] && (typeof v !== "number" || (v >= 0 && v <= 1)) && (typeof v !== "string" || ["dynamic", "locked"].includes(v))) out.settings[k] = v;
   for (const k of ["stubs", "nights", "runs", "wins"]) out[k] = Math.floor(num(raw[k], 0));
+  // The last version whose notes were read.
+  if (/^\d+\.\d+\.\d+$/.test(raw.news ?? "")) out.news = raw.news;
   out.nights = Math.min(out.nights, 2);
   if (raw.meta && typeof raw.meta === "object") for (const [k, v] of Object.entries(raw.meta)) if (Object.hasOwn(chandlery, k) && num(v, 0)) out.meta[k] = Math.min(chandlery[k].max, Math.floor(v));
   if (Array.isArray(raw.keepers)) out.keepers = [...new Set(["maud", ...raw.keepers.filter((k) => Object.hasOwn(keepers, k))])];

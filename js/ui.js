@@ -26,6 +26,7 @@ import { vows, vowPay } from "./engine/vows.js";
 import * as text from "./text.js";
 import { waiting } from "./left.js";
 import { VERSION } from "./version.js";
+import { news } from "./news.js";
 
 const $ = (id) => document.getElementById(id);
 export const clock = (s) => { const v = Math.max(0, Math.ceil(s)); return `${Math.floor(v / 60)}:${String(v % 60).padStart(2, "0")}`; };
@@ -53,6 +54,13 @@ const helps = (id, run) => { if (!["rope", "ear", "veil"].includes(id) || !run) 
 /** What carrying `n` of something comes to. */
 const comesTo = (line, n) => tell(line, n) + (n > 1 && !line.includes("{") ? ". Each one adds to it" : "");
 
+/** What a new weapon would make together with one that is already carried: both of them tied together, a name, and what it does. */
+function duoOf(id, run) {
+  const mine = run.weapons.find((x) => x.id === partnerOf(id)); if (!mine) return "";
+  const p = pairs[pairOf(id)];
+  return `<span class="duo"><span class="tied" aria-hidden="true">${art(mine.id, mine.level, mine.evolved)}${art(id, 1, null)}</span><span><em>Pairs with your ${weapons[mine.id].name}</em><strong>${p.name}</strong>${p.text}.</span></span>`;
+}
+
 export function describe(offer, run) {
   if (offer.kind === "evolve") { const e = evolutions[weapons[offer.id].evo]; return { icon: offer.id, art: art(offer.id, MAX_LEVEL, true), bar: bar(MAX_LEVEL, { gold: true }), name: e.name, step: `${weapons[offer.id].name} evolves`, body: e.blurb, gold: true }; }
   if (offer.kind === "weapon") {
@@ -61,11 +69,12 @@ export function describe(offer, run) {
     return {
       icon: offer.id, art: art(offer.id, n, gilt), name: gilt ? evolutions[w.evo].name : w.name, step, body, bar: bar((gilt ? n - MAX_LEVEL : n) - 1, { next: true, gold: gilt }),
       // Only said when the other half is already being carried, since that is when it matters.
-      more: n === 1 && run?.weapons.some((x) => x.id === partnerOf(offer.id)) ? `<i class="duo">${both(`Goes with your ${weapons[partnerOf(offer.id)].name}. ${pairs[pairOf(offer.id)].text}`, `Pairs with ${weapons[partnerOf(offer.id)].name}`)}</i>` : n > 1 ? factsOf(weaponStats({ ...me, level: n }), weaponStats({ ...me, level: n - 1 })).slice(0, 3).map((x) => `<i>${x}</i>`).join("") : "",
+      duo: n === 1 && run ? duoOf(offer.id, run) : "",
+      more: n > 1 ? factsOf(weaponStats({ ...me, level: n }), weaponStats({ ...me, level: n - 1 })).slice(0, 3).map((x) => `<i>${x}</i>`).join("") : "",
       pair: gilt ? "" : both(`Fill the bar and carry ${charms[w.charm].name}${has ? " (you have it)" : ""} to evolve it into ${evolutions[w.evo].name}`, `Evolves with ${charms[w.charm].name}${has ? ", which you have" : ""}`),
     };
   }
-  if (offer.kind === "relic") { const r = relics[offer.id], have = run?.relics.find((x) => x.id === offer.id)?.n ?? 0; return { icon: offer.id, name: r.name + (offer.n > 1 ? `, two of them` : ""), step: `${rarities[r.rarity].name} relic${have > offer.n ? `. You now have ${have}` : ""}`, body: tell(r.text, offer.n), more: helps(offer.id, run), rarity: r.rarity }; }
+  if (offer.kind === "relic") { const r = relics[offer.id], have = run?.relics.find((x) => x.id === offer.id)?.n ?? 0; return { icon: offer.id, name: r.name + (offer.n > 1 ? `, two of them` : ""), step: `${rarities[r.rarity].name} relic${run?.keep ? (have ? `. You have ${have}` : "") : have > offer.n ? `. You now have ${have}` : ""}`, body: tell(r.text, offer.n), more: helps(offer.id, run), rarity: r.rarity }; }
   if (offer.kind === "charm") {
     const c = charms[offer.id], w = Object.values(weapons).find((x) => x.charm === offer.id);
     return { icon: offer.id, name: c.name, bar: bar(offer.level - 1, { next: true }), step: offer.level > 1 ? "Stronger" : "New charm", body: tell(c.text, offer.level, offer.level - 1), more: helps(offer.id, run), pair: w ? both(`Evolves ${w.name}${run?.weapons.some((x) => weapons[x.id] === w) ? " (you have it)" : ""} into ${evolutions[w.evo].name} once its bar is full`, `Evolves ${w.name}${run?.weapons.some((x) => weapons[x.id] === w) ? ", which you have" : ""}`) : "" };
@@ -221,9 +230,13 @@ export function createUi({ store, sprites, act }) {
         <nav>${note ? `<span class="soft" role="status">${note}</span>` : ""}${n ? `<button data-mat="skin" class="btn main" type="button" data-first data-do="carryon">Carry on</button><small class="soft why">${about(n)}.</small><button data-mat="leather" class="btn" type="button" data-do="setup">Go outside</button>` : `<button data-mat="skin" class="btn main" type="button" data-first data-do="setup">Go outside</button>`}
         <div class="fixed"><button data-mat="leather" class="btn" type="button" data-do="daily">Daily night ${zero(dayNumber())}${n?.counts && n.day === dayNumber() ? ", not finished" : playedDaily(store, dayNumber()) ? ", played" : ""}</button>${store.runs ? `<button data-mat="leather" class="btn week" type="button" data-do="weekly">Weekly challenge</button><button data-mat="leather" class="btn week" type="button" data-do="bossnight">Boss Night</button>` : ""}</div>${BOARD && !n ? `<small class="soft why">Same for everyone. Scores go on the leaderboard.</small>` : ""}
         <div>${BOARD ? `<button class="btn bare" type="button" data-do="board:${dayNumber()}">Leaderboard</button>` : ""}<button class="btn bare" type="button" data-do="shop">Chandlery</button><button class="btn bare" type="button" data-do="register">Collection</button><button class="btn bare" type="button" data-do="goals">Goals</button><button class="btn bare" type="button" data-do="help">How to survive</button><button class="btn bare" type="button" data-do="best">Best nights</button><button class="btn bare" type="button" data-do="settings">Settings</button>${app.install ? `<button class="btn bare" type="button" data-do="install">Install</button>` : ""}</div>
-        ${app.update ? `<button class="btn bare new" type="button" data-do="renew">A new version is ready. Load it</button>` : ""}<span class="soft">${b ? `Best: ${b.won ? `reached dawn, ${nights[b.night]?.name ?? ""}` : `lasted ${clock(b.t)}`}` : "Nobody has come back yet."}</span><small class="version">Version ${VERSION}</small></nav></div>`, { mode: "clear" });
+        ${app.update ? `<button class="btn bare new" type="button" data-do="renew">A new version is ready. Load it</button>` : ""}<span class="soft">${b ? `Best: ${b.won ? `reached dawn, ${nights[b.night]?.name ?? ""}` : `lasted ${clock(b.t)}`}` : "Nobody has come back yet."}</span><button class="btn bare version" type="button" data-do="news">Version ${VERSION}: what's new${store.runs && store.news !== VERSION ? `<b class="fresh">New</b>` : ""}</button></nav></div>`, { mode: "clear" });
       const at = drawWordmark(screen.querySelector(".wordmark canvas"));
       screen.querySelectorAll(".flame").forEach((f, i) => { f.style.left = `${at[i][0]}%`; f.style.top = `${at[i][1]}%`; });
+    },
+    news() {
+      const safe = (t) => t.replaceAll("&", "&amp;").replaceAll("<", "&lt;");
+      show(`<div data-mat="leather" class="sheet wide news"><h1>What's new</h1>${news.map((n) => `<section><h2>${zero(n.v)}${n.v === VERSION ? " <small>You are playing this one</small>" : ""}</h2><p class="soft">${n.date}${n.lead ? `. ${safe(n.lead)}` : ""}</p><ul>${n.lines.map((l) => `<li>${safe(l)}</li>`).join("")}</ul></section>`).join("")}<div class="row stay"><button data-mat="skin" class="btn main" type="button" data-first data-do="title">Back</button></div></div>`);
     },
     setup(s) {
       show(`<div data-mat="leather" class="sheet wide"><h1>Who carries the lamp?</h1>${ends()}<div class="picks two">${Object.entries(keepers).map(([id, k]) => {
@@ -239,14 +252,28 @@ export function createUi({ store, sprites, act }) {
       <div class="row stay"><button data-mat="skin" class="btn main" type="button" data-first data-do="start">Light the lamp</button>${s.keeper === "judith" && !store.home ? `<button data-mat="leather" class="btn" type="button" data-do="shop">Take her to the Chandlery</button>` : ""}<button class="btn bare" type="button" data-do="title">Back</button></div></div>`, { mode: "solid", key: "setup" });
     },
     levelup(run) {
-      show(`<div data-mat="leather" class="sheet wide level"><h1>Choose an upgrade</h1>${store.settings.hints && store.runs === 1 && run.level === 2 ? `<p class="soft first">Take one. Taking the same thing again makes it stronger.</p>` : ""}<div class="picks">${run.offers.map((o, i) => {
+      show(`<div data-mat="leather" class="sheet wide level"><h1>Choose an upgrade</h1>${store.settings.hints && store.runs === 1 && run.level === 2 ? `<p class="soft first">Take one. Taking the same thing again makes it stronger.</p>` : ""}<div class="picks ${run.offers.filter((o) => o.kind === "weapon" && o.level === 1 && run.weapons.some((w) => w.id === partnerOf(o.id))).length > 1 ? "many" : ""}">${run.offers.map((o, i) => {
         const d = describe(o, run);
-        return `<button data-mat="skin" data-nails="2" class="pick ${d.gold ? "gold" : ""}" type="button" ${i ? "" : "data-first"} data-do="choose:${i}">${d.art ?? icon(d.icon)}<b>${d.name}</b>${d.bar ?? ""}<small>${d.step}</small><span>${d.body}</span>${d.more ? `<span class="more">${d.more}</span>` : ""}${d.pair ? `<span class="pair">${d.pair}</span>` : ""}</button>`;
+        return `<button data-mat="skin" data-nails="2" class="pick ${d.gold ? "gold" : ""} ${d.duo ? "paired" : ""}" type="button" ${i ? "" : "data-first"} data-do="choose:${i}">${d.art ?? icon(d.icon)}<b>${d.name}</b>${d.bar ?? ""}<small>${d.step}</small><span>${d.body}</span>${d.duo ?? ""}${d.more ? `<span class="more">${d.more}</span>` : ""}${d.pair ? `<span class="pair">${d.pair}</span>` : ""}</button>`;
       }).join("")}</div><div class="row"><button data-mat="leather" class="btn" type="button" data-do="reroll" ${run.rerolls ? "" : "disabled"}>Redraw (${num(run.rerolls)} left)</button><span class="soft">Level ${run.level}. <span class="keys">Press 1, 2 or 3 to take one.</span></span></div></div>`);
     },
     chest: (run) => shut(run),
     reliquary(run) {
-      show(`<div data-mat="leather" class="sheet level"><h1>${{ poorbox: "The poor box opens", grave: "What was buried there" }[run.opened] ?? "The reliquary opens"}</h1><div class="picks" style="grid-template-columns:1fr">${run.reward.map((o) => { const d = describe(o, run); return `<div data-mat="skin" data-nails="4" class="pick find ${d.gold ? "gold" : ""}" ${d.rarity ? `data-rarity="${d.rarity}"` : ""}>${d.art ?? icon(d.icon)}<b>${d.name}</b>${d.bar ?? ""}<small>${d.step}</small><span>${d.body}</span>${d.more ? `<span class="more">${d.more}</span>` : ""}</div>`; }).join("")}</div><div class="row"><button data-mat="skin" class="btn main" type="button" data-first data-do="close">Take it</button></div></div>`);
+      // What evolved comes first and gets the screen to itself. Then come the relics, unless there is only the one.
+      const evolved = run.reward.filter((o) => o.kind === "evolve"), more = run.reward.length > 1;
+      if (more && !evolved.length) return this.relics(run);
+      const d = describe(run.reward[0], run);
+      show(`<div data-mat="leather" class="sheet level"><h1>${{ poorbox: "The poor box opens", grave: "What was buried there" }[run.opened] ?? "The reliquary opens"}</h1><div class="picks" style="grid-template-columns:1fr"><div data-mat="skin" data-nails="4" class="pick find ${d.gold ? "gold" : ""}" ${d.rarity ? `data-rarity="${d.rarity}"` : ""}>${d.art ?? icon(d.icon)}<b>${d.name}</b>${d.bar ?? ""}<small>${d.step}</small><span>${d.body}</span>${d.more ? `<span class="more">${d.more}</span>` : ""}</div></div><div class="row"><button data-mat="skin" class="btn main" type="button" data-first data-do="${more ? "relics" : "close"}">${more ? (run.keep ? "Choose a relic" : "See the relics") : "Take it"}</button></div></div>`);
+    },
+    /** The three relics in a crowned enemy's chest, to choose from, or in a boss's, which are all yours. */
+    relics(run) {
+      const n = run.keep, card = (o, i) => { const d = describe(o, run), is = n ? `button type="button" aria-pressed="false" ${i ? "" : "data-first"} data-do="relic:${i}"` : "div"; return `<${is} data-mat="skin" data-nails="2" class="pick" data-rarity="${d.rarity}">${icon(d.icon)}<b>${d.name}</b><small>${d.step}</small><span>${d.body}</span>${d.more ? `<span class="more">${d.more}</span>` : ""}</${n ? "button" : "div"}>`; };
+      show(`<div data-mat="leather" class="sheet wide level"><h1>${["All three are yours", "Keep one relic", "Keep two relics"][n]}</h1><div class="picks offer">${run.reward.filter((o) => o.kind === "relic").map(card).join("")}</div><div class="row">${n ? `<span class="soft" id="left" role="status">${n === 1 ? "The other two stay in the chest." : "The last one stays in the chest."}</span><span class="soft keys">Press 1, 2 or 3.</span>` : `<button data-mat="skin" class="btn main" type="button" data-first data-do="close">Take them</button>`}</div></div>`);
+    },
+    /** Marks what has been chosen so far, without drawing the cards again. */
+    keeping(chosen, n) {
+      screen.querySelectorAll('[data-do^="relic:"]').forEach((b, i) => b.setAttribute("aria-pressed", chosen.includes(i)));
+      $("left").textContent = chosen.length ? "Choose one more. Press again to undo." : "The last one stays in the chest.";
     },
     path(run) {
       const k = keepers[run.keeper];

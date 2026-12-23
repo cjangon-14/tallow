@@ -1,6 +1,6 @@
 /** A plain autopilot, used by the balance simulator and the ?dev test hook. Not part of the game. */
 import { weapons, evolutions } from "./data.js";
-import { canEvolve } from "./upgrades.js";
+import { canEvolve, keepRelics } from "./upgrades.js";
 import { choose, closeReliquary, answer, choosePath } from "./world.js";
 import { grate, inPool } from "./places.js";
 import { HALF, DOOR, THICK, wallAt, floorOf } from "./climb.js";
@@ -82,7 +82,7 @@ export function botChoice(run) {
 /** Answers whatever has stopped the night. Returns false if nothing has. */
 export function botAnswer(run) {
   if (run.status === "levelup") return choose(run, botChoice(run));
-  if (run.status === "reliquary") return closeReliquary(run), true;
+  if (run.status === "reliquary") return run.keep ? keepRelics(run, [2, 1].slice(0, run.keep)) : (closeReliquary(run), true);
   if (run.status === "path") return choosePath(run, run.seed % 2);
   if (run.status === "bargain") return answer(run, ["oath", "veil", "hunger"].includes(run.bargain));
   return false;

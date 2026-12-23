@@ -262,7 +262,7 @@ export const pickups = {
   passing: ["Passing Bell", "Kills everything near you, and hurts bosses"],
   tallow: ["Tallow", "XP, and a little oil for your lamp"],
   poorbox: ["Poor Box", "A chest. Gives you one relic"],
-  reliquary: ["Reliquary", "A chest with upgrades and a better relic"],
+  reliquary: ["Reliquary", "A chest with three relics. Keep two of them"],
   cursebox: ["Cursed Box", "A strong relic with a price"],
 };
 /** In a word or two, for the pause menu on a small screen. */
@@ -270,7 +270,7 @@ export const inShort = {
   ...Object.fromEntries(Object.entries(boons).map(([id, b]) => [id, `For ${b.lasts} seconds`])),
   shield: "Blocks 3 hits", thirst: "Kills heal you", freeze: "Enemies stop",
   oil: "Fills your lamp", broth: "Heals 28 health", lure: "Pulls in all XP", passing: "Kills all near you", tallow: "XP and some oil",
-  poorbox: "One relic", reliquary: "Better relic", cursebox: "Relic at a price",
+  poorbox: "One relic", reliquary: "Keep 2 of 3 relics", cursebox: "Relic at a price",
 };
 /** The same, for the things that come and go during a night. */
 export function told(e) {

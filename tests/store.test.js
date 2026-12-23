@@ -53,3 +53,9 @@ test("pickups climb without ever running out of notes, and rows of kills are mar
   const { climb, marks } = await import("../js/impacts.js"); for (let n = 1; n < 11; n++) assert.ok(climb(n) > climb(n - 1)); for (let n = 0; n < 500; n++) assert.ok(climb(n) >= 1 && climb(n) <= 4);
   assert.deepEqual([...Array(301).keys()].filter(marks), [10, 25, 50, 100, 200, 300]);
 });
+
+test("the notes last read are remembered, and every version in the changelog can be read in the game", async () => {
+  const { news } = await import("../js/news.js"), { VERSION } = await import("../js/version.js");
+  assert.equal(mergeSave({ news: "3.2.0" }).news, "3.2.0"); for (const bad of [undefined, 3, "<b>", "3.2"]) assert.equal(mergeSave({ news: bad }).news, "");
+  assert.equal(news[0].v, VERSION); assert.equal(new Set(news.map((n) => n.v)).size, news.length); assert.ok(news.every((n) => n.date && n.lines.length));
+});

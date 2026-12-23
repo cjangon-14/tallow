@@ -70,10 +70,10 @@ export const relics = {
 
 export const relicCount = (run, id) => run.relics.find((r) => r.id === id)?.n ?? 0;
 
-/** Picks a relic for a chest from `source`: "poorbox", "crowned" or "boss". */
-export function rollRelic(run, source = "poorbox") {
+/** Picks a relic for a chest from `source`: "poorbox", "crowned" or "boss". Never one of `not`. */
+export function rollRelic(run, source = "poorbox", not = []) {
   const luck = 1 + run.stats.luck;
-  const open = (id) => (!relics[id].one || !relicCount(run, id)) && (!relics[id].lock || run.unlocked.includes(id));
+  const open = (id) => !not.includes(id) && (!relics[id].one || !relicCount(run, id)) && (!relics[id].lock || run.unlocked.includes(id));
   const odds = ODDS[source].map((w, i) => w * [1 / luck, 1, luck, luck][i]);
   let r = run.rng.next() * odds.reduce((a, b) => a + b, 0), i = 0;
   while (i < odds.length - 1 && (r -= odds[i]) > 0) i++;

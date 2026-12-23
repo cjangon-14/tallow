@@ -3,7 +3,7 @@ import { readdir, readFile, access } from "node:fs/promises";
 import { execFileSync } from "node:child_process";
 import { dirname, join, relative } from "node:path";
 import { fileURLToPath } from "node:url";
-import { offline } from "./offline.mjs";
+import { offline, news } from "./offline.mjs";
 const ROOT = fileURLToPath(new URL("..", import.meta.url));
 const files = (await readdir(ROOT, { recursive: true, withFileTypes: true })).filter((f) => f.isFile()).map((f) => join(f.parentPath, f.name)).filter((f) => !/[\\/](node_modules|\.git|\.wrangler)[\\/]/.test(f));
 let bad = 0;
@@ -24,6 +24,7 @@ for (const f of files) {
 const { version } = JSON.parse(await readFile(join(ROOT, "package.json"), "utf8"));
 if (!(await readFile(join(ROOT, "js/version.js"), "utf8")).includes(`"${version}"`)) fail(`js/version.js does not match package.json (${version})`);
 if (!(await readFile(join(ROOT, "CHANGELOG.md"), "utf8")).includes(`## ${version} `)) fail(`CHANGELOG.md has no section for ${version}`);
+if (!(await news()).fresh) fail("js/news.js does not match CHANGELOG.md: run npm run offline");
 if (!(await offline()).fresh) fail("sw.js is out of date: run npm run offline");
 console.log(bad ? `${bad} problem(s)` : `${files.length} files, no problems`);
 process.exit(bad ? 1 : 0);
