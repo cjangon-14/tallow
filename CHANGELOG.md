@@ -3,6 +3,13 @@
 To release a version: add a section here, then change the number in `js/version.js` and `package.json`.
 Fixes raise the last number (1.0.1), new content the middle one (1.1.0), and a big overhaul the first (2.0.0).
 
+## 2.18.0 (23 December 2026)
+
+- Vows: five ways to make a night harder, for more stubs. Swear to as many as you like
+- Each keeper wears the hardest set of vows they have come home from
+- Four new goals, and a glass for your lamp that Amos will not sell you
+- When two great ones are out at once, you can see how both are doing
+
 ## 2.17.1 (23 December 2026)
 
 - All six keepers are redrawn, each with a shape and a walk of their own

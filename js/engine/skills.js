@@ -1,4 +1,5 @@
 /** The one thing each keeper does on purpose. Everything else they carry works by itself. */
+import { heal } from "./vows.js";
 import { keepers, enemies } from "./data.js";
 import { eachInCircle, hurtEnemy, nearestEnemy, enemyScale } from "./combat.js";
 
@@ -15,7 +16,7 @@ const use = {
       hurtEnemy(run, e, 40 * enemyScale(run) * run.stats.damage, (dx / d) * 90, (dy / d) * 90);
     });
     if (run.path === "linger") run.glow = { x: p.x, y: p.y, r: 165, t: 4, max: 4, beat: 0 };
-    if (run.path === "kindle") { p.hp = Math.min(p.maxHp, p.hp + 18); run.oil = Math.min(run.stats.oilMax, run.oil + run.stats.oilMax / 3); }
+    if (run.path === "kindle") { heal(run, 18); run.oil = Math.min(run.stats.oilMax, run.oil + run.stats.oilMax / 3); }
   },
   /** Straight through, shoulder first. Nothing can hurt him on the way. */
   charge(run) {
@@ -84,7 +85,7 @@ export function stepDash(run, dt) {
     // Aside, not ahead, or he would only be pushing them along.
     const side = Math.sign(q.x * dy - q.y * dx) || 1;
     if (!e.boss) e.stun = Math.max(e.stun, 0.7);
-    if (run.path === "gather" && q.fed < 20) { q.fed += 2; p.hp = Math.min(p.maxHp, p.hp + 2); }
+    if (run.path === "gather" && q.fed < 20) { q.fed += 2; heal(run, 2); }
     hurtEnemy(run, e, 75 * enemyScale(run) * run.stats.damage, (-q.y * side + q.x * 0.4) * 420, (q.x * side + q.y * 0.4) * 420);
   });
   if ((q.t -= dt) <= 0) run.dash = null;
@@ -130,7 +131,7 @@ export function stepPaths(run, dt) {
 function stepPit(run, h, dt, hard) {
   const p = run.player, bite = (h.beat -= dt) <= 0;
   if (bite) h.beat = 0.25;
-  const feed = () => { if (run.path === "feeds" && h.fed < 40) { h.fed += 2; p.hp = Math.min(p.maxHp, p.hp + 2); } };
+  const feed = () => { if (run.path === "feeds" && h.fed < 40) { h.fed += 2; heal(run, 2); } };
   for (const e of [...run.enemies]) {
     if (e.dead || e.hidden || e.called > 0) continue;
     const dx = h.x - e.x, dy = h.y - e.y, d = Math.hypot(dx, dy) || 1;

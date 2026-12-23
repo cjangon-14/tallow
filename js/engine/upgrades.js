@@ -1,5 +1,6 @@
 /** Stats, level-up offers, reliquaries and weapon anointing. */
 import { BASE, weapons, evolutions, charms, keepers, omens, chandlery, wares, MAX_WEAPONS, MAX_CHARMS, MAX_LEVEL } from "./data.js";
+import { vows, sworn, heal } from "./vows.js";
 import { relics, rollRelic, rollCurse } from "./relics.js";
 
 const ADD = ["hp", "regen", "speed", "damage", "haste", "area", "light", "pickup", "oilDrain", "xp", "crit", "slots",
@@ -19,6 +20,7 @@ export function recalc(run) {
   if (run.omen) apply(omens[run.omen].mods);
   for (const [id, n] of Object.entries(run.meta)) if (chandlery[id]) apply(chandlery[id].mods, n);
   for (const id of run.tonight ?? []) if (wares[id]) apply(wares[id].mods);
+  for (const id of run.vows ?? []) if (vows[id]) apply(vows[id].mods);
   for (const c of run.charms) {
     const d = charms[c.id];
     s[d.stat] += d.step * c.level;
@@ -26,6 +28,7 @@ export function recalc(run) {
   }
   for (const r of run.relics) apply(relics[r.id].mods, r.n);
   s.cull = Math.min(0.35, s.cull);
+  if (sworn(run, "wick")) s.keep = 0;
   for (const w of run.weapons) if (w.evolved) s.light += evolutions[w.evolved].stats.light ?? 0;
   s.hp = Math.round(s.hp * mult.hpMult);
   s.light *= mult.lightMult;
@@ -76,8 +79,8 @@ export function drawOffers(run, n = 3) {
     while (i < pool.length - 1 && (r -= pool[i].weight) > 0) i++;
     out.push(pool.splice(i, 1)[0]);
   }
-  const fill = [{ kind: "gift", id: "broth" }, { kind: "gift", id: "oil" }, { kind: "gift", id: "stubs" }];
-  while (out.length < n) out.push(fill[out.length]);
+  const fill = ["broth", "oil", "stubs"].filter((id) => id !== "broth" || !sworn(run, "bread")).map((id) => ({ kind: "gift", id }));
+  while (out.length < n && fill.length) out.push(fill.shift());
   return out;
 }
 
@@ -100,7 +103,7 @@ export function applyUpgrade(run, offer) {
     if (r) r.n += offer.n;
     else run.relics.push({ id: offer.id, n: offer.n });
     if (offer.id === "heart") run.revives++;
-  } else if (offer.id === "broth") run.player.hp = Math.min(run.player.maxHp, run.player.hp + 40);
+  } else if (offer.id === "broth") heal(run, 40);
   else if (offer.id === "oil") run.oil = run.stats.oilMax;
   else if (offer.id === "stubs") run.bonusStubs += 5;
   recalc(run);

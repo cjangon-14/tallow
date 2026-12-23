@@ -290,3 +290,17 @@ h2 small { font: italic 19px/1 var(--serif); color: var(--dim); }
 @media (max-width: 680px) { .shopfront { padding-top: 14px; } .scene { margin: 0 -14px; } .stage { width: 168%; margin-left: -28%; } .plank { grid-template-columns: 1fr 1fr; } .ware { padding-inline: 7px; } .shopfront .tabs { gap: 5px; } .shopfront .tab { padding-inline: 9px; font-size: 17.5px; white-space: nowrap; } .purse { font-size: 26px; right: 8px; top: 8px; } }
 @media (max-height: 480px) { .scene { height: 156px; } .stage { margin-top: -1.5%; } .scene h1 { font-size: 38px; } .says { min-height: 0; margin-block: 10px 8px; } }
 @media (max-width: 350px) { .shopfront .tabs { flex-wrap: wrap; } .sheet { overflow-x: clip; } #screen { overflow-x: hidden; } }
+
+/* Vows, and the marks they leave. */
+.vows { grid-template-columns: repeat(auto-fit, minmax(158px, 1fr)); } .vows .pick { display: grid; grid-template-rows: auto auto 1fr auto; } .vows .pick .icon { width: 74px; height: 74px; margin: 0 auto 4px; } .pays { color: #7a1c10; font-weight: 700; }
+.worth { margin: 16px 0 0; font-size: 21px; color: #f0dca6; } .marks { display: flex; flex-wrap: wrap; align-items: center; gap: 3px; margin: 4px 0; } .marks .icon { width: 30px; height: 30px; margin: 0; } .marks small { margin-left: 5px; }
+.kept { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; } .kept .icon { width: 40px; height: 40px; } .kept span { flex: 1 1 240px; margin-left: 8px; }
+#boss #boss2 { height: auto; margin-top: 4px; padding: 0; background: none; overflow: visible; font-size: .74em; } #boss #boss2 div { height: 17px; padding: 5px 9px; }
+@media (max-width: 680px) { .vows { grid-template-columns: 1fr; } .vows .pick { grid-template-columns: 62px 1fr; grid-template-rows: none; column-gap: 12px; text-align: left; } .vows .pick .icon { width: 58px; height: 58px; grid-row: 1 / span 3; margin: 0; } .vows .pick > :not(.icon, .mat) { grid-column: 2; } }
+@media (max-width: 680px) { #boss:has(#boss2:not([hidden])) ~ #map { top: calc(206px + var(--safe-t)); } }
+/* Held sideways there is little height, so the great ones share one slim line under the clock. */
+@media (max-height: 480px) {
+  #boss { position: fixed; top: calc(60px + var(--safe-t)); left: 50%; translate: -50%; width: min(420px, 48vw); font-size: 18px; } #boss div { height: 15px; margin-top: 1px; padding: 4px 6px; }
+  #boss:not([hidden]):has(#boss2:not([hidden])) { display: grid; grid-template-columns: 1fr 1fr; column-gap: 12px; } #boss #boss2 { grid-column: 2; grid-row: 1 / span 2; margin: 0; font-size: 1em; } #boss #boss2 div { height: 15px; margin-top: 1px; padding: 4px 6px; }
+}
+@media (max-height: 480px) { .top:has(~ #boss:not([hidden])) #until { visibility: hidden; } }

@@ -1,6 +1,7 @@
 /** Things worth doing on purpose. Each is done once, and some of them add something new to every night after. */
 import { relics } from "./engine/relics.js";
-import { charms, keepers } from "./engine/data.js";
+import { charms, keepers, panes } from "./engine/data.js";
+import { vowIds } from "./engine/vows.js";
 import { leafIds, lying } from "./engine/leaves.js";
 import { placeIds } from "./engine/places.js";
 
@@ -24,6 +25,10 @@ export const goals = {
 goals.letters = { name: "Dear Ellen", text: "Find all five letters in the Sunken Fen", gives: { keeper: "ashe" }, done: (r, s) => lettersRead(s) === 5 };
 goals.dug = { name: "Dug Up", text: "See the dawn in the Churchyard on the third night with Tobias Crake, who buried her", gives: { keeper: "judith" }, done: (r) => dawn(r) && r.keeper === "crake" && r.place === "yard" && r.nightIndex === 2 };
 goals.book = { name: "The Whole Story", text: "Find every torn page", gives: { stubs: 200, keeper: "yesterday" }, done: (r, s) => leafIds.every((id) => s.seen[id]) };
+goals.oath = { name: "Your Word", text: "See the dawn under a vow", gives: { stubs: 50 }, done: (r) => dawn(r) && r.vows?.length > 0 };
+goals.oaths = { name: "Hard to Hold", text: "See the dawn under three vows at once", gives: { stubs: 150 }, done: (r) => dawn(r) && r.vows?.length >= 3 };
+goals.five = { name: "Martyr", text: "See the dawn under all five vows at once", gives: { pane: "martyr", stubs: 300 }, done: (r) => dawn(r) && vowIds.every((id) => r.vows?.includes(id)) };
+goals.everyone = { name: "Six Promises", text: "Keep a vow with every one of the keepers", gives: { stubs: 400 }, done: (r, s) => Object.keys(keepers).every((id) => s.marks?.[id]) };
 export const goalIds = Object.keys(goals);
 /** How far along somebody is with a keeper who has to be earned, where that can be counted. */
 export const nearly = (goal, store) => (goal === "letters" ? `${lettersRead(store)} of 5` : goal === "book" ? `${leafIds.filter((id) => store.seen[id]).length} of ${leafIds.length}` : "");
@@ -37,7 +42,7 @@ export const goalFor = (id) => goalIds.find((g) => goals[g].gives.relic === id |
 export function reach(store, run) {
   if (dawn(run) && !store.dawns.includes(run.place)) store.dawns.push(run.place);
   const fresh = goalIds.filter((id) => !store.goals.includes(id) && goals[id].done(run, store));
-  for (const id of fresh) { store.goals.push(id); store.stubs += goals[id].gives.stubs ?? 0; const who = goals[id].gives.keeper; if (who && !store.keepers.includes(who)) store.keepers.push(who); }
+  for (const id of fresh) { store.goals.push(id); store.stubs += goals[id].gives.stubs ?? 0; const who = goals[id].gives.keeper; if (who && !store.keepers.includes(who)) store.keepers.push(who); const lamp = goals[id].gives.pane; if (lamp && !store.panes.includes(lamp)) store.panes.push(lamp); }
   return fresh;
 }
-export const giftName = ({ relic, charm, stubs, keeper }) => (keeper ? `${keepers[keeper].name}, a keeper${stubs ? `, and ${stubs} stubs` : ""}` : relic ? `${relics[relic].name}, a relic` : charm ? `${charms[charm].name}, a charm` : `${stubs} stubs`);
+export const giftName = ({ relic, charm, stubs, keeper, pane }) => (pane ? `${panes[pane].name} for your lamp, and ${stubs} stubs` : keeper ? `${keepers[keeper].name}, a keeper${stubs ? `, and ${stubs} stubs` : ""}` : relic ? `${relics[relic].name}, a relic` : charm ? `${charms[charm].name}, a charm` : `${stubs} stubs`);

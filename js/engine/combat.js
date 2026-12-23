@@ -1,10 +1,12 @@
 /** Damage, deaths, drops and the automatic weapons. */
 import { enemies as DEFS, MAX_ENEMIES } from "./data.js";
+import { heal, sworn } from "./vows.js";
 import { weaponStats } from "./upgrades.js";
 
 const TAU = Math.PI * 2;
 const MAX_R = 42; // largest non-boss radius, for grid lookups
 const MAX_DROPS = 260;
+const UNEVEN = ["tub", "blister", "under", "melted"];
 
 /** Minutes spent out after a dawn that should have been the end of it. */
 export const past = (run) => (run.endless ? (run.t - run.dawnAt) / 60 : 0);
@@ -80,11 +82,13 @@ function killEnemy(run, e) {
   run.tally[e.type] = (run.tally[e.type] ?? 0) + 1;
   const def = DEFS[e.type];
   run.events.push({ t: "die", type: e.type, x: e.x, y: e.y, r: e.r, face: e.face, elite: !!e.elite, boss: e.boss });
-  if (def.xp && !e.risen) dropTallow(run, e.x, e.y, def.xp * (e.elite ? 6 : 1));
-  if (e.elite || (e.boss && e.type !== "render")) run.drops.push(drop("reliquary", e.x, e.y, e.boss ? 1 : 0));
+  if (def.xp && !e.risen && !e.again) dropTallow(run, e.x, e.y, def.xp * (e.elite ? 6 : 1));
+  if (e.elite || (e.boss && e.type !== "render" && !e.second)) run.drops.push(drop("reliquary", e.x, e.y, e.boss ? 1 : 0));
   relicDeaths(run, e);
   // Judith's own. It stands up where it fell, and does not stand up twice.
   if (run.stats.rise && !e.boss && !e.elite && !e.risen && run.enemies.length < 300 && run.rng.chance(run.stats.rise)) { const up = spawnEnemy(run, e.type, e.x, e.y, { risen: true, called: 5, calledMax: 5, hitT: 0.3, face: e.face }); if (up) run.events.push({ t: "raise", x: e.x, y: e.y }); }
+  // Under a vow, some of them are not finished. Whatever bursts, hides or splits stays down.
+  if (sworn(run, "restless") && !e.boss && !e.elite && !e.risen && !e.again && !UNEVEN.includes(e.type) && run.rng.chance(0.25)) { const up = spawnEnemy(run, e.type, e.x, e.y, { again: true, stun: 1.1, face: e.face }); if (up) { up.hp *= 0.6; run.events.push({ t: "raise", x: e.x, y: e.y }); } }
   if (e.type === "tub") {
     for (let i = 0; i < 4; i++) {
       const a = (i / 4) * TAU + e.phase;
@@ -106,7 +110,7 @@ function killEnemy(run, e) {
 /** What relics do when something is put down. Deaths they cause can set off more, but only so deep. */
 function relicDeaths(run, e) {
   const s = run.stats, p = run.player;
-  if (s.fed && run.kills % 25 === 0) p.hp = Math.min(p.maxHp, p.hp + s.fed);
+  if (s.fed && run.kills % 25 === 0) heal(run, s.fed);
   if (run.chain >= 3) return;
   run.chain++;
   if (s.thumb && run.rng.chance(s.thumb)) {
@@ -180,7 +184,7 @@ const fire = {
       hits++;
       hurtEnemy(run, e, s.dmg * run.stats.damage, (dx / d) * s.knock, (dy / d) * s.knock, w);
     });
-    if (s.leech && hits) p.hp = Math.min(p.maxHp, p.hp + s.leech);
+    if (s.leech && hits) heal(run, s.leech);
     run.events.push({ t: "swing", a, arc: Math.min(s.arc, TAU), reach });
   },
   salt(run, w, s) {

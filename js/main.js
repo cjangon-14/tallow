@@ -14,7 +14,7 @@ import { createUi } from "./ui.js";
 import { createVitals } from "./render/vitals.js";
 import { createMinimap } from "./render/minimap.js";
 import { publishTextures } from "./render/materials.js";
-import { load, save, wipe, addBest, toCode, fromCode } from "./store.js";
+import { load, save, wipe, addBest, mark, toCode, fromCode } from "./store.js";
 import { dayNumber, dailyNight, resultOf, keepDaily, settleDaily, playedDaily, shareText } from "./daily.js";
 import { record, REWARD } from "./register.js";
 import { reach, unlocked } from "./goals.js";
@@ -41,7 +41,7 @@ let mode = "menu";          // menu | ready | play | paused | choosing | ending
 let left = 0, last = 0, endT = 0, shownAt = 0, speed = 1, bot = null, botMove = null, botN = 0;
 let guide = createGuide(store.taught);
 const touch = matchMedia("(pointer: coarse)").matches;
-const setup = { keeper: store.keeper, night: store.nights, omens: [], omen: null };
+const setup = { keeper: store.keeper, night: store.nights, omens: [], omen: null, vows: [] };
 const input = createInput(canvas, document.getElementById("stick"), () => mode === "play", store.settings);
 const sides = () => { document.body.classList.toggle("lefty", store.settings.lefty && touch); document.body.classList.toggle("locked", store.settings.stick === "locked" && touch); };
 /** Browsers only allow this straight after a press, so it is asked for by whatever starts the night. */
@@ -93,8 +93,9 @@ function begin(seed = (Math.random() * 2 ** 32) >>> 0, where = null, daily = nul
   if (first) where ??= "yard";
   setup.place = where ?? placeIds.filter((id) => id !== setup.place)[Math.floor(Math.random() * (setup.place ? placeIds.length - 1 : placeIds.length))];
   // Nothing bought or unlocked comes along on a daily night, so that everyone starts level.
-  run = createRun(daily ? { ...daily, night: 0, meta: {} } : { seed, place: setup.place, keeper: setup.keeper, night: setup.night, meta: store.meta, omen: setup.omen, unlocked: unlocked(store.goals), tonight, gentle: first, leaves: lying(setup.place).filter((id) => !store.seen[id]) });
+  run = createRun(daily ? { ...daily, night: 0, meta: {} } : { seed, place: setup.place, keeper: setup.keeper, night: setup.night, meta: store.meta, omen: setup.omen, unlocked: unlocked(store.goals), tonight, vows: store.wins ? setup.vows : [], gentle: first, leaves: lying(setup.place).filter((id) => !store.seen[id]) });
   run.daily = daily?.day ?? 0;
+  if (run.vows.includes("two")) for (const id of placeIds) sprites.land(id);
   // The try is spent at the door, or closing the page would be a way to have another.
   run.counts = !!daily && keepDaily(store, resultOf(run, run.daily));
   if (run.counts) save(store);
@@ -114,7 +115,7 @@ function carryOn() {
   const kept = playable() && fetchNight();
   if (!kept) return home();
   claim(); run = kept; setup.place = run.place;
-  if (run.endless) for (const id of placeIds) sprites.land(id);
+  if (run.endless || run.vows.includes("two")) for (const id of placeIds) sprites.land(id);
   show(); guide = createGuide(store.taught); botMove = null;
   if (run.status === "won") return atDawn();
   mode = "ready"; endT = 1.8; left = 0;
@@ -153,14 +154,14 @@ function settle() {
   const earned = stubsEarned(run);
   store.stubs += Math.max(0, earned - paid.stubs); paid.stubs = Math.max(paid.stubs, earned);
   if (won && !paid.won) {
-    paid.won = true; store.wins++;
+    paid.won = true; store.wins++; paid.harder = mark(store, run);
     if (run.nightIndex === store.nights && store.nights < nights.length - 1) { store.nights++; paid.opened = nights[store.nights].name; setup.night = store.nights; }
   }
   const fresh = record(store.seen, run, paid.noted); store.stubs += fresh.length * REWARD; paid.fresh.push(...fresh);
   paid.goals.push(...reach(store, run));
   if (run.endless && run.t - run.dawnAt > store.endless.t) { paid.further = true; store.endless = { t: Math.floor(run.t - run.dawnAt), kills: run.kills }; }
   if (run.counts) settleDaily(store, resultOf(run, run.daily));
-  if (run.status !== "play" && !paid.listed) { paid.listed = true; paid.rank = addBest(store, { t: run.t, kills: run.kills, level: run.level, won, night: run.nightIndex, keeper: run.keeper }); }
+  if (run.status !== "play" && !paid.listed) { paid.listed = true; paid.rank = addBest(store, { t: run.t, kills: run.kills, level: run.level, won, night: run.nightIndex, keeper: run.keeper, vows: run.vows.length }); }
   save(store);
   return paid;
 }
@@ -230,7 +231,7 @@ function trade(name, value, el) {
 /** Everything a button can ask for. */
 function act(name, value, el) {
   audio.start();
-  if (name !== "set" && name !== "choose" && !["spin", "tick", "land", "reveal", "buy", "pack", "pane"].includes(name)) audio.play({ t: "ui" });
+  if (name !== "set" && name !== "choose" && !["spin", "tick", "land", "reveal", "buy", "pack", "pane", "vow"].includes(name)) audio.play({ t: "ui" });
   if (name === "accept" || name === "title") home();
   else if (name === "carryon") carryOn();
   else if (name === "putdown") { keep(); home(); }
@@ -240,6 +241,7 @@ function act(name, value, el) {
     if (!store.keepers.includes(value)) { if (keepers[value].goal || store.stubs < keepers[value].cost) return; store.stubs -= keepers[value].cost; store.keepers.push(value); save(store); }
     setup.keeper = value; ui.screens.setup(setup); refocus(`keeper:${value}`);
   } else if (name === "night") { setup.night = Number(value); ui.screens.setup(setup); refocus(`night:${value}`); }
+  else if (name === "vow") { const on = !setup.vows.includes(value); setup.vows = on ? [...setup.vows, value] : setup.vows.filter((id) => id !== value); audio.play({ t: on ? "vow" : "ui" }); ui.screens.setup(setup); refocus(`vow:${value}`); }
   else if (name === "omen") { setup.omen = value; ui.screens.setup(setup); refocus(`omen:${value}`); }
   else if (name === "start") begin();
   else if (name === "home") finish();
@@ -263,7 +265,7 @@ function act(name, value, el) {
   else if (name === "toggle") { store.settings[value] = !store.settings[value]; el.setAttribute("aria-pressed", store.settings[value]); el.textContent = store.settings[value] ? "On" : "Off"; save(store); }
   else if (name === "stick") { store.settings.stick = store.settings.stick === "locked" ? "dynamic" : "locked"; el.textContent = store.settings.stick === "locked" ? "Locked" : "Dynamic"; save(store); }
   else if (name === "set") { store.settings[value] = Number(el.value); audio.mix(); if (value === "effects" || value === "volume") audio.play({ t: "hit" }); save(store); }
-  else if (name === "wipe") { if (el.dataset.sure) { wipe(store); dropNight(); setup.keeper = "maud"; setup.night = 0; ui.screens.settings(); } else { el.dataset.sure = "1"; el.textContent = "Press again to erase everything"; } }
+  else if (name === "wipe") { if (el.dataset.sure) { wipe(store); dropNight(); setup.vows = []; setup.keeper = "maud"; setup.night = 0; ui.screens.settings(); } else { el.dataset.sure = "1"; el.textContent = "Press again to erase everything"; } }
   else if (name === "reteach") { store.taught.length = 0; store.settings.hints = true; save(store); el.textContent = "They will be back tonight"; el.disabled = true; }
   else if (name === "carry") ui.screens.carry(toCode(store));
   else if (name.endsWith("code")) carry(name);

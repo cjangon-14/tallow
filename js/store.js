@@ -5,6 +5,7 @@ import { lessonIds, basics } from "./guide.js";
 import { isName } from "./names.js";
 import { readWords } from "./cloud.js";
 import { goals, goalIds, lettersRead } from "./goals.js";
+import { vowIds, harder } from "./engine/vows.js";
 import { placeIds } from "./engine/places.js";
 
 const KEY = "tallow:v1";
@@ -14,7 +15,7 @@ const coarse = typeof matchMedia === "function" && matchMedia("(pointer: coarse)
 
 const fresh = () => ({
   settings: { volume: 0.8, ambience: 0.9, effects: 0.85, shake: calm ? 0 : 0.8, flashes: !calm, scares: true, captions: true, hints: true, map: true, stick: "dynamic", lefty: false, full: coarse, buzz: true, spin: true },
-  stubs: 0, meta: {}, tonight: [], panes: ["amber"], pane: "amber", keepers: ["maud"], keeper: "maud", nights: 0, best: [], runs: 0, wins: 0, seen: {}, taught: [], goals: [], dawns: [], endless: { t: 0, kills: 0 }, daily: { streak: 0, best: 0, nights: [] }, board: { id: "", name: "", tag: 0, sent: 0, auto: false }, cloud: { words: "", rev: 0, at: 0, mark: "" },
+  stubs: 0, meta: {}, tonight: [], panes: ["amber"], pane: "amber", keepers: ["maud"], keeper: "maud", nights: 0, best: [], runs: 0, wins: 0, seen: {}, taught: [], goals: [], dawns: [], marks: {}, endless: { t: 0, kills: 0 }, daily: { streak: 0, best: 0, nights: [] }, board: { id: "", name: "", tag: 0, sent: 0, auto: false }, cloud: { words: "", rev: 0, at: 0, mark: "" },
 });
 
 export function mergeSave(raw) {
@@ -38,9 +39,10 @@ export function mergeSave(raw) {
   for (const id of out.goals) { const who = goals[id].gives.keeper; if (who && !out.keepers.includes(who)) out.keepers.push(who); }
   if (out.keepers.includes(raw.keeper)) out.keeper = raw.keeper;
   if (Array.isArray(raw.tonight)) out.tonight = Object.keys(wares).filter((id) => raw.tonight.includes(id));
-  if (Array.isArray(raw.panes)) out.panes = Object.keys(panes).filter((id) => id === "amber" || raw.panes.includes(id));
+  if (Array.isArray(raw.panes)) out.panes = Object.keys(panes).filter((id) => id === "amber" || (raw.panes.includes(id) && (!panes[id].goal || out.goals.includes(panes[id].goal))));
   if (out.panes.includes(raw.pane)) out.pane = raw.pane;
   if (Array.isArray(raw.dawns)) out.dawns = placeIds.filter((id) => raw.dawns.includes(id));
+  if (raw.marks && typeof raw.marks === "object") for (const id of Object.keys(keepers)) { const m = raw.marks[id], kept = Array.isArray(m?.vows) ? vowIds.filter((v) => m.vows.includes(v)) : []; if (kept.length) out.marks[id] = { vows: kept, night: Math.min(2, Math.floor(num(m.night, 0))) }; }
   if (raw.endless) out.endless = { t: num(raw.endless.t, 0), kills: Math.floor(num(raw.endless.kills, 0)) };
   if (raw.daily && Array.isArray(raw.daily.nights)) {
     const whole = (n) => Number.isInteger(n) && n >= 0;
@@ -83,6 +85,15 @@ export function fromCode(code) {
     const { settings, cloud, ...rest } = mergeSave(JSON.parse(atob(body.replace(/-/g, "+").replace(/_/g, "/"))));
     return rest;
   } catch { return null; }
+}
+
+/** The hardest set of vows each keeper has come home from. Returns true if this was harder than the last. */
+export function mark(state, run) {
+  if (!run.vows?.length) return false;
+  const now = { vows: vowIds.filter((v) => run.vows.includes(v)), night: run.nightIndex };
+  if (!harder(now, state.marks[run.keeper])) return false;
+  state.marks[run.keeper] = now;
+  return true;
 }
 
 /** Wins first, then longest survived, then most put down. Returns the new entry's rank, or -1. */

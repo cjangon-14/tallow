@@ -275,6 +275,8 @@ export function createAudio(settings) {
     won: () => { [0, 1, 2, 3].forEach((i) => bell(174.6, 0.18, 4.5, 0, i * 1.5)); sing([174.6, 207.7, 233, 261.6, 246.9], 1.8, 0.07); },
     // Stubs across a counter, and the drawer.
     paid: () => { [0, 0.06, 0.13].forEach((at, i) => tone({ type: "triangle", f: 330 + i * 40, to: 210, dur: 0.07, gain: 0.16, at })); tone({ f: 150, to: 84, dur: 0.18, gain: 0.32, at: 0.22 }); bell(523, 0.05, 1.2, 0, 0.24); },
+    // A knife across a palm, and one bell, a long way down.
+    vow: () => { hiss({ f: 1500, to: 620, q: 1.2, dur: 0.16, gain: 0.12, a: 0.02 }); thud(0.3, 0, 0.18); bell(98, 0.16, 3.4, 0, 0.1); bell(147, 0.06, 2.6, 0, 0.1); },
     refused: () => [0, 0.12].forEach((at) => tone({ f: 118, to: 92, dur: 0.1, gain: 0.26, at })),
     ui: () => tone({ type: "triangle", f: 210, to: 150, dur: 0.07, gain: 0.17 }),
   };

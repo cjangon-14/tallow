@@ -355,6 +355,7 @@ export const panes = {
   violet: { name: "Vestry Glass", text: "Out of a broken window", cost: 100, rgb: [186, 120, 236] },
   blood: { name: "Butcher's Glass", text: "It was clear when he bought it", cost: 120, rgb: [240, 74, 48] },
   bone: { name: "Bone Glass", text: "Moonlight, or near enough", cost: 160, rgb: [214, 214, 196] },
+  martyr: { name: "Martyr's Glass", text: "Five words were scratched in it. All of them were kept", goal: "five", rgb: [255, 132, 156] },
 };
 /** What everything bought so far cost, and so what he will give for it. */
 export const spentOn = (meta) => Object.entries(meta).reduce((a, [id, n]) => { for (let i = 0; i < n; i++) a += upgradeCost(id, i); return a; }, 0);

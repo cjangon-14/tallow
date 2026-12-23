@@ -4,6 +4,7 @@
  */
 import { soon, later, stepLater } from "./later.js";
 import { BOSS_TIME, NIGHT_LENGTH, enemies } from "./data.js";
+import { sworn } from "./vows.js";
 import { places } from "./places.js";
 import { spawnEnemy, drop, past } from "./combat.js";
 
@@ -135,8 +136,8 @@ export function stepDirector(run, dt) {
   const hour = Math.floor(run.t / 60);
   if (hour > run.plan.hour && hour < 8) { run.plan.hour = hour; run.events.push({ t: "hour", n: hour }); }
 
-  if (!d.midBoss && run.t >= BOSS_TIME) { d.midBoss = true; bossIn(run, places[run.place].boss); }
-  if (!d.render && run.t >= NIGHT_LENGTH) { d.render = true; bossIn(run, "render"); }
+  if (!d.midBoss && run.t >= BOSS_TIME) { d.midBoss = true; bossIn(run, places[run.place].boss); company(run, places[run.place].boss); }
+  if (!d.render && run.t >= NIGHT_LENGTH) { d.render = true; bossIn(run, "render"); company(run, "render"); }
   while (run.plan.elites.length && run.t >= run.plan.elites[0]) {
     run.plan.elites.shift();
     const types = ["kneeler", "chorister", ...run.plan.joins.filter((j) => run.t >= j.at && !["tub", "still", "blister", "under"].includes(j.type)).map((j) => j.type)];
@@ -191,6 +192,10 @@ function spawnFew(run, type, n) {
   const a = run.rng.next() * TAU;
   for (let i = 0; i < n; i++) spawnEnemy(run, type, ...outside(run, a + run.rng.range(-0.3, 0.3)));
 }
+
+/** Under a vow, another of the great ones is a few steps behind. */
+function company(run, type) { if (sworn(run, "two")) later(run, 6, "another", { type: run.rng.pick(GREAT.filter((id) => id !== type)) }); }
+soon.another = (run, { type }) => { bossIn(run, type); const b = run.bosses.at(-1); b.hp *= 1.7; b.maxHp = b.hp; b.dmg *= 1.2; b.second = true; };
 
 function bossIn(run, type) {
   const a = run.rng.next() * TAU;
@@ -292,7 +297,7 @@ function gifts(run, dt) {
     run.drops.splice(run.drops.indexOf(far), 1);
   }
   // Just outside the light, so that taking one means going to get it.
-  const kind = run.oil < 35 && run.rng.chance(0.6) ? "oil" : run.rng.pick(["oil", "broth", "broth", "lure", "passing"]);
+  const kind = run.oil < 35 && run.rng.chance(0.6) ? "oil" : run.rng.pick(sworn(run, "bread") ? ["oil", "lure", "passing"] : ["oil", "broth", "broth", "lure", "passing"]);
   const a = run.rng.next() * TAU, r = run.rng.range(240, 340);
   run.drops.push(drop(kind, p.x + Math.cos(a) * r, p.y + Math.sin(a) * r));
 }
