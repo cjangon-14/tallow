@@ -118,6 +118,8 @@ button[data-mat]:focus-visible > .mat { filter: brightness(1.1) drop-shadow(0 0 
 .row + p { margin-top: 18px; }
 .title .why { display: block; margin: -4px 0 2px; font-size: 17px; }
 .title .soft { text-shadow: 0 1px 4px #000; }
+/* After the one good day it is light out, and pale lettering would be lost in it. */
+.title.lit :is(header p, .soft, .btn.bare, .version) { color: #2a1d10; text-shadow: 0 0 6px #d8d8ac, 0 0 14px #d8d8ac; }
 
 /* Scraps of skin, nailed up. */
 .picks { display: grid; grid-template-columns: repeat(3, 1fr); gap: 18px; }
@@ -364,3 +366,10 @@ h2 small { font: italic 19px/1 var(--serif); color: var(--dim); }
 .pane2 { position: relative; margin: 0 0 14px; border: 10px solid #2a1a10; outline: 2px solid #0a0503; box-shadow: inset 0 0 40px #000; } .pane2 canvas { display: block; width: 100%; }
 #glass { position: absolute; inset: 5% 4% auto; width: 92%; min-height: 52px; padding: 4px 8px; text-align: center; font: 400 clamp(24px, 6.6vw, 32px)/1.2 var(--black); color: #0d1614; background: rgba(214, 222, 208, .3); border: 0; border-bottom: 2px solid rgba(13, 22, 20, .5); border-radius: 0; caret-color: #0d1614; } #glass:focus { outline: 0; background: rgba(226, 232, 218, .46); }
 .glass.sheet { max-width: 560px; } @media (max-height: 480px) { .pane2 canvas { height: 140px; object-fit: cover; object-position: 50% 45%; } #glass { min-height: 40px; font-size: 24px; } .glass .says { min-height: 0; } }
+/* Everything there is to pick up has to fit beside the menu on a small screen, without scrolling. */
+.ground .short { display: none; }
+@media (max-width: 680px), (max-height: 480px) {
+  .panel .ground .long { display: none; } .panel .ground .short { display: inline; }
+  .panel .ground { gap: 0 8px; grid-auto-rows: minmax(0, 1fr); height: 100%; } .panel .ground canvas { height: 100%; max-height: 40px; margin: 0; } .panel .ground > div { min-height: 0; } .panel.pickups { overflow: hidden; }
+}
+@media (max-width: 680px) { .panel .ground b { font-size: 17px; letter-spacing: -.01em; } .panel .ground > div { grid-template-columns: 26px 1fr; gap: 5px; } .panel .ground canvas { width: 26px; } }

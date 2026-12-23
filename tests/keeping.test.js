@@ -32,7 +32,7 @@ for (const [i, place] of placeIds.entries()) test(`a night in the ${place} goes 
 });
 
 test("scares on their way still arrive after a night is taken up", () => {
-  const more = { gutter: {}, burst: { face: true }, knock: { a: 1 }, bell: {}, rain: { x: 10, y: 0, r: 46 }, another: { type: "ferryman" } };
+  const more = { gutter: {}, burst: { face: true }, knock: { a: 1 }, bell: {}, rain: { x: 10, y: 0, r: 46 }, another: { type: "ferryman" }, scorch: { spots: [{ x: 0, y: 0, r: 60 }], x: 0, y: 0, n: 0 } };
   assert.deepEqual(Object.keys(soon).sort(), Object.keys(more).sort(), "every kind is tried here");
   for (const what in more) {
     const run = createRun({ seed: 9 }); for (let k = 0; k < 600; k++) go(run);

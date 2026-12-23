@@ -1,8 +1,10 @@
 /** How each thing moves. Everything reads run.light, so the lamp is always part of the fight. */
 import { stepCalled } from "./skills.js";
+import { soon, later } from "./later.js";
 import { now } from "./happenings.js";
-import { spawnEnemy, dropTallow, hurtEnemy, spillWax } from "./combat.js";
+import { spawnEnemy, dropTallow, hurtEnemy, spillWax, eachInCircle, enemyScale } from "./combat.js";
 import { WADE } from "./places.js";
+import { HALF, THICK, wallAt } from "./climb.js";
 
 const TAU = Math.PI * 2;
 const walk = (e, ux, uy, v, dt) => { e.x += ux * v * dt; e.y += uy * v * dt; };
@@ -26,6 +28,9 @@ export const blows = {
   stilt: { near: 205, wind: 0.75, hit: 0.3, rest: [2.4, 3.6], free: true },   // one long stab
   stoker: { near: 130, wind: 0.8, hit: 0.4, rest: [3, 4.4], free: true },     // a shovel of coals, in a fan
   melted: { near: 78, wind: 0.6, hit: 0.35, rest: [2.6, 3.8] },               // slaps down, and leaves some behind
+  sweep: { near: 270, wind: 0.5, hit: 1, rest: [3.2, 5], free: true },        // up out of sight, and down on top of you
+  taper: { near: 132, wind: 0.6, hit: 0.35, rest: [2.4, 3.6] },                // lays its whole head down in a line
+  dipped: { near: 84, wind: 0.75, hit: 0.35, rest: [2.6, 3.8] },              // falls on you
 };
 const CROWD = 4; // how many of the small ones may wind up at once
 
@@ -50,8 +55,17 @@ const windUp = {
   stilt(run, e) { strike(run, e, { a: Math.atan2(e.ay, e.ax), len: 222, w: 9, dmg: e.dmg, ev: "stab" }); run.events.push({ t: "crouch", x: e.x, y: e.y }); },
   stoker(run, e) { for (const o of [-0.45, 0, 0.45]) strike(run, e, { a: Math.atan2(e.ay, e.ax) + o, len: 142, w: 11, dmg: e.dmg, ev: "breath" }); },
   melted(run, e) { strike(run, e, { ox: e.ax * 44, oy: e.ay * 44, r: 34, dmg: e.dmg, ev: "splat" }); },
+  sweep(run, e) { run.events.push({ t: "crouch", x: e.x, y: e.y }); },
+  taper(run, e) { strike(run, e, { a: Math.atan2(e.ay, e.ax), len: 142, w: 14, dmg: e.dmg, ev: "breath" }); },
+  dipped(run, e) { strike(run, e, { ox: e.ax * 46, oy: e.ay * 46, r: 38, dmg: e.dmg, ev: "slam" }); },
 };
 const letGo = {
+  // It is over you now, wherever you were going.
+  sweep(run, e) {
+    const p = run.player;
+    e.x = e.px = p.x + p.mx * 46; e.y = e.py = p.y + p.my * 46; e.kx = e.ky = 0; e.hidden = true;
+    strike(run, e, { r: 40 * (e.elite ? 1.3 : 1), dmg: e.dmg, ev: "slam" });
+  },
   melted(run, e) { spillWax(run, e, e.x + e.ax * 44, e.y + e.ay * 44, 26, 2.6); },
   weeper(run, e) {
     e.n = (e.n ?? 0) + 1;
@@ -84,7 +98,7 @@ function attack(run, e, ux, uy, d, dt) {
   }
   if (e.state === "hit") {
     if (LEAP[e.type]) walk(e, e.ax, e.ay, LEAP[e.type], dt);
-    if ((e.st -= dt) <= 0) { e.state = "walk"; e.cd = run.rng.range(...b.rest); }
+    if ((e.st -= dt) <= 0) { e.state = "walk"; e.cd = run.rng.range(...b.rest); if (e.type === "sweep") { e.hidden = false; e.touchT = 0.5; } }
     return true;
   }
   e.cd = (e.cd ?? run.rng.range(0, 0.8)) - dt;
@@ -94,6 +108,14 @@ function attack(run, e, ux, uy, d, dt) {
   windUp[e.type](run, e, d);
   return true;
 }
+
+/** The light going out over the floor, in five steps so that a crowd does not all fall in the same instant. */
+soon.scorch = (run, { spots, x, y, n }) => {
+  eachInCircle(run, x, y, (n + 1) * 110, (o, dx, dy) => { if (!o.boss && Math.hypot(dx, dy) >= n * 110 && !spots.some((s) => Math.hypot(o.x - s.x, o.y - s.y) < s.r)) hurtEnemy(run, o, 30 * enemyScale(run), 0, 0, null, true); });
+  if (n < 4) later(run, 0.07, "scorch", { spots, x, y, n: n + 1 });
+};
+/** How much of a Wick has gone, from 0 to 1. */
+export const burnt = (e) => Math.min(1, e.age / 15);
 
 /** The bell came down on the lamp. */
 export function snuffed(run, e) {
@@ -121,6 +143,12 @@ const mind = {
     walk(e, ux, uy, v, dt);
     if ((e.drip = (e.drip ?? run.rng.range(0.5, 2.5)) - dt) <= 0) { e.drip = 2.3; if (d < 400) spillWax(run, e, e.x, e.y, 15, 2.6); }
   },
+  // Round you rather than at you, looking up.
+  sweep(run, e, ux, uy, d, v, dt) { const dir = d > 190 ? 1 : d < 110 ? -0.8 : 0, w = e.phase > 5 ? 1 : -1; walk(e, ux * dir - uy * 0.6 * w, uy * dir + ux * 0.6 * w, v, dt); },
+  // The lower it burns, the faster it comes.
+  taper(run, e, ux, uy, d, v, dt) { walk(e, ux, uy, v * (0.7 + 1.5 * burnt(e)), dt); },
+  // Slow. The wax makes it whole again, so it has to be put down on dry floor.
+  dipped(run, e, ux, uy, d, v, dt) { if (e.wet) e.hp = Math.min(e.maxHp, e.hp + e.maxHp * 0.15 * dt); walk(e, ux, uy, e.wet ? (v / WADE) * 1.8 : v, dt); },
   tub(run, e, ux, uy, d, v, dt) { walk(e, ux, uy, v, dt); },
   snuffer(run, e, ux, uy, d, v, dt) {
     if (e.state === "flee") {
@@ -376,6 +404,52 @@ const bosses = {
     }
     if (e.state === "wind") return e.does === "stoke" ? beat(run, e, "charge", 0.85) : beat(run, e, "hit", 0.5);
     beat(run, e, "walk", rage ? 0.9 : 1.6);
+  },
+
+  /**
+   * Everyone who climbed up before you. Throws out rays, feels about for you with its hands, sings,
+   * and opens its eyes: then the only safe place is one that the light does not reach.
+   */
+  morning(run, e, ux, uy, d, dt) {
+    const p = run.player, rage = raging(run, e), a = Math.atan2(uy, ux);
+    e.st -= dt;
+    if (e.state === "walk") {
+      if (d > 120) walk(e, ux, uy, e.speed * (rage ? 1.4 : 1) * (d > 430 ? 4 : 1), dt);
+      if (e.st > 0) return;
+      e.n = (e.n ?? -1) + 1; e.does = ["rays", "hands", "noon", "sing"][e.n % 4];
+      if (e.does === "rays") {
+        // Two turns of the wheel. The second falls between the spokes of the first.
+        const n = rage ? 9 : 7;
+        for (let k = 0; k < 2; k++) for (let i = 0; i < n; i++) { const t = 1.05 + k * 0.85; run.strikes.push({ x: e.x, y: e.y, a: a + ((i + k / 2) / n) * TAU, len: 640, w: 17, t, max: t, dmg: e.dmg, by: e.type, ev: "ray" }); }
+        return beat(run, e, "wind", 1.05);
+      }
+      if (e.does === "hands") { e.k = 0; return beat(run, e, "reach", rage ? 3.3 : 2.5); }
+      if (e.does === "sing") return beat(run, e, "sing", 0.9);
+      const q = run.rng.next() * TAU, r = rage ? 54 : 64, lid = wallAt(5) + THICK;
+      e.spots = [0, Math.PI * 0.8].map((o) => { const far = run.rng.range(105, 195); return { x: Math.max(-HALF + 70, Math.min(HALF - 70, p.x + Math.cos(q + o) * far)), y: Math.max(lid + 80, Math.min((run.climb?.wax ?? 1e9) - 80, p.y + Math.sin(q + o) * far)), r }; });
+      // A wall can push them into one another. Then the second goes along towards the middle.
+      const [one, two] = e.spots; if (Math.hypot(one.x - two.x, one.y - two.y) < r * 2 + 40) { two.x = one.x + (one.x > 0 ? -1 : 1) * (r * 2 + 60); two.y = one.y; }
+      run.events.push({ t: "opens", x: e.x, y: e.y });
+      return beat(run, e, "noon", rage ? 2.7 : 3.1);
+    }
+    if (e.state === "reach" && (e.k -= dt) <= 0) {
+      e.k = 0.36; run.strikes.push({ x: p.x + p.mx * 38, y: p.y + p.my * 38, r: 40, t: 0.85, max: 0.85, dmg: e.dmg * 0.8, by: e.type, ev: "erupt" });
+    }
+    if (e.st > 0) return;
+    if (e.state === "wind") return beat(run, e, "hit", 0.85);
+    if (e.state === "sing") {
+      for (let ring = 0; ring < (rage ? 3 : 2); ring++) {
+        const n = 22, gap = run.rng.int(n), v = 92 + ring * 38;
+        for (let i = 0; i < n; i++) if ((i - gap + n) % n > 3) { const q = (i / n) * TAU + ring * 0.14; run.hostile.push({ x: e.x, y: e.y, px: e.x, py: e.y, vx: Math.cos(q) * v, vy: Math.sin(q) * v, r: 8, dmg: 12 * run.night.dmg, life: 5, by: e.type }); }
+      }
+    } else if (e.state === "noon") {
+      const shaded = (o, room) => e.spots.some((s) => Math.hypot(o.x - s.x, o.y - s.y) < s.r + room);
+      if (!shaded(p, 6) && !run.dash) run.hurtPlayer(e.dmg * 1.5, "morning");
+      // It is not particular about whom it burns.
+      later(run, 0.05, "scorch", { spots: e.spots, x: p.x, y: p.y, n: 0 });
+      e.spots = null; run.events.push({ t: "noon", x: e.x, y: e.y });
+    }
+    beat(run, e, "walk", rage ? 1 : 1.7);
   },
 
   /** Crawls, pours, sings, drags. Below half health she starts pinching the wick. */

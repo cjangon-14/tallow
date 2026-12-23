@@ -7,6 +7,7 @@ import { TAU, C, canvas, blob, oval, line, finish, melt } from "./draw.js";
 import { boons } from "../engine/boons.js";
 import { panes } from "../engine/data.js";
 import * as F from "./figures.js";
+import * as U from "./climbers.js";
 import { lands, pool, vent } from "./places.js";
 import { keeper, keeperIds } from "./keepers.js";
 import { props, flats, items, sites, acts, groundTile } from "./scenery.js";
@@ -96,6 +97,7 @@ export function buildSprites(scale) {
     props: map(lands[id].props ?? props, 150, 156, 24, 0.48, lands[id].shade), flats: map(lands[id].flats ?? flats, 116, 84, 42, 0.42, lands[id].shade),
     ground: groundTile(512, lands[id].look),
     pool: id === "fen" ? one(236, 170, 82, pool) : null, vent: id === "works" ? one(112, 82, 41, vent) : null,
+    brick: id === "chimney" ? U.brickTile(256) : null, wax: id === "chimney" ? U.waxTile(320) : null,
   });
   const a = (w, h, foot, draw, o) => actor(scale, w, h, foot, draw, o);
   const beats = (n, q = {}) => Array.from({ length: n }, (_, i) => ({ p: (i / n) * TAU, ...q }));
@@ -103,6 +105,10 @@ export function buildSprites(scale) {
   const keeps = {
     fen: () => ({ ferryman: a(384, 250, 24, F.ferryman, { rough: 2, extra: { cast: [F.ferryman, [0.4, 0.8, 1].map((m) => ({ m }))], call: [F.ferryman, [0.5, 1, 1].map((m, i) => ({ m, p: i }))], sink: [F.ferryman, [0.2, 0.5, 0.85].map((s) => ({ s }))], rise: [F.ferryman, [0.7, 0.4, 0.12].map((s) => ({ s, a: 0.5 }))] } }) }),
     works: () => ({ overseer: a(250, 276, 16, F.overseer, { rough: 2, extra: { stamp: [F.overseer, [1, 2.2, 3.6, 5].map((p) => ({ p, l: 0.35 }))], stoke: [F.overseer, [0.4, 0.85, 1].map((u, i) => ({ u, p: i }))], charge: [F.overseer, beats(6, { l: 1 })] } }) }),
+    chimney: () => ({
+      sweep: a(92, 92, 10, U.sweep, { rough: 0.9 }), taper: a(104, 128, 8, U.wick, { rough: 0.8 }), dipped: a(136, 124, 10, U.dipped),
+      morning: a(330, 350, 18, U.morning, { rough: 2, walk: 6, extra: { reach: [U.morning, beats(4, { m: 1 })], sing: [U.morning, [0.4, 0.8, 1].map((m, i) => ({ m, p: i }))], noon: [U.morning, [0, 0.3, 0.6, 0.85, 1].map((o, i) => ({ o, p: i * 0.6 }))] } }),
+    }),
   };
   land("yard");
   return {

@@ -1,10 +1,10 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { createRun, step, STEP } from "../js/engine/world.js";
-import { boons, boonIds } from "../js/engine/boons.js";
+import { boons, boonIds, boonsFor } from "../js/engine/boons.js";
 import { charms, tell, weapons, evolutions, chandlery } from "../js/engine/data.js";
 import { relics } from "../js/engine/relics.js";
-import { drop } from "../js/engine/combat.js";
+import { drop, spawnEnemy, hurtEnemy } from "../js/engine/combat.js";
 import { applyUpgrade } from "../js/engine/upgrades.js";
 import { putAway, takeUp } from "../js/engine/keeping.js";
 import { pickups, picked } from "../js/text.js";
@@ -16,7 +16,7 @@ const go = (r, s, input = still) => { const said = []; for (let i = 0; i < Math.
 const give = (r, kind) => { r.drops.push(drop(kind, r.player.x, r.player.y)); return go(r, STEP * 2); };
 
 test("each short-lived one doubles what it says, for as long as it says, and then lets go", () => {
-  for (const [id, stat] of [["fury", "damage"], ["swift", "speed"], ["wise", "xp"]]) {
+  for (const [id, stat] of [["fury", "damage"], ["swift", "speed"], ["wise", "xp"], ["flurry", "haste"], ["reach", "area"]]) {
     const r = quiet({}), was = r.stats[stat]; give(r, id); assert.equal(r.stats[stat], was * 2);
     // Growing stronger in the meantime must not lose it or double it again.
     applyUpgrade(r, { kind: "relic", id: "dirt", n: 1 }); assert.equal(r.stats[stat], was * 2);
@@ -30,9 +30,9 @@ test("half the skill cooldown really is half, also for a skill that is already r
   assert.ok(Math.abs(wait(true) / wait(false) - 0.5) < 0.01);
 });
 
-test("all four turn up in a night, a walk away, and never pile up", () => {
+test("every one of them turns up in a night, a walk away, and never pile up", () => {
   const r = createRun({ seed: 4 }), seen = new Set(); r.weapons = [];
-  for (let i = 0; i < 230 / STEP; i++) { r.player.hp = 100; r.enemies.length = 0; step(r, STEP, still); r.events.length = 0; if (r.status !== "play") r.status = "play"; const lying = r.drops.filter((d) => boons[d.kind]); assert.ok(lying.length <= 2); for (const d of lying) { if (!seen.has(d.kind)) assert.ok(Math.hypot(d.x - r.player.x, d.y - r.player.y) > 180); seen.add(d.kind); } if (lying.length > 1) r.drops = r.drops.filter((d) => !boons[d.kind]); }
+  for (let i = 0; i < 420 / STEP; i++) { r.player.hp = 100; r.enemies.length = 0; step(r, STEP, still); r.events.length = 0; if (r.status !== "play") r.status = "play"; const lying = r.drops.filter((d) => boons[d.kind]); assert.ok(lying.length <= 2); for (const d of lying) { if (!seen.has(d.kind)) assert.ok(Math.hypot(d.x - r.player.x, d.y - r.player.y) > 180); seen.add(d.kind); } if (lying.length > 1) r.drops = r.drops.filter((d) => !boons[d.kind]); }
   assert.deepEqual([...seen].sort(), [...boonIds].sort());
 });
 
@@ -53,4 +53,17 @@ test("descriptions carry real numbers that match the rules", () => {
   for (const [id, k] of [["bellows", 100], ["rope", 100], ["whetstone", 100], ["eye", 100], ["prayer", 100], ["chalk", 100], ["penny", 100], ["knife", 100], ["shroud", -100]]) assert.equal(Number(charms[id].text.match(/\{([\d.]+)\}/)[1]), Math.round(charms[id].step * k), id);
   for (const x of [...Object.values(charms), ...Object.values(relics), ...Object.values(chandlery)]) assert.doesNotMatch(tell(x.text), /[{}]|areas? (is|are)|better things|a little/i, x.name);
   for (const w of Object.values(weapons)) assert.ok(evolutions[w.evo] && charms[w.charm]);
+});
+
+test("a shield takes three blows and no more, and none of them hurt", () => {
+  const r = quiet({}), hit = () => { r.player.hurtT = 0; r.hurtPlayer(10, "kneeler"); return r.events.splice(0); };
+  give(r, "shield"); r.player.hp = 90; r.stats.regen = 0; for (const left of [2, 1, 0]) assert.equal(hit().find((e) => e.t === "blocked").left, left); assert.equal(r.player.hp, 90); assert.ok(!r.boons.shield); hit(); assert.ok(r.player.hp < 90);
+  give(r, "shield"); hit(); give(r, "shield"); assert.equal(r.guard, 3); go(r, boons.shield.lasts + 0.1); assert.ok(!r.boons.shield);
+});
+test("life steal heals for what is put down, and is never found by somebody who swore to No Bread", () => {
+  const r = quiet({}); give(r, "thirst"); r.stats.regen = 0; r.player.hp = 60; for (let i = 0; i < 10; i++) hurtEnemy(r, spawnEnemy(r, "kneeler", 300, 0), 9999); assert.equal(r.player.hp, 65);
+  assert.ok(!boonsFor({ vows: ["bread"] }).includes("thirst")); assert.equal(boonsFor({ vows: [] }).length, boonIds.length);
+});
+test("a freeze stops everything but the great ones, and then lets go", () => {
+  const r = quiet({}); give(r, "freeze"); const e = spawnEnemy(r, "kneeler", 300, 0); go(r, STEP * 2); const x = e.x; go(r, 2); assert.ok(Math.abs(e.x - x) < 1); go(r, 5); assert.ok(e.dead || Math.abs(e.x - x) > 20);
 });

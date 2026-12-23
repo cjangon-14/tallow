@@ -3,6 +3,15 @@
 To release a version: add a section here, then change the number in `js/version.js` and `package.json`.
 Fixes raise the last number (1.0.1), new content the middle one (1.1.0), and a big overhaul the first (2.0.0).
 
+## 3.0.0 (23 December 2026)
+
+- The Chimney: a fourth place, and the end of the story. See the dawn in all three places and find every torn page, and the ladder is unlocked
+- Four floors with hatches that open one after another, and hot wax rising behind you
+- Three enemies who live only there, and a last boss who is not Mother Render
+- Two endings. The title screen remembers the one you chose
+- Two new goals, and a new glass for your lamp
+- Five more glowing things to find: Shield, 2x Attack Speed, 2x Range, Life Steal and Freeze
+
 ## 2.20.1 (23 December 2026)
 
 - Somebody is at the window of the Chandlery

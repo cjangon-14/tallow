@@ -1,12 +1,12 @@
 /** Damage, deaths, drops and the automatic weapons. */
-import { enemies as DEFS, MAX_ENEMIES } from "./data.js";
+import { enemies as DEFS, MAX_ENEMIES, lastOf } from "./data.js";
 import { heal, sworn } from "./vows.js";
 import { weaponStats } from "./upgrades.js";
 
 const TAU = Math.PI * 2;
 const MAX_R = 42; // largest non-boss radius, for grid lookups
 const MAX_DROPS = 260;
-const UNEVEN = ["tub", "blister", "under", "melted"];
+const UNEVEN = ["tub", "blister", "under", "melted", "sweep"];
 
 /** Minutes spent out after a dawn that should have been the end of it. */
 export const past = (run) => (run.endless ? (run.t - run.dawnAt) / 60 : 0);
@@ -83,7 +83,8 @@ function killEnemy(run, e) {
   const def = DEFS[e.type];
   run.events.push({ t: "die", type: e.type, x: e.x, y: e.y, r: e.r, face: e.face, elite: !!e.elite, boss: e.boss });
   if (def.xp && !e.risen && !e.again) dropTallow(run, e.x, e.y, def.xp * (e.elite ? 6 : 1));
-  if (e.elite || (e.boss && e.type !== "render" && !e.second)) run.drops.push(drop("reliquary", e.x, e.y, e.boss ? 1 : 0));
+  if (e.elite || (e.boss && e.type !== lastOf(run) && !e.second)) run.drops.push(drop("reliquary", e.x, e.y, e.boss ? 1 : 0));
+  if (run.boons.thirst > 0) heal(run, 0.5);
   relicDeaths(run, e);
   // Judith's own. It stands up where it fell, and does not stand up twice.
   if (run.stats.rise && !e.boss && !e.elite && !e.risen && run.enemies.length < 300 && run.rng.chance(run.stats.rise)) { const up = spawnEnemy(run, e.type, e.x, e.y, { risen: true, called: 5, calledMax: 5, hitT: 0.3, face: e.face }); if (up) run.events.push({ t: "raise", x: e.x, y: e.y }); }

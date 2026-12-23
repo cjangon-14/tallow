@@ -1,6 +1,7 @@
 /** A map on a scrap of skin. Whatever is walking shows up on it as blood; whatever is worth having, as gold. */
 import { boons } from "../engine/boons.js";
 import { grate } from "../engine/places.js";
+import { HALF, DOOR, wallAt } from "../engine/climb.js";
 import { createRng } from "../engine/rng.js";
 
 const S = 140, C = S / 2, R = 58, RANGE = 640, TAU = Math.PI * 2;
@@ -59,6 +60,13 @@ export function createMinimap(canvas, sprites, settings) {
     for (const f of run.near) {
       const q = plot(f.x - p.x, f.y - p.y); if (q.out) continue;
       g.fillStyle = f.kind === "pool" ? "rgba(18,44,42,.55)" : grate(f, run.clock).glow ? "#e0601c" : "rgba(40,16,8,.6)"; g.beginPath(); g.ellipse(q.x, q.y, (f.r * R) / RANGE, (f.r * R * (f.kind === "pool" ? 0.62 : 0.8)) / RANGE, 0, 0, TAU); g.fill();
+    }
+    if (run.climb) {
+      const n = R / RANGE, X = (x) => (x - p.x) * n, Y = (y) => (y - p.y) * n; g.save(); g.beginPath(); g.arc(0, 0, R, 0, TAU); g.clip();
+      g.fillStyle = "rgba(244,206,112,.85)"; g.fillRect(-R, Y(run.climb.wax), R * 2, R * 3);
+      g.fillStyle = "rgba(38,16,8,.8)"; g.fillRect(-R, -R, Math.max(0, X(-HALF) + R), R * 2); g.fillRect(X(HALF), -R, R * 2, R * 2);
+      for (let k = 0; k <= 5; k++) { const y = Y(wallAt(k)) - 2.5; if (Math.abs(y) > R + 4) continue; for (const [a, b] of k && k <= run.climb.open ? [[-HALF, -DOOR], [DOOR, HALF]] : [[-HALF, HALF]]) g.fillRect(X(a), y, X(b) - X(a), 5); if (k && k === run.climb.open) { g.fillStyle = `rgba(255,236,170,${0.7 + Math.sin(time * 6) * 0.3})`; g.fillRect(X(-DOOR), y - 1, DOOR * 2 * n, 7); g.fillStyle = "rgba(38,16,8,.8)"; } }
+      g.restore();
     }
     // The crowd, in one stroke. What is under the ground is not on any map.
     g.globalAlpha = 0.9 * frail; g.fillStyle = "#6a0d07"; g.beginPath();

@@ -1,5 +1,5 @@
 /** Menus and heads-up display. Plain DOM; the game itself never waits on it. */
-import { weapons, evolutions, charms, keepers, omens, nights, chandlery, shelves, wares, panes, tell, NO_REACH, spentOn, upgradeCost, NIGHT_LENGTH, MAX_LEVEL, PATH_LEVEL } from "./engine/data.js";
+import { weapons, evolutions, charms, keepers, omens, nights, chandlery, shelves, wares, panes, tell, NO_REACH, spentOn, upgradeCost, NIGHT_LENGTH, MAX_LEVEL, PATH_LEVEL, lastOf } from "./engine/data.js";
 import { boons } from "./engine/boons.js";
 import { relics, rarities, RANKS, passingBy } from "./engine/relics.js";
 import { places, placeIds } from "./engine/places.js";
@@ -8,7 +8,7 @@ import { dayNumber, weekStart, dateOf, dailyNight, playedDaily, hoursLeft, weekK
 import { BOARD } from "./board.js";
 import { crestOf, withTag, LONGEST } from "./names.js";
 import { pages, TOTAL, REWARD, foundIn, foundAll } from "./register.js";
-import { goals, goalIds, goalFor, giftName, nearly } from "./goals.js";
+import { goals, goalIds, goalFor, giftName, nearly, way, wayUp } from "./goals.js";
 import { happenings } from "./engine/happenings.js";
 import { siteKinds } from "./engine/sites.js";
 import { stubsEarned } from "./engine/world.js";
@@ -97,7 +97,7 @@ export function createUi({ store, sprites, act }) {
   const soundRows = () => slider("volume", "Volume") + slider("ambience", "Ambience", "Drones, wind, voices") + slider("effects", "Effects", "Weapons, knocks, footfalls") + toggle("captions", "Captions", "Describes sounds and where they come from");
   const sightRows = () => slider("shake", "Screen shake") + toggle("flashes", "Flashes and flicker", "Off keeps the lamp steady and softens hits") + toggle("scares", "Jump scares", "Off replaces them with a distant sound") + toggle("spin", "Chest spin", "Off opens chests straight away") + toggle("hints", "Hints", "Explains things the first time you meet them") + toggle("map", "Map", "Shows the dead, chests and supplies around you");
   const settingRows = () => controlRows() + soundRows() + sightRows();
-  const onGround = () => `<div class="ground">${Object.entries(text.pickups).map(([id, [name, line]]) => `<div ${boons[id] ? `style="--c:${boons[id].rgb}"` : ""}><canvas data-fig="items:${id}"></canvas><p><b>${zero(name)}</b>${line}</p></div>`).join("")}</div>`;
+  const onGround = () => `<div class="ground">${Object.entries(text.pickups).map(([id, [name, line]]) => `<div ${boons[id] ? `style="--c:${boons[id].rgb}"` : ""}><canvas data-fig="items:${id}"></canvas><p><b>${zero(name)}</b><span class="long">${line}</span><span class="short">${text.inShort[id]}</span></p></div>`).join("")}</div>`;
 
   /** Everything carried, as a row of marks with one of them explained. */
   function bag(run) {
@@ -124,7 +124,22 @@ export function createUi({ store, sprites, act }) {
 
   const percent = (n) => `${zero(Math.round(n * 100))}%`, sworeLine = (list) => list.map((id) => vows[id]?.name).filter(Boolean).join(", ");
   let counter = "shelves";
+  /** The way up, or how much of it is still missing. Nothing is said about it before the first dawn. */
+  function where2(s) {
+    const w = way(store), [d, of, n, all] = [w.dawns, w.of, w.pages, w.all].map(num);
+    if (!store.wins && !w.dawns) return "";
+    if (!wayUp(store)) return `<p class="soft ladder">There is a ladder inside the works chimney, and it is locked. Somebody would have to see the dawn in every place (${d} of ${of}) and find every torn page (${n} of ${all}).</p>`;
+    return `<h2>Where to?</h2><div class="picks two"><button data-mat="skin" data-nails="2" class="pick" type="button" aria-pressed="${!s.up}" data-do="up:0"><b>Out into the parish</b><small>The Churchyard, the Sunken Fen or the Rendering House. You will know when you get there.</small></button><button data-mat="skin" data-nails="2" class="pick gold" type="button" aria-pressed="${!!s.up}" data-do="up:1"><b>Up the chimney</b><small>${store.endings.length ? `You have been to the top. ${store.endings.length < 2 ? "There was another way it could have gone." : ""}` : "Four floors, with the wax coming up behind you. This is where it ends."}</small></button></div>`;
+  }
   const screens = {
+    summit(run) {
+      const t = text.summit;
+      show(`<div data-mat="leather" class="sheet"><h1>${t.title}</h1>${t.before.map((l) => `<p>${l}</p>`).join("")}<div class="picks two asks">${t.asks.map(([id, name, line]) => `<button data-mat="skin" data-nails="2" class="pick" type="button" data-do="ending:${id}"><b>${name}</b><small>${line}</small></button>`).join("")}</div></div>`);
+    },
+    ending(run) {
+      const e = text.endings[run.ending];
+      show(`<div data-mat="leather" class="sheet ${run.ending}"><h1>${e.title}</h1>${[...e.lines, e.keeper[run.keeper], e.last].map((l) => `<p>${l}</p>`).join("")}<div class="row"><button data-mat="skin" class="btn main" type="button" data-first data-do="home">The end</button></div></div>`);
+    },
     counter(id) { counter = id; screens.shop("hello"); },
     warning() {
       show(`<div data-mat="leather" class="sheet"><h1>Before you go in</h1>
@@ -135,7 +150,8 @@ export function createUi({ store, sprites, act }) {
     },
     title(note = "") {
       const b = store.best[0], n = waiting();
-      show(`<div class="title"><header><h1 class="wordmark" aria-label="Tallow"><canvas></canvas><i class="flame"></i><i class="flame"></i></h1><p>Keep the lamp lit until dawn.</p></header>
+      const end = store.endings.at(-1);
+      show(`<div class="title ${end ?? ""}"><header><h1 class="wordmark" aria-label="Tallow"><canvas></canvas><i class="flame"></i><i class="flame"></i></h1><p>${end ? text.endings[end].tag : "Keep the lamp lit until dawn."}</p></header>
         <nav>${note ? `<span class="soft" role="status">${note}</span>` : ""}${n ? `<button data-mat="skin" class="btn main" type="button" data-first data-do="carryon">Carry on</button><small class="soft why">${about(n)}.</small><button data-mat="leather" class="btn" type="button" data-do="setup">Go outside</button>` : `<button data-mat="skin" class="btn main" type="button" data-first data-do="setup">Go outside</button>`}
         <div class="fixed"><button data-mat="leather" class="btn" type="button" data-do="daily">Daily night ${zero(dayNumber())}${n?.counts && n.day === dayNumber() ? ", not finished" : playedDaily(store, dayNumber()) ? ", played" : ""}</button>${store.runs ? `<button data-mat="leather" class="btn week" type="button" data-do="weekly">Weekly challenge</button>` : ""}</div>${BOARD && !n ? `<small class="soft why">Same for everyone. Scores go on the leaderboard.</small>` : ""}
         <div>${BOARD ? `<button class="btn bare" type="button" data-do="board:${dayNumber()}">Leaderboard</button>` : ""}<button class="btn bare" type="button" data-do="shop">Chandlery</button><button class="btn bare" type="button" data-do="register">Collection</button><button class="btn bare" type="button" data-do="goals">Goals</button><button class="btn bare" type="button" data-do="help">How to survive</button><button class="btn bare" type="button" data-do="best">Best nights</button><button class="btn bare" type="button" data-do="settings">Settings</button>${app.install ? `<button class="btn bare" type="button" data-do="install">Install</button>` : ""}</div>
@@ -148,6 +164,7 @@ export function createUi({ store, sprites, act }) {
         const own = store.keepers.includes(id);
         return `<button data-mat="skin" data-nails="2" class="pick keeper ${k.mighty ? "mighty" : ""} ${own || !k.mighty ? "" : "unmet"}" type="button" aria-pressed="${s.keeper === id}" ${own || (!k.goal && store.stubs >= k.cost) ? "" : "disabled"} data-do="keeper:${id}"><canvas data-fig="keepers:${id}"></canvas><b>${k.name}</b><small>${k.role}. Starts with ${weapons[k.weapon].name}.</small>${k.mighty ? `<em>Stronger than the rest, and harder to earn</em>` : ""}${store.marks[id] ? `<span class="marks" role="img" aria-label="${sworeLine(store.marks[id].vows)} kept on ${nights[store.marks[id].night].name}">${store.marks[id].vows.map((v) => icon(vows[v].icon)).join("")}<small>Kept on ${nights[store.marks[id].night].name.toLowerCase()}</small></span>` : ""}<span>${k.bio}</span><span class="does">${icon(k.skill.id)}<span><strong>${k.skill.name}.</strong> ${k.skill.text}.</span></span>${own && id === "judith" && !store.home ? `<em>Her father keeps the Chandlery. Choose her, then take her to see him.</em>` : ""}<span class="pair">${own ? `${k.perk}${id === "judith" && store.home ? ` She always wears ${relics.ribbon.name}: ${tell(relics.ribbon.text).toLowerCase()}.` : ""}` : k.goal ? `${goals[k.goal].text}.${nearly(k.goal, store) ? ` You have ${nearly(k.goal, store)}.` : ""}` : `${k.perk} Unlock for ${k.cost} stubs (you have ${store.stubs}).`}</span></button>`;
       }).join("")}</div>
+      ${where2(s)}
       ${store.nights > 0 ? `<h2>Which night?</h2><div class="picks">${nights.map((n, i) => `<button data-mat="skin" data-nails="2" class="pick" type="button" aria-pressed="${s.night === i}" ${i <= store.nights ? "" : "disabled"} data-do="night:${i}"><b>${n.name}</b><small>${i <= store.nights ? n.text : "Survive the night before it."}</small></button>`).join("")}</div>` : ""}
       ${s.omens.length ? `<h2>Choose an omen for tonight</h2><div class="picks">${s.omens.map((id) => `<button data-mat="skin" data-nails="2" class="pick" type="button" aria-pressed="${s.omen === id}" data-do="omen:${id}"><b>${omens[id].name}</b><small>${omens[id].text}</small></button>`).join("")}</div>` : ""}
       <h2>Swear to anything?</h2>${store.wins ? `<p class="soft">Each vow makes the night worse and pays for it. Swear to as many as you like, and keep them until dawn.</p><div class="picks vows">${Object.entries(vows).map(([id, v]) => `<button data-mat="skin" data-nails="2" class="pick" type="button" aria-pressed="${s.vows.includes(id)}" data-do="vow:${id}">${icon(v.icon)}<b>${v.name}</b><span>${v.text}.</span><small class="pays">${percent(v.pay)} more stubs</small></button>`).join("")}</div>${s.vows.length ? `<p class="worth">${s.vows.length === 1 ? "One vow" : `${["", "", "Two", "Three", "Four", "All five"][s.vows.length]} vows`}: this night pays <strong>${percent(vowPay(s.vows))} more stubs</strong>.</p>` : ""}` : `<p class="soft">See one dawn first. After that you can make a night harder, for more stubs.</p>`}
@@ -197,7 +214,7 @@ export function createUi({ store, sprites, act }) {
     },
     end(run, extra) {
       const won = run.status === "won", past = run.endless ? run.t - run.dawnAt : 0;
-      show(`<div data-mat="leather" class="sheet"><h1>${won ? "Dawn" : "The light went out"}</h1>${won ? text.dawns.map((l) => `<p>${l}</p>`).join("") : `<p>${text.deathLine(run.by)}</p>`}${past ? `<p>You had already seen the dawn, and you stayed out for <strong>${clock(past)}</strong> after it. ${extra.further ? "That is the longest yet." : `Your longest is ${clock(store.endless.t)}.`}</p>` : ""}<p class="soft">${places[run.place].name}, ${nights[run.nightIndex].name.toLowerCase()}.</p>
+      show(`<div data-mat="leather" class="sheet"><h1>${run.ending ? text.endings[run.ending].title : won ? "Dawn" : "The light went out"}</h1>${run.ending ? `<p>${text.endings[run.ending].under}</p>${store.endings.length < 2 ? "<p>It could have gone the other way. The ladder is still there.</p>" : ""}` : won ? text.dawns.map((l) => `<p>${l}</p>`).join("") : `<p>${text.deathLine(run.by)}</p>`}${past ? `<p>You had already seen the dawn, and you stayed out for <strong>${clock(past)}</strong> after it. ${extra.further ? "That is the longest yet." : `Your longest is ${clock(store.endless.t)}.`}</p>` : ""}<p class="soft">${places[run.place].name}, ${nights[run.nightIndex].name.toLowerCase()}.</p>
         <dl class="facts"><div><dt>${won ? "Finished in" : "Held for"}</dt><dd>${num(clock(run.t))}</dd></div><div><dt>Put down</dt><dd>${num(run.kills)}</dd></div><div><dt>Level</dt><dd>${num(run.level)}</dd></div><div><dt>Stubs earned</dt><dd>${num(stubsEarned(run))}</dd></div></dl>
         ${run.vows.length ? `<p class="kept">${run.vows.map((v) => icon(vows[v].icon)).join("")}<span>${won || run.endless ? `You kept your word: ${sworeLine(run.vows)}. ${extra.harder ? `The hardest ${keepers[run.keeper].name} has come home from.` : ""}` : `You had sworn: ${sworeLine(run.vows)}.`} The night paid ${percent(vowPay(run.vows))} more.</span></p>` : ""}
         ${extra.daily ? `<h2>${isWeek(extra.daily.result.day) ? `Weekly challenge ${zero(extra.daily.result.day - WEEKLY)}` : `Daily night ${zero(extra.daily.result.day)}`}</h2>${run.week ? `${score(extra.daily.result)}<p>${extra.daily.better ? "That is your best this week." : `Your best this week is still <strong>${playedWeekly(store, run.week).score.toLocaleString("en")}</strong>.`} You can try again as often as you like until Sunday night.${extra.daily.first ? ` The first dawn of the week paid <strong>${PRIZE} more stubs</strong>.` : ""}</p>` : extra.daily.counted ? score(extra.daily.result) : `<p>Practice. You would have scored ${extra.daily.result.score.toLocaleString("en")}, but only the first try counts.</p>`}<div class="row">${shareButton(extra.daily.result.day)}${boardButton(extra.daily.result.day)}</div>${shareNote}` : ""}
@@ -284,9 +301,9 @@ export function createUi({ store, sprites, act }) {
     },
     register() {
       // The bosses are drawn the first time their place is needed.
-      for (const id of placeIds) sprites.land(id);
+      for (const id of Object.keys(places)) sprites.land(id);
       const names = { dead: (id) => text.bestiary.find((b) => b[0] === id)[1], great: (id) => text.bossCards[id][0], places: (id) => places[id].name, relics: (id) => relics[id].name, anointed: (id) => evolutions[id].name };
-      const art = { dead: (id) => `<canvas data-fig="enemies:${id}"></canvas>`, great: (id) => `<canvas data-fig="enemies:${id}"></canvas>`, places: (id) => `<canvas data-fig="props:${{ yard: "yard.angel", fen: "fen.boat", works: "works.vat" }[id]}"></canvas>`, relics: icon, anointed: (id) => icon(evolutions[id].from) };
+      const art = { dead: (id) => `<canvas data-fig="enemies:${id}"></canvas>`, great: (id) => `<canvas data-fig="enemies:${id}"></canvas>`, places: (id) => `<canvas data-fig="props:${{ yard: "yard.angel", fen: "fen.boat", works: "works.vat", chimney: "chimney.ladder" }[id]}"></canvas>`, relics: icon, anointed: (id) => icon(evolutions[id].from) };
       show(`<div data-mat="leather" class="sheet wide"><h1>The parish register</h1><p>Everything you have met, found or stood in. ${foundAll(store.seen)} of ${TOTAL} written down. Each new entry pays ${REWARD} stubs at the end of the night.</p>
         ${pages.map((p) => `<h2>${p.title} <small>${foundIn(store.seen, p)} of ${Object.keys(p.lines).length}</small></h2>${p.id === "leaves" ? `<div class="leaves">${Object.keys(p.lines).filter((id) => store.seen[id]).map(leaf).join("")}${[...new Set(Object.keys(p.lines).filter((id) => !store.seen[id]).map(where))].map((l) => `<p class="soft lost">${l}</p>`).join("")}</div>` : `<div class="cast register">${Object.entries(p.lines).map(([id, line]) => {
           const n = store.seen[id];
@@ -368,7 +385,7 @@ export function createUi({ store, sprites, act }) {
         <p>Listen. Three knocks mean something is coming from that side. Whispers mean the lamp is about to gutter. If everything goes quiet, move.</p>
         <p>Each night is spent in one of three places. Deep water in the <strong>Sunken Fen</strong> slows everyone except the Drowned. Grates in the <strong>Rendering House</strong> glow before they burn, and they burn anyone.</p>
         <div class="row"><button data-mat="leather" class="btn" type="button" data-do="reteach">Show the hints again</button></div>
-        <h2>The congregation</h2><div class="cast">${text.bestiary.map(([id, name, line, where]) => `<div><canvas data-fig="enemies:${id}"></canvas><p><b>${name}</b>${line}${where ? ` <em>Only in ${places[where].name.replace("The", "the")}.</em>` : ""}</p></div>`).join("")}</div>
+        <h2>The congregation</h2><div class="cast">${text.bestiary.filter((b) => b[3] !== "chimney" || (store.seen.chimney && sprites.land("chimney"))).map(([id, name, line, where]) => `<div><canvas data-fig="enemies:${id}"></canvas><p><b>${name}</b>${line}${where ? ` <em>Only in ${places[where].name.replace("The", "the")}.</em>` : ""}</p></div>`).join("")}</div>
         <div class="row"><button data-mat="skin" class="btn main" type="button" data-first data-do="title">Back</button></div></div>`, { mode: "solid" });
     },
   };
@@ -423,8 +440,8 @@ export function createUi({ store, sprites, act }) {
   $("skull").innerHTML = icon("skull");
   function hud(run) {
     fill("xp", run.xp / run.need);
-    put("clock", zero(clock(run.endless ? run.t - run.dawnAt : NIGHT_LENGTH - run.t))); put("until", run.endless ? "past dawn" : run.t < NIGHT_LENGTH ? "until dawn" : "she is here"); put("kills", zero(run.kills));
-    const b = run.bosses.find((x) => x.type === "render") ?? run.bosses[0], b2 = run.bosses.find((x) => x !== b);
+    put("clock", zero(clock(run.endless ? run.t - run.dawnAt : NIGHT_LENGTH - run.t))); put("until", run.endless ? "past dawn" : run.t < NIGHT_LENGTH ? (run.climb ? "until morning" : "until dawn") : run.climb ? "it is here" : "she is here"); put("kills", zero(run.kills));
+    const b = run.bosses.find((x) => x.type === lastOf(run)) ?? run.bosses[0], b2 = run.bosses.find((x) => x !== b);
     $("boss").hidden = !b || run.status === "won";
     if (b) { put("bossName", text.bossCards[b.type][0]); fill("bossHp", b.hp / b.maxHp); }
     if (b && $("boss2").hidden !== !b2) $("boss2").hidden = !b2;
@@ -433,8 +450,8 @@ export function createUi({ store, sprites, act }) {
     if (last.skill !== s.id) { last.skill = s.id; $("skill").firstChild.innerHTML = icon(s.id); }
     if (last.wait !== wait) { last.wait = wait; $("skill").children[2].textContent = wait ? zero(wait) : ""; $("skill").classList.toggle("ready", !wait); $("skill").setAttribute("aria-label", `${s.name}, ${wait ? `ready in ${wait} seconds` : "ready"}`); }
     const k = (1 - run.skillT / run.skillMax).toFixed(2); if (last.k !== k) { last.k = k; $("skill").style.setProperty("--k", k); }
-    const on = Object.keys(run.boons), had = on.join();
-    if (last.boons !== had) { last.boons = had; $("boons").innerHTML = on.map((id) => `<div class="boon" style="--c:${boons[id].rgb}">${icon(id)}<span>${zero(boons[id].name)}</span><b></b><i></i></div>`).join(""); }
+    const on = Object.keys(run.boons), had = on.join() + run.guard;
+    if (last.boons !== had) { last.boons = had; $("boons").innerHTML = on.map((id) => `<div class="boon" style="--c:${boons[id].rgb}">${icon(id)}<span>${zero(boons[id].name)}${id === "shield" ? ` x${run.guard}` : ""}</span><b></b><i></i></div>`).join(""); }
     on.forEach((id, i) => { const el = $("boons").children[i], s = zero(Math.ceil(run.boons[id])); if (el.children[2].textContent !== s) el.children[2].textContent = s; el.children[3].style.transform = `scaleX(${(run.boons[id] / boons[id].lasts).toFixed(3)})`; });
     const key = run.weapons.map((w) => w.id + w.level + (w.evolved ?? "")).join() + run.charms.map((c) => c.id + c.level).join();
     if (key !== kitKey) {

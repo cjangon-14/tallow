@@ -3,12 +3,16 @@ import { weapons, evolutions } from "./data.js";
 import { canEvolve } from "./upgrades.js";
 import { choose, closeReliquary, answer, choosePath } from "./world.js";
 import { grate, inPool } from "./places.js";
+import { HALF, DOOR, THICK, wallAt, floorOf } from "./climb.js";
 import { kneeling, CART } from "./happenings.js";
 
 export function botInput(run, skill = 1) {
   const p = run.player, h = run.hap;
   if (kneeling(run)) return { x: 0, y: 0 };
   const close = run.enemies.filter((e) => Math.abs(e.x - p.x) < 240 && Math.abs(e.y - p.y) < 240);
+  const c = run.climb, here = c && floorOf(p.y), shade = run.bosses.find((b) => b.spots)?.spots.reduce((a, s) => (!a || Math.hypot(s.x - p.x, s.y - p.y) < Math.hypot(a.x - p.x, a.y - p.y) ? s : a), null);
+  // Through the hatch as soon as there is one: first to the foot of it, and then up.
+  const goal = shade && Math.hypot(shade.x - p.x, shade.y - p.y) > shade.r - 22 ? shade : c && here < c.open ? (Math.abs(p.x) < DOOR - 25 ? { x: 0, y: wallAt(here + 1) - 160 } : { x: 0, y: wallAt(here + 1) + 80 }) : null;
   let best = null, bs = -Infinity;
   for (let i = 0; i <= 16; i++) {
     const a = (i / 16) * Math.PI * 2, still = i === 16;
@@ -46,6 +50,12 @@ export function botInput(run, skill = 1) {
       if (s.used || (s.kind === "shrine" && p.hp < p.maxHp * 0.75)) continue;
       const dx = s.x - p.x, dy = s.y - p.y, l = Math.hypot(dx, dy) || 1;
       if (l < 40) { if (still) score += 3; } else if (l < 700) score += ((dx * ux + dy * uy) / l) * 60 * (18 / (l + 40));
+    }
+    if (goal) { const dx = goal.x - p.x, dy = goal.y - p.y, l = Math.hypot(dx, dy) || 1; score += ((dx * ux + dy * uy) / l) * (goal === shade ? 26 : 9); }
+    else if (shade) score += still ? 14 : 0;
+    if (c) {
+      const x = p.x + ux * run.stats.speed * 0.4, y = p.y + uy * run.stats.speed * 0.4, lid = wallAt(here + 1) + THICK;
+      if (y > c.wax - 40) score -= 16; if (Math.abs(x) > HALF - 40) score -= 5; if (y < lid + 20 && !(here < c.open && Math.abs(x) < DOOR)) score -= 5;
     }
     if (h?.id === "round") for (const s of h.lamps) if (!s.lit) { const dx = s.x - p.x, dy = s.y - p.y, l = Math.hypot(dx, dy) || 1; score += ((dx * ux + dy * uy) / l) * 60 * (18 / (l + 40)); }
     if (score > bs) { bs = score; best = { x: ux, y: uy }; }

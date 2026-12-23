@@ -361,7 +361,7 @@ test("the daily night is the same for everyone, changes every day, and counts on
 
 test("the register holds everything there is, and pays for each new entry once", () => {
   const ids = pages.flatMap((p) => Object.keys(p.lines));
-  for (const id of [...Object.keys(enemies), ...Object.keys(relics), ...Object.keys(evolutions), ...placeIds]) assert.ok(ids.includes(id), id);
+  for (const id of [...Object.keys(enemies), ...Object.keys(relics), ...Object.keys(evolutions), ...Object.keys(places)]) assert.ok(ids.includes(id), id);
   assert.equal(new Set(ids).size, TOTAL); assert.ok(pages.every((p) => Object.values(p.lines).every((l) => l.length > 5)));
   const seen = {}, r = quietRun({ place: "fen" }); r.weapons[0].evolved = "cinderchoir"; r.relics.push({ id: "toe", n: 2 }); hurtEnemy(r, spawnEnemy(r, "drowned", 50, 0), 1e6);
   assert.deepEqual(record(seen, r).sort(), ["cinderchoir", "drowned", "fen", "toe"]); assert.deepEqual(record(seen, r), []); assert.equal(seen.toe, 4); assert.equal(foundAll(seen), 4);

@@ -22,12 +22,16 @@ const dead = {
   stilt: "There are no herons in this county.",
   stoker: "He was cold once. He has made arrangements.",
   melted: "Somebody opened the mould a day too soon.",
+  sweep: "They sent the small ones up first. Nobody wrote down which of them came out at the top.",
+  taper: "There is a person all the way through it, like the lettering in a stick of rock.",
+  dipped: "Forty coats, and between each one and the next she let them have a little rest.",
 };
 const great = {
   deacon: "He measured himself against the door frame every Sunday. The marks go up past the lintel.",
   ferryman: "Everyone paid. Nobody was told there was no other side.",
   overseer: "His last order was to keep the fires in at any cost. They looked around for something to burn.",
   render: "She only ever wanted there to be enough light for everybody.",
+  morning: "Three hundred and six lamplighters. You know some of the hands.",
 };
 const found = {
   molar: "It is not yours. You checked.", stub: "Still warm.", dirt: "From a plot with your surname on it.", heel: "The other shoe is still out there, walking.",
@@ -44,6 +48,7 @@ const ground = {
   yard: "Three hundred and twelve graves. The sexton's book says there should be ninety.",
   fen: "The path was marked with white posts. Somebody has been moving them.",
   works: "It closed in the spring, after the inspection. The inspector is still here.",
+  chimney: "It was built a good deal taller than the plans, and nobody remembers adding to it.",
 };
 
 export const pages = [

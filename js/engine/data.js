@@ -230,7 +230,14 @@ export const enemies = {
   ferryman: { name: "The Ferryman", hp: 5200, speed: 50, dmg: 22, r: 34, xp: 60, mass: 90, boss: true },
   overseer: { name: "The Overseer", hp: 6000, speed: 46, dmg: 22, r: 40, xp: 60, mass: 120, boss: true },
   render: { name: "Mother Render", hp: 40000, speed: 34, dmg: 26, r: 62, xp: 0, mass: 900, boss: true },
+  // Only ever met on the way up the chimney.
+  sweep: { name: "Sweep", hp: 48, speed: 74, dmg: 12, r: 13, xp: 3, mass: 1 },
+  taper: { name: "Wick", hp: 60, speed: 44, dmg: 11, r: 12, xp: 3, mass: 1.2 },
+  dipped: { name: "Dipped", hp: 92, speed: 40, dmg: 12, r: 16, xp: 4, mass: 2.6 },
+  morning: { name: "The Morning", hp: 105000, speed: 30, dmg: 25, r: 58, xp: 0, mass: 900, boss: true },
 };
+/** The one that ends the night. */
+export const lastOf = (run) => (run.climb ? "morning" : "render");
 
 /* Keepers ---------------------------------------------------------------- */
 /** The level at which a keeper chooses what their skill turns into. */
@@ -361,6 +368,7 @@ export const panes = {
   blood: { name: "Butcher's Glass", text: "It was clear when he bought it", cost: 120, rgb: [240, 74, 48] },
   bone: { name: "Bone Glass", text: "Moonlight, or near enough", cost: 160, rgb: [214, 214, 196] },
   martyr: { name: "Martyr's Glass", text: "Five words were scratched in it. All of them were kept", goal: "five", rgb: [255, 132, 156] },
+  morning: { name: "Morning Glass", text: "There is a day in it. Hold it up and look", goal: "both", rgb: [255, 240, 206] },
 };
 /** What everything bought so far cost, and so what he will give for it. */
 export const spentOn = (meta) => Object.entries(meta).reduce((a, [id, n]) => { for (let i = 0; i < n; i++) a += upgradeCost(id, i); return a; }, 0);

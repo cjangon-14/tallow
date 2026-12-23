@@ -3,14 +3,18 @@
  * the fen, fire grates in the rendering house. They are worked out from the seed and the
  * position, so the ground goes on for ever without being stored.
  */
+import { stepClimb } from "./climb.js";
 import { eachInCircle, hurtEnemy, enemyScale } from "./combat.js";
 
 export const places = {
   yard: { name: "The Churchyard", text: "They were buried here once.", boss: "deacon", own: ["bearer", "under", "saint"] },
   fen: { name: "The Sunken Fen", text: "Deep water slows you. The Drowned like it.", boss: "ferryman", own: ["drowned", "stilt"], feature: "pool", chunk: 330, share: 0.38, r: [54, 98] },
   works: { name: "The Rendering House", text: "Stay off the grates when they glow.", boss: "overseer", own: ["stoker", "melted"], feature: "vent", chunk: 350, share: 0.7, r: [42, 56] },
+  // Kept apart from the rest: nobody ends up in here by chance, and no daily night is held here. See climb.js.
+  chimney: { name: "The Chimney", text: "Climb. The wax is coming up behind you.", boss: "render", last: "morning", own: ["sweep", "taper", "dipped"] },
 };
-export const placeIds = Object.keys(places);
+/** The three places a night can turn out to be in. Every daily night there has been counts on this list. */
+export const placeIds = ["yard", "fen", "works"];
 
 const TAU = Math.PI * 2;
 export const WADE = 0.72;                    // how fast anything moves in deep water
@@ -47,6 +51,7 @@ export function grate(f, clock) {
 
 export function stepPlace(run, dt) {
   const at = places[run.place], p = run.player;
+  if (run.climb) return stepClimb(run, dt);
   if (!at.feature) return;
   if (run.floods.length) run.floods = run.floods.filter((f) => f.until > run.clock);
   if ((run.nearT -= dt) <= 0) { run.nearT = 0.4; run.near = featuresIn(run, p.x - 760, p.y - 760, p.x + 760, p.y + 760); }

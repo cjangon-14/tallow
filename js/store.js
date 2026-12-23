@@ -4,7 +4,7 @@ import { cleanSeen } from "./register.js";
 import { lessonIds, basics } from "./guide.js";
 import { isName } from "./names.js";
 import { readWords } from "./cloud.js";
-import { goals, goalIds, lettersRead } from "./goals.js";
+import { goals, goalIds, endingIds, lettersRead } from "./goals.js";
 import { vowIds, harder } from "./engine/vows.js";
 import { placeIds } from "./engine/places.js";
 import { isWeek } from "./daily.js";
@@ -16,7 +16,7 @@ const coarse = typeof matchMedia === "function" && matchMedia("(pointer: coarse)
 
 const fresh = () => ({
   settings: { volume: 0.8, ambience: 0.9, effects: 0.85, shake: calm ? 0 : 0.8, flashes: !calm, scares: true, captions: true, hints: true, map: true, stick: "dynamic", lefty: false, full: coarse, buzz: true, spin: true },
-  stubs: 0, meta: {}, tonight: [], panes: ["amber"], pane: "amber", keepers: ["maud"], keeper: "maud", nights: 0, best: [], runs: 0, wins: 0, seen: {}, taught: [], goals: [], dawns: [], marks: {}, endless: { t: 0, kills: 0 }, home: 0, daily: { streak: 0, best: 0, nights: [] }, weekly: { nights: [] }, board: { id: "", name: "", tag: 0, sent: 0, week: 0, auto: false }, cloud: { words: "", rev: 0, at: 0, mark: "" },
+  stubs: 0, meta: {}, tonight: [], panes: ["amber"], pane: "amber", keepers: ["maud"], keeper: "maud", nights: 0, best: [], runs: 0, wins: 0, seen: {}, taught: [], goals: [], dawns: [], marks: {}, endless: { t: 0, kills: 0 }, endings: [], home: 0, daily: { streak: 0, best: 0, nights: [] }, weekly: { nights: [] }, board: { id: "", name: "", tag: 0, sent: 0, week: 0, auto: false }, cloud: { words: "", rev: 0, at: 0, mark: "" },
 });
 
 export function mergeSave(raw) {
@@ -43,6 +43,8 @@ export function mergeSave(raw) {
   if (Array.isArray(raw.panes)) out.panes = Object.keys(panes).filter((id) => id === "amber" || (raw.panes.includes(id) && (!panes[id].goal || out.goals.includes(panes[id].goal))));
   if (out.panes.includes(raw.pane)) out.pane = raw.pane;
   if (Array.isArray(raw.dawns)) out.dawns = placeIds.filter((id) => raw.dawns.includes(id));
+  // In the order they were last chosen. The title screen remembers the latest.
+  if (Array.isArray(raw.endings)) out.endings = [...new Set(raw.endings.filter((id) => endingIds.includes(id)))];
   if (raw.marks && typeof raw.marks === "object") for (const id of Object.keys(keepers)) { const m = raw.marks[id], kept = Array.isArray(m?.vows) ? vowIds.filter((v) => m.vows.includes(v)) : []; if (kept.length) out.marks[id] = { vows: kept, night: Math.min(2, Math.floor(num(m.night, 0))) }; }
   if (raw.endless) out.endless = { t: num(raw.endless.t, 0), kills: Math.floor(num(raw.endless.kills, 0)) };
   if (raw.daily && Array.isArray(raw.daily.nights)) {

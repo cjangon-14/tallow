@@ -19,7 +19,7 @@ import { publishTextures } from "./render/materials.js";
 import { load, save, wipe, addBest, mark, toCode, fromCode } from "./store.js";
 import { dayNumber, dailyNight, resultOf, keepDaily, settleDaily, playedDaily, shareText, weeklyNight, weekKey, isWeek, keepWeekly, playedWeekly, PRIZE } from "./daily.js";
 import { record, REWARD } from "./register.js";
-import { reach, grant, unlocked } from "./goals.js";
+import { reach, grant, unlocked, wayUp, endingIds } from "./goals.js";
 import { push, pull, forget, newWords, readWords, wrongWord, markOf } from "./cloud.js";
 import { app, startApp } from "./app.js";
 import { BOARD, readBoard, readWeek, sendScore, rename, leaveBoard, newId } from "./board.js";
@@ -43,7 +43,7 @@ let mode = "menu";          // menu | ready | play | paused | choosing | ending
 let left = 0, last = 0, endT = 0, shownAt = 0, speed = 1, bot = null, botMove = null, botN = 0;
 let guide = createGuide(store.taught);
 const touch = matchMedia("(pointer: coarse)").matches;
-const setup = { keeper: store.keeper, night: store.nights, omens: [], omen: null, vows: [] };
+const setup = { keeper: store.keeper, night: store.nights, omens: [], omen: null, vows: [], up: false };
 const input = createInput(canvas, document.getElementById("stick"), () => mode === "play", store.settings);
 const pad = createPad({
   screen: document.getElementById("screen"), playing: () => mode === "play", pause: () => pause(),
@@ -67,7 +67,7 @@ function fill(on) {
 // Leaving full screen by a swipe or Escape should never cost anybody the night.
 document.addEventListener("fullscreenchange", () => { if (!document.fullscreenElement) pause(); });
 const buzz = (ms) => { if (!store.settings.buzz) return; if (pad.on) pad.rumble(ms); else if (touch) navigator.vibrate?.(ms); };
-const BUZZ = { hurt: 28, level: [18, 40, 18], evolve: [30, 50, 60], skill: 22, relight: 80, dead: 160, boss: [60, 80, 60] };
+const BUZZ = { hurt: 28, blocked: 16, level: [18, 40, 18], evolve: [30, 50, 60], skill: 22, relight: 80, dead: 160, boss: [60, 80, 60] };
 
 /* Grain: one small noise tile, moved about by CSS. */
 {
@@ -80,7 +80,10 @@ const BUZZ = { hurt: 28, level: [18, 40, 18], evolve: [30, 50, 60], skill: 22, r
 
 /** The title screen is a real night, stopped at the moment they all look at you. */
 function attract() {
-  const r = createRun({ seed: 5, keeper: store.keeper, place: "yard" });
+  const r = createRun({ seed: 5, keeper: store.keeper, place: "yard" }), end = store.endings.at(-1);
+  // Once it is over, it stays over: daylight, or the lamps lit all the way home.
+  if (end === "lit") { r.status = "won"; return r; }
+  if (end === "out") { r.hap = { id: "home", lamps: Array.from({ length: 26 }, (_, i) => { const a = i * 2.399, d = 120 + Math.sqrt(i) * 118; return { x: Math.cos(a) * d, y: Math.sin(a) * d * 0.8, lit: 1 }; }) }; r.light = 190; return r; }
   const kinds = ["still", "kneeler", "still", "handmaid", "weeper", "still", "tub", "kneeler"];
   for (let i = 0; i < 30; i++) {
     const a = i * 2.399, d = 214 + (i % 6) * 34;
@@ -106,9 +109,10 @@ function begin(seed = (Math.random() * 2 ** 32) >>> 0, where = null, daily = nul
   // Never the same place twice running.
   const first = !daily && store.runs === 1 && store.settings.hints;
   if (first) where ??= "yard";
-  setup.place = where ?? placeIds.filter((id) => id !== setup.place)[Math.floor(Math.random() * (setup.place ? placeIds.length - 1 : placeIds.length))];
+  if (setup.up && !daily && wayUp(store)) where ??= "chimney";
+  { const others = placeIds.filter((id) => id !== setup.place); setup.place = where ?? others[Math.floor(Math.random() * others.length)]; }
   // Nothing bought or unlocked comes along on a daily night, so that everyone starts level.
-  run = createRun(daily ? { ...daily, night: 0, meta: {} } : { seed, place: setup.place, keeper: setup.keeper, night: setup.night, meta: store.meta, omen: setup.omen, unlocked: unlocked(store.goals), tonight, brings: setup.keeper === "judith" && store.home ? ["ribbon"] : [], vows: store.wins ? setup.vows : [], gentle: first, leaves: lying(setup.place).filter((id) => !store.seen[id]) });
+  run = createRun(daily ? { ...daily, night: 0, meta: {} } : { seed, place: setup.place, keeper: setup.keeper, night: setup.night, meta: store.meta, omen: setup.omen, unlocked: unlocked(store.goals), tonight, brings: setup.keeper === "judith" && store.home ? ["ribbon"] : [], vows: store.wins ? setup.vows : [], gentle: first, leaves: placeIds.includes(setup.place) ? lying(setup.place).filter((id) => !store.seen[id]) : [] });
   run.daily = daily?.day ?? 0; run.week = daily?.key ?? 0;
   if (run.vows.includes("two")) for (const id of placeIds) sprites.land(id);
   // The try is spent at the door, or closing the page would be a way to have another.
@@ -196,9 +200,17 @@ function finish() {
 function atDawn() {
   if (run.daily || run.week) return finish();
   settle(); keepNight(run);
+  if (run.climb) { ui.showHud(false); ui.quiet(); input.clear(); mode = "menu"; shownAt = performance.now(); return ui.screens[run.ending ? "ending" : "summit"](run); }
   ui.showHud(false); ui.quiet(); input.clear();
   mode = "menu"; shownAt = performance.now();
   ui.screens.dawn(run);
+}
+/** One of two things, at the top of the ladder. It is remembered from then on. */
+function choose2(id) {
+  if (run?.status !== "won" || !run.climb || run.ending || !endingIds.includes(id)) return;
+  run.ending = id; store.endings = [...store.endings.filter((x) => x !== id), id];
+  settle(); keepNight(run); audio.play({ t: id === "lit" ? "sunrise" : "starlight" });
+  ui.screens.ending(run); sync();
 }
 function stay() {
   if (!stayOut(run)) return;
@@ -298,6 +310,8 @@ function act(name, value, el) {
   else if (name === "omen") { setup.omen = value; ui.screens.setup(setup); refocus(`omen:${value}`); }
   else if (name === "start") begin();
   else if (name === "home") finish();
+  else if (name === "ending") { if (performance.now() - shownAt > 900) choose2(value); }
+  else if (name === "up") { setup.up = value === "1"; ui.screens.setup(setup); refocus(`up:${value}`); }
   else if (name === "stay") { if (performance.now() - shownAt > 500) stay(); }
   else if (name === "answer") { if (performance.now() - shownAt < 400) return; if (answer(run, value === "yes")) { flush(); after(); } }
   else if (name === "path") { if (performance.now() - shownAt < 400) return; if (choosePath(run, Number(value))) { flush(); after(); } }
@@ -539,6 +553,8 @@ function present(e) {
   else if (e.t === "guards") ui.caption(text.guards[run.kills % text.guards.length], 3000);
   else if (e.t === "elite") ui.caption("One of them is wearing a crown of candles", 3400);
   else if (e.t === "boss") ui.card(text.bossCards[e.type], 4200);
+  else if (e.t === "hatch") { ui.card(text.hatches[e.n - 1], 4600); if (e.n === 1) ui.caption(text.upstairs.hint, 5000); }
+  else if (e.t === "opens") ui.caption(text.upstairs.opens, 2800);
   else if (e.t === "rage") ui.caption(text.rages[e.type], 3400);
   else if (e.t === "phase2") ui.caption("She has started to sing with you", 3400);
   else if (e.t === "relight") ui.card(["Relight", "Not yet."]);

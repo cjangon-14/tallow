@@ -30,7 +30,14 @@ goals.oaths = { name: "Hard to Hold", text: "See the dawn under three vows at on
 goals.five = { name: "Martyr", text: "See the dawn under all five vows at once", gives: { pane: "martyr", stubs: 300 }, done: (r) => dawn(r) && vowIds.every((id) => r.vows?.includes(id)) };
 goals.everyone = { name: "Six Promises", text: "Keep a vow with every one of the keepers", gives: { stubs: 400 }, done: (r, s) => Object.keys(keepers).every((id) => s.marks?.[id]) };
 goals.home = { name: "The Second Cup", text: "Bring somebody home to the Chandlery", gives: { relic: "ribbon" }, done: (r, s) => s.home > 0 };
+goals.ladder = { name: "The Last Rung", text: "Climb the chimney and put down what is at the top", gives: { stubs: 300 }, done: (r) => r.place === "chimney" && r.status === "won" };
+goals.both = { name: "Both Ways", text: "See what happens if you light it, and what happens if you do not", gives: { pane: "morning", stubs: 300 }, done: (r, s) => endingIds.every((id) => s.endings?.includes(id)) };
 export const goalIds = Object.keys(goals);
+/** The two ways it can end. */
+export const endingIds = ["lit", "out"];
+/** What it takes to be shown the ladder. */
+export const way = (store) => ({ dawns: placeIds.filter((id) => store.dawns.includes(id)).length, of: placeIds.length, pages: leafIds.filter((id) => store.seen[id]).length, all: leafIds.length });
+export const wayUp = (store) => { const w = way(store); return w.dawns === w.of && w.pages === w.all; };
 /** How far along somebody is with a keeper who has to be earned, where that can be counted. */
 export const nearly = (goal, store) => (goal === "letters" ? `${lettersRead(store)} of 5` : goal === "book" ? `${leafIds.filter((id) => store.seen[id]).length} of ${leafIds.length}` : "");
 
@@ -41,7 +48,7 @@ export const goalFor = (id) => goalIds.find((g) => goals[g].gives.relic === id |
 
 /** Marks off whatever this night has finished, pays for it, and returns the ids that are new. */
 export function reach(store, run) {
-  if (dawn(run) && !store.dawns.includes(run.place)) store.dawns.push(run.place);
+  if (dawn(run) && placeIds.includes(run.place) && !store.dawns.includes(run.place)) store.dawns.push(run.place);
   const fresh = goalIds.filter((id) => !store.goals.includes(id) && goals[id].done(run, store));
   for (const id of fresh) grant(store, id);
   return fresh;

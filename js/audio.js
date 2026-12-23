@@ -242,10 +242,18 @@ export function createAudio(settings) {
     arrive: () => { tone({ type: "sawtooth", f: 92, to: 87, dur: 2.4, gain: 0.06, a: 0.8, send: 0.7 }); tone({ type: "sawtooth", f: 130, to: 123, dur: 2.4, gain: 0.05, a: 0.8, send: 0.7 }); },
     elite: () => bell(116, 0.12, 3.4),
     hour: () => bell(87, 0.2, 5),
-    boss: (e) => { bell(65, 0.32, 6); shriek(0.34, 2); sing(e.type === "render" ? [233, 220, 233, 207] : e.type === "ferryman" ? [130.8, 146.8, 123.5] : e.type === "overseer" ? [98, 92.5, 98, 87.3] : [174.6, 164.8, 155.6], 2.2, 0.08, 0.97); },
+    boss: (e) => { bell(65, 0.32, 6); shriek(0.34, 2); sing(e.type === "render" ? [233, 220, 233, 207] : e.type === "ferryman" ? [130.8, 146.8, 123.5] : e.type === "overseer" ? [98, 92.5, 98, 87.3] : e.type === "morning" ? [261.6, 329.6, 311.1, 392, 370] : [174.6, 164.8, 155.6], 2.2, 0.08, 0.97); },
     phase2: () => shriek(0.75, 1.8), rage: () => shriek(0.55, 1.6),
     net: (e, pan) => hiss({ f: 900, to: 260, q: 2, dur: 0.35, gain: 0.4, pan }),
     flood: () => { hiss({ kind: "lowpass", f: 240, to: 900, dur: 1.6, gain: 0.45, a: 0.5, send: 0.4 }); thud(0.4); },
+    // Chains, and then the two halves of it falling open.
+    hatch: () => { [0, 0.11, 0.2, 0.31].forEach((at) => tone({ type: "triangle", f: 700 + at * 900, to: 420, dur: 0.1, gain: 0.05, at, send: 0.5 })); strikeOf("heavy", { gain: 0.6, rate: 0.8, send: 0.4 }); bell(82, 0.16, 3.4, 0, 0.4); hiss({ kind: "lowpass", f: 180, to: 520, dur: 2.2, gain: 0.3, a: 0.9, at: 0.4, send: 0.3 }); },
+    // Its eyes: a chord that swells until it is too much, and then stops.
+    opens: () => { [131, 196, 247, 294].forEach((f, i) => tone({ f, to: f * 1.02, dur: 3, gain: 0.09, a: 2.4, send: 0.4 })); sing([392, 415], 1.3, 0.05); },
+    noon: () => { dip(0.4, 0.9); hiss({ kind: "lowpass", f: 900, to: 160, dur: 1.1, gain: 0.34, a: 0.03, send: 0.4 }); bell(131, 0.16, 2.6); },
+    ray: () => every("ray", 0.12) && hiss({ kind: "lowpass", f: 1300, to: 240, dur: 0.4, gain: 0.32, a: 0.01, send: 0.2 }),
+    sunrise: () => { [131, 196, 262, 330, 392].forEach((f, i) => tone({ f, to: f, dur: 7 - i * 0.6, gain: 0.09, a: 1.6 + i * 0.5, send: 0.6 })); [262, 330, 392, 523].forEach((f, i) => bell(f, 0.07, 4, 0, 1.4 + i * 0.7)); },
+    starlight: () => { hiss({ kind: "lowpass", f: 420, to: 130, dur: 1, gain: 0.2, a: 0.02 }); [523, 659, 784, 988, 784].forEach((f, i) => bell(f, 0.035, 4.4, (i - 2) * 0.35, 1.6 + i * 0.85)); tone({ f: 98, to: 98, dur: 7, gain: 0.1, a: 2.6, send: 0.6 }); },
     stoke: () => { bell(98, 0.16, 2.4); hiss({ kind: "lowpass", f: 200, to: 1700, dur: 1.5, gain: 0.42, a: 0.9 }); },
     bossstate: (e, pan) => { if (e.state === "reach") hiss({ f: 300, to: 2100, q: 5, dur: 0.85, gain: 0.3, a: 0.7, pan, send: 0.4 }); else if (e.state === "sing") sing([311, 293], 0.8, 0.12, 0.96); else if (e.state === "wind") tone({ type: "sawtooth", f: 64, to: 150, dur: 0.95, gain: 0.16, a: 0.7, pan }); else if (e.state === "sink" || e.state === "rise") hiss({ kind: "lowpass", f: 900, to: 160, dur: 0.7, gain: 0.4, a: 0.05, pan }); else if (e.state === "cast") tone({ type: "triangle", f: 90, to: 210, dur: 0.9, gain: 0.14, a: 0.6, pan }); else if (e.state === "stamp") thud(0.5); else if (e.state === "sermon") sing([155.6, 164.8], 0.9, 0.1); },
     strike: () => every("strike", 0.1) && strikeOf("heavy", { gain: 0.6, rate: 1.2 }), splash: () => every("splash", 0.1) && hiss({ kind: "lowpass", f: 700, to: 140, dur: 0.4, gain: 0.28 }),
@@ -266,6 +274,8 @@ export function createAudio(settings) {
     alllit: () => [262, 330, 392, 523].forEach((f, i) => bell(f, 0.07, 2.8, 0, 0.25 + i * 0.11)),
     doorbell: () => { [0, 0.16, 0.36].forEach((at, i) => bell(784 - i * 60, 0.05, 1.1, 0, at)); hiss({ kind: "lowpass", f: 420, to: 160, dur: 0.9, gain: 0.16, a: 0.1, at: 0.1 }); },
     path: () => { bell(196, 0.16, 3); bell(294, 0.1, 3); },
+    // Wood, and then the nails in it.
+    blocked: (e) => { strikeOf("heavy", { gain: 0.42, rate: 1.1 }); thud(0.3, 0, 0.12); bell(e.left ? 440 : 294, 0.05, 0.9, 0, 0.03); },
     boonend: () => tone({ type: "triangle", f: 330, to: 208, dur: 0.45, gain: 0.07, a: 0.03, send: 0.4 }),
     skillready: () => tone({ type: "triangle", f: 523, to: 520, dur: 0.5, gain: 0.05, a: 0.02, send: 0.6 }),
     skill: (e) => {
@@ -332,6 +342,8 @@ export function createAudio(settings) {
       place = rnd(2.5, 7); const pan = rnd(-0.9, 0.9);
       if (quiet) return;
       if (run.place === "fen") [0, rnd(0.2, 0.5)].forEach((at) => tone({ f: rnd(700, 1100), to: rnd(1300, 1700), dur: 0.07, gain: 0.05, at, pan, send: 0.7, bus: mood }));
+      // Something thick, turning over.
+      else if (run.climb) [0, rnd(0.3, 0.6)].forEach((at) => tone({ f: rnd(90, 130), to: rnd(190, 260), dur: 0.16, gain: 0.09, a: 0.02, at, pan, send: 0.4, bus: mood }));
       else if (run.place === "works") [0, 0.11, 0.27].forEach((at) => tone({ type: "triangle", f: rnd(900, 1500), to: 700, dur: 0.12, gain: 0.03, at, pan, send: 0.7, bus: mood }));
     }
     if ((hymn -= dt) <= 0) { hymn = rnd(26, 44); if (!quiet) sing([[196, 233, 220, 185], [174.6, 207.7, 196, 164.8], [220, 207.7, 174.6, 185]][Math.floor(Math.random() * 3)], 3, 0.028, 0.985); }

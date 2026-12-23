@@ -8,6 +8,8 @@ import { PRAYER } from "../engine/happenings.js";
 import { pickups } from "../text.js";
 import { weaponStats } from "../engine/upgrades.js";
 import { struck } from "./sprites.js";
+import { HALF, DOOR, THICK, TALL, wallAt, floorOf } from "../engine/climb.js";
+import { burnt } from "../engine/ai.js";
 import { featuresIn, grate, inPool } from "../engine/places.js";
 
 const TAU = Math.PI * 2;
@@ -23,9 +25,10 @@ const EYES = {
   bearer: [[18, -66, 6, 0.8], [23, -65, 6, 0.8]], wife: [[2, -86, 9, 1], [8.5, -86, 9, 1], [0, -30, 26, 0.32]], blister: [[0, -28, 20, 0.35]],
   ferryman: [[37, -157, 9, 1], [48, -155, 9, 1]], overseer: [[19, -170, 8, 1], [29, -169, 8, 1], [16, -80, 44, 0.45]],
   saint: [[3, -76, 6, 0.8], [8, -76, 6, 0.8]], drowned: [[18, -65, 6, 0.8], [23, -64, 6, 0.8]], stilt: [[33, -98, 7, 1]], stoker: [[8, -69, 8, 1], [14, -68, 8, 1], [4, -34, 18, 0.5]], melted: [[4, -72, 13, 0.8]],
+  sweep: [[8, -44, 6, 1], [15, -44, 6, 1]], taper: [[3, -92, 24, 0.7]], dipped: [[2, -62, 6, 0.8], [8, -62, 6, 0.8]], morning: [[-12, -203, 13, 0.8], [26, -203, 13, 0.8]],
 };
-const TOP = { kneeler: 74, chorister: 38, snuffer: 86, handmaid: 42, still: 82, weeper: 70, tub: 102, bearer: 98, wife: 98, saint: 100, drowned: 78, stilt: 112, stoker: 82, melted: 76 };
-const GAIT = { chorister: 18, snuffer: 9, handmaid: 15, weeper: 7, tub: 6, deacon: 9, render: 4, bearer: 9, wife: 6, blister: 15, saint: 4, drowned: 9, stilt: 8, stoker: 8, melted: 7, ferryman: 6, overseer: 8 }; // frames a second
+const TOP = { kneeler: 74, chorister: 38, snuffer: 86, handmaid: 42, still: 82, weeper: 70, tub: 102, bearer: 98, wife: 98, saint: 100, drowned: 78, stilt: 112, stoker: 82, melted: 76, sweep: 60, taper: 106, dipped: 92 };
+const GAIT = { chorister: 18, snuffer: 9, handmaid: 15, weeper: 7, tub: 6, deacon: 9, render: 4, bearer: 9, wife: 6, blister: 15, saint: 4, drowned: 9, stilt: 8, stoker: 8, melted: 7, ferryman: 6, overseer: 8, sweep: 13, taper: 9, dipped: 6, morning: 4 }; // frames a second
 const at = (list, k) => list[clamp(Math.floor(k * list.length), 0, list.length - 1)];
 
 /** Which drawing something is, right now. */
@@ -38,6 +41,7 @@ function pose(e, s, time, frozen) {
     if (S[e.state]) return S[e.state][Math.floor(time * 7) % S[e.state].length];
   }
   if ((e.type === "ferryman" || e.type === "overseer") && S[e.state] && !/walk|wind|hit/.test(e.state)) return e.state === "charge" ? S.charge[Math.floor(time * 13) % 6] : at(S[e.state], k);
+  if (e.type === "morning" && S[e.state] && !/walk|wind|hit/.test(e.state)) return e.state === "reach" ? S.reach[Math.floor(time * 6) % 4] : at(S[e.state], k);
   if (e.type === "under") {
     // Up through the ground, a while in the open, and down again.
     const out = Math.min(e.max - e.st, e.st) / 0.24;
@@ -132,7 +136,10 @@ export function createRenderer(canvas, sprites, settings, look = {}) {
     else if (e.t === "grab" || e.t === "stab" || e.t === "net") fx.push({ k: "strike", x: e.x, y: e.y, a: e.a, len: e.len, t: 0, life: 0.22 });
     else if (e.t === "stoke" || e.t === "flood" || e.t === "rage") shake = Math.max(shake, 10);
     else if (e.t === "vent") { puff(e.x, e.y, 14, "#f0913a", 130, 3, 0.7, 110); if (Math.hypot(e.x - p.x, e.y - p.y) < 260) shake = Math.max(shake, 3); }
-    else if (e.t === "wade") puff(e.x, e.y + 8, 8, "#5d7566", 90, 2.6, 0.5, 40);
+    else if (e.t === "wade") puff(e.x, e.y + 8, 8, run.climb ? "#f0dca0" : "#5d7566", 90, 2.6, 0.5, 40);
+    else if (e.t === "hatch") { shake = Math.max(shake, 9); for (const x of [-80, 0, 80]) puff(x, e.y + 30, 12, "#6b5a4c", 120, 3.4, 0.9, 30); }
+    else if (e.t === "ray") { fx.push({ k: "strike", x: e.x, y: e.y, a: e.a, len: e.len, t: 0, life: 0.3 }); shake = Math.max(shake, 5); }
+    else if (e.t === "noon") shake = Math.max(shake, 9);
     else if (e.t === "thorns") { fx.push({ k: "thorns", x: e.x, y: e.y, r: e.r, t: 0, life: 0.38, q: Math.random() * TAU }); puff(e.x, e.y, 10, "#96200f", 190, 3, 0.45, 30); }
     else if (e.t === "erupt") { puff(e.x, e.y, 16, "#4a3826", 150, 3.8, 0.7, 70); shake = Math.max(shake, 5); }
     else if (e.t === "raise") puff(e.x, e.y, 9, "#4a3826", 80, 3.2, 0.6, 40);
@@ -141,6 +148,7 @@ export function createRenderer(canvas, sprites, settings, look = {}) {
     else if (e.t === "clamp") { fx.push({ k: "clamp", x: e.x, y: e.y, r: e.r, t: 0, life: 0.4 }); puff(e.x, e.y, 5, "#2b2422", 70, 3.5, 0.7, 40); }
     else if (e.t === "spit") puff(e.x + Math.cos(e.a) * 14, e.y - 30, 5, "#e0cc92", 60, 2.4, 0.45);
     else if (e.t === "splash") { puff(e.x, e.y, 9, "#dcc88e", 110, 3, 0.5); shake = Math.max(shake, 3); }
+    else if (e.t === "blocked") { puff(e.x, e.y - 10, 12, "#a98052", 170, 2.8, 0.5, 40); shake = Math.max(shake, 3); }
     else if (e.t === "kneel") fx.push({ k: "toll", x: e.x, y: e.y, r: e.r, t: 0, life: 0.7, big: true });
     else if (e.t === "lamplit") { corpseLights.push({ x: e.x, y: e.y - 40, t: 1, r: 260 }); fx.push({ k: "burst", x: e.x, y: e.y - 40, r: settings.flashes ? 120 : 40, t: 0, life: 0.35 }); puff(e.x, e.y - 20, 14, "#ffd58a", 150, 2.6, 0.6, 40); }
     else if (e.t === "spill") puff(e.x, e.y, 2, "#d8c48a", 50, 2.6, 0.4);
@@ -276,8 +284,9 @@ export function createRenderer(canvas, sprites, settings, look = {}) {
     land = sprites.land(run.place);
     { const x = W / 2 / zoom + 110, y = H / 2 / zoom + 90; features = featuresIn(run, cam.x - x, cam.y - y, cam.x + x, cam.y + y); }
     ground();
-    eachProp((kind, x, y) => { const s = land.flats[kind]; sprite(s.img, s, x, y); }, land.flat, 7);
+    eachProp((kind, x, y) => { const s = land.flats[kind]; if (!run.climb || clear(run, x, y, 46)) sprite(s.img, s, x, y); }, land.flat, 7);
     floorwork(run);
+    if (run.climb) shaft(run);
     if (run.glow) { const w = run.glow, k = Math.min(1, w.t * 1.4), r = w.r * zoom; g.globalAlpha = k * 0.85; g.drawImage(sprites.warm, toX(w.x) - r * 1.3, toY(w.y) - r * 1.2, r * 2.6, r * 2.4); g.globalAlpha = k * 0.5; g.strokeStyle = "#ffc46a"; g.lineWidth = 2 * zoom; g.beginPath(); g.ellipse(toX(w.x), toY(w.y), r, r * 0.92, 0, 0, TAU); g.stroke(); g.globalAlpha = 1; if (Math.random() < 0.4) { const q = Math.random() * TAU, d = Math.random() * w.r; puff(w.x + Math.cos(q) * d, w.y + Math.sin(q) * d, 1, "#ffc46a", 20, 2, 0.8, 50); } }
     if (run.ward) circle(run.ward);
     if (run.hap?.id === "round") for (const l of run.hap.lamps) if (!l.lit) { g.globalAlpha = 0.45 + Math.sin(time * 4) * 0.2; g.strokeStyle = "#ffc46a"; g.lineWidth = 2 * zoom; g.setLineDash([7 * zoom, 6 * zoom]); g.beginPath(); g.ellipse(toX(l.x), toY(l.y), 36 * zoom, 31 * zoom, 0, 0, TAU); g.stroke(); g.setLineDash([]); g.globalAlpha = 1; }
@@ -296,13 +305,13 @@ export function createRenderer(canvas, sprites, settings, look = {}) {
     const mx = W / 2 / zoom + 70, my = H / 2 / zoom;
     const a = playing ? alpha : 1;
     for (const e of run.enemies) {
-      if (e.hidden && e.type !== "under") continue;
+      if (e.hidden && !["under", "sweep", "ferryman"].includes(e.type)) continue;
       const x = mix(e.px, e.x, a), y = mix(e.py, e.y, a);
       if (Math.abs(x - cam.x) > mx + e.r || y < cam.y - my - 20 || y > cam.y + my + 170) continue;
       visible.push({ y, x, e });
     }
     // Nothing stands in deep water, on a grate, or in front of somewhere worth going.
-    eachProp((kind, x, y, key) => run.sites.some((q) => Math.abs(q.x - x) < 95 && y > q.y - 60 && y < q.y + 130) || features.some((f) => (f.kind === "pool" ? inPool({ ...f, r: f.r + 14 }, x, y - 6) : Math.hypot(f.x - x, f.y - y) < f.r + 34)) || visible.push({ y: kind === "tree" || kind === "willow" ? y : y - 90, py: y, x, prop: kind, key }));
+    eachProp((kind, x, y, key) => (run.climb && !clear(run, x, y, 62)) || run.sites.some((q) => Math.abs(q.x - x) < 95 && y > q.y - 60 && y < q.y + 130) || features.some((f) => (f.kind === "pool" ? inPool({ ...f, r: f.r + 14 }, x, y - 6) : Math.hypot(f.x - x, f.y - y) < f.r + 34)) || visible.push({ y: kind === "tree" || kind === "willow" ? y : y - 90, py: y, x, prop: kind, key }));
     for (const c of dead) { c.t += dt; visible.push({ y: c.y - 14, x: c.x, c }); }
     dead = dead.filter((c) => c.t < c.burn + 2.5);
     const hap = run.hap;
@@ -335,7 +344,10 @@ export function createRenderer(canvas, sprites, settings, look = {}) {
     }
     // Whatever is making them stronger can be seen on the ground they stand on.
     if (playing) Object.keys(run.boons).forEach((id, i) => { const left = run.boons[id], r = (50 + i * 9) * zoom; g.globalAlpha = left < 3 ? 0.35 + 0.3 * Math.sin(time * 9) ** 2 : 0.75; g.drawImage(sprites.glow[id], toX(px) - r, toY(py) - r * 0.6, r * 2, r * 1.2); }); g.globalAlpha = 1;
+    // Rime under everything that has been stopped.
+    if (run.boons.freeze > 0) { g.globalAlpha = Math.min(0.85, run.boons.freeze); for (const v of visible) { const e = v.e; if (!e || e.boss) continue; const r = (e.r ?? 14) * 2.1 * zoom; g.drawImage(sprites.glow.freeze, toX(v.x) - r, toY(v.y) - r * 0.62, r * 2, r * 1.24); } g.globalAlpha = 1; }
     for (const v of visible) if (v.act) sprite(v.act.img, v.act, v.x, v.y, v.face ?? 1); else body(run, v, px, py);
+    if (playing && run.boons.shield > 0) guard(run, px, py);
     // A keeper lost in the press still shows through it.
     if (playing) { g.globalAlpha = 0.38; const s = sprites.keepers[run.keeper], strip = run.player.moving ? s.sets.walk : s.sets.idle; sprite(strip[Math.floor(time * (run.player.moving ? 13 : 3.5)) % strip.length], s, px, py + 9, body.face ?? 1); g.globalAlpha = 1; }
     air(run, px, py, a, dt);
@@ -343,6 +355,7 @@ export function createRenderer(canvas, sprites, settings, look = {}) {
     beyond(run, px, py, a, dt);
     if (run.status !== "dead" && run.status !== "won" && !settings.map) pointers(run);
     if (run.hap?.id === "wind" && dawn <= 0) wind(run.hap, dt);
+    if (run.climb && playing) upward(run, px, py);
     signs(run, px, py, dt);
     overlays(run, dt);
   }
@@ -439,7 +452,7 @@ export function createRenderer(canvas, sprites, settings, look = {}) {
       return;
     }
     const e = v.e, k = e.elite ? 1.5 : 1;
-    if (e.hidden) return e.type === "ferryman" ? wake(e, v.x, v.y) : mound(e, v.x, v.y);
+    if (e.hidden) return e.type === "ferryman" ? wake(e, v.x, v.y) : e.type === "sweep" ? overhead(e, v.x, v.y) : mound(e, v.x, v.y);
     const s = sprites.enemies[e.type], img = pose(e, s, time, run.hush > 1.6 && !e.boss);
     if (dawn > 0) {
       // One by one, they lie down.
@@ -456,7 +469,10 @@ export function createRenderer(canvas, sprites, settings, look = {}) {
     // Nothing this big may hide you.
     const over = e.boss && v.y > cam.y && v.y - cam.y < s.h * 0.75 && Math.abs(v.x - cam.x) < e.r + 45;
     if (over) g.globalAlpha = 0.5;
-    sprite(e.flash > 0.06 && settings.flashes ? struck(img) : img, s, v.x + jolt, v.y + e.r * 0.6, e.face, k * (0.7 + 0.3 * born), breathe);
+    const lit = e.flash > 0.06 && settings.flashes, tall = e.type === "taper" ? 1 - 0.42 * burnt(e) : breathe;
+    sprite(lit && !e.boss ? struck(img) : img, s, v.x + jolt, v.y + e.r * 0.6, e.face, k * (0.7 + 0.3 * born), tall);
+    // The great ones are being hit all the time, so they only warm a little.
+    if (lit && e.boss) { g.globalAlpha *= 0.28; sprite(struck(img), s, v.x + jolt, v.y + e.r * 0.6, e.face, 1, tall); }
     g.globalAlpha = 1;
     if (e.elite) crown(e, v.x, v.y);
   }
@@ -467,6 +483,79 @@ export function createRenderer(canvas, sprites, settings, look = {}) {
     g.save(); g.lineCap = "round"; g.globalAlpha = 0.3; g.fillStyle = "#f2dc9c"; g.beginPath(); g.ellipse(X, Y, r, r * 0.6, 0, 0, TAU); g.fill();
     g.globalAlpha = 0.95; g.strokeStyle = "#fff3cf"; g.lineWidth = 2.4 * zoom; g.beginPath(); g.ellipse(X, Y, r, r * 0.6, 0, -Math.PI / 2, -Math.PI / 2 + TAU * clamp(e.called / e.calledMax, 0, 1)); g.stroke();
     g.beginPath(); g.moveTo(X - 5 * zoom, top); g.lineTo(X - 1.5 * zoom, top + 4 * zoom); g.lineTo(X + 6 * zoom, top - 6 * zoom); g.stroke(); g.restore();
+  }
+
+  /** It is up there somewhere, and this is where it is coming down. */
+  function overhead(e, x, y) {
+    if (dawn > 0) return;
+    const k = clamp(1 - e.st / e.max, 0, 1), r = (30 - k * 9) * (e.elite ? 1.4 : 1) * zoom; g.globalAlpha = 0.35 + k * 0.5; g.fillStyle = "#050303"; g.beginPath(); g.ellipse(toX(x), toY(y + 5), r, r * 0.6, 0, 0, TAU); g.fill(); g.globalAlpha = 1;
+    if (Math.random() < 0.35) puff(x + (Math.random() - 0.5) * 26, y, 1, "#54483f", 26, 2.2, 0.5, 60);
+    if (k > 0.72) { const s = sprites.enemies.sweep; sprite(at(s.sets.hit, k), s, x, y + e.r * 0.6 - (1 - k) * 900, e.face, e.elite ? 1.5 : 1); }
+  }
+
+  /* The chimney ------------------------------------------------------------ */
+  /** Whether there is floor here, with nothing built on it and no wax over it. */
+  const clear = (run, x, y, room) => { const k = Math.round((TALL / 2 - y) / TALL); return Math.abs(x) < HALF - room && y < Math.min(wallAt(0) - 10, run.climb.wax - 6) && y > wallAt(run.climb.open + 1) && Math.abs(y - wallAt(k)) > room + 34 && !(Math.abs(x) < DOOR + 20 && Math.abs(y - wallAt(k)) < 150); };
+  /** Fills a rectangle of the world with something that joins up with itself. */
+  function tiled(img, T, x0, y0, x1, y1, dx = 0, dy = 0) {
+    x0 = Math.max(x0, cam.x - W / 2 / zoom - 4); x1 = Math.min(x1, cam.x + W / 2 / zoom + 4); y0 = Math.max(y0, cam.y - H / 2 / zoom - 4); y1 = Math.min(y1, cam.y + H / 2 / zoom + 4);
+    if (x1 <= x0 || y1 <= y0) return;
+    g.save(); g.beginPath(); g.rect(toX(x0), toY(y0), (x1 - x0) * zoom, (y1 - y0) * zoom); g.clip();
+    for (let y = Math.floor((y0 - dy) / T) * T + dy; y < y1; y += T) for (let x = Math.floor((x0 - dx) / T) * T + dx; x < x1; x += T) g.drawImage(img, toX(x), toY(y), T * zoom + 1, T * zoom + 1);
+    g.restore();
+  }
+  function shade(x0, y0, x1, y1, from, to) { const f = g.createLinearGradient(toX(x0), toY(y0), toX(x1), toY(y1)); f.addColorStop(0, from); f.addColorStop(1, to); return f; }
+  const box = (x0, y0, x1, y1) => g.fillRect(toX(x0), toY(y0), (x1 - x0) * zoom, (y1 - y0) * zoom);
+  function shaft(run) {
+    const c = run.climb, x0 = cam.x - W / 2 / zoom - 20, x1 = cam.x + W / 2 / zoom + 20, y0 = cam.y - H / 2 / zoom - 20, y1 = cam.y + H / 2 / zoom + 20;
+    // The wax, and the edge of it creeping up the flagstones.
+    if (c.wax < y1 && dawn < 1) {
+      const lip = (x, o) => c.wax + Math.sin(x * 0.021 + time * 1.1 + o) * 7 + Math.sin(x * 0.053 - time * 1.7 + o) * 4, a = Math.max(x0, -HALF), b = Math.min(x1, HALF);
+      const surface = (o, up) => { g.beginPath(); g.moveTo(toX(a), toY(y1)); for (let x = a; x < b + 14; x += 14) g.lineTo(toX(Math.min(b, x)), toY(lip(x, o) - up)); g.lineTo(toX(b), toY(y1)); g.closePath(); };
+      surface(0.5, 11); g.fillStyle = "rgba(30,12,4,.55)"; g.fill();
+      g.save(); surface(0, 0); g.clip(); tiled(land.wax, 320, a, c.wax - 20, b, y1, Math.sin(time * 0.23) * 18, c.wax * 0.6 + Math.sin(time * 0.37) * 14);
+      g.fillStyle = shade(0, c.wax - 10, 0, c.wax + 70, "rgba(255,224,150,.75)", "rgba(255,150,50,0)"); box(a, c.wax - 14, b, c.wax + 70);
+      g.restore();
+      g.strokeStyle = "#fff0c4"; g.lineWidth = 2.4 * zoom; g.beginPath(); for (let x = a; x < b + 14; x += 14) g.lineTo(toX(Math.min(b, x)), toY(lip(x, 0))); g.stroke();
+      for (let i = 0; i < 9; i++) { const k = (time * (0.5 + (i % 3) * 0.17) + i * 0.37) % 1, x = -HALF + ((i * 397.3 + Math.floor(time * (0.5 + (i % 3) * 0.17) + i * 0.37) * 211) % (HALF * 2)), y = c.wax + 26 + ((i * 53) % 130), r = (4 + (i % 4) * 2.4) * Math.sin(k * Math.PI) * zoom; g.fillStyle = "rgba(94,60,22,.7)"; g.beginPath(); g.ellipse(toX(x), toY(y) + 1.5 * zoom, r * 1.15, r * 0.8, 0, 0, TAU); g.fill(); g.fillStyle = "#f6e2a6"; g.beginPath(); g.ellipse(toX(x), toY(y), r, r * 0.66, 0, 0, TAU); g.fill(); }
+    }
+    // Round the outside.
+    for (const d of [-1, 1]) if (d < 0 ? x0 < -HALF : x1 > HALF) {
+      tiled(land.brick, 256, d < 0 ? x0 : HALF, y0, d < 0 ? -HALF : x1, y1);
+      g.fillStyle = shade(d * HALF, 0, d * (HALF + 26), 0, "rgba(222,170,110,.3)", "rgba(222,170,110,0)"); box(d < 0 ? -HALF - 26 : HALF, y0, d < 0 ? -HALF : HALF + 26, y1);
+      g.fillStyle = shade(d * HALF, 0, d * (HALF - 40), 0, "rgba(0,0,0,.75)", "rgba(0,0,0,0)"); box(d < 0 ? -HALF : HALF - 40, y0, d < 0 ? -HALF + 40 : HALF, y1);
+    }
+    // Each floor, seen from underneath, and the way through it.
+    for (let k = 0; k <= 5; k++) {
+      const y = wallAt(k), t = y - THICK - 34, b = y + THICK; if (b < y0 || t > y1 || t > c.wax + 30) continue;
+      const open = k > 0 && k <= c.open, D = DOOR + 12;
+      for (const [u, v] of open ? [[-HALF, -D], [D, HALF]] : [[-HALF, HALF]]) {
+        tiled(land.brick, 256, u, t, v, b, 0, y); g.fillStyle = "rgba(255,206,140,.2)"; box(u, t, v, t + 7); g.fillStyle = shade(0, t + 24, 0, b, "rgba(0,0,0,0)", "rgba(0,0,0,.6)"); box(u, t + 24, v, b);
+        g.fillStyle = shade(0, b, 0, b + 34, "rgba(0,0,0,.7)", "rgba(0,0,0,0)"); box(u, b, v, b + 34);
+      }
+      if (k > 0) hatch(k, y, t, b, open, D);
+    }
+  }
+  function hatch(k, y, t, b, open, D) {
+    const X = (x) => toX(x), Y = (v) => toY(v), z = zoom;
+    if (open) {
+      // Rungs, worn in the middle, and the doors thrown back on either side.
+      for (let i = 0; i < 6; i++) { const v = b + 10 - i * 18; g.strokeStyle = "#1a100b"; g.lineWidth = 7 * z; g.beginPath(); g.moveTo(X(-D + 14), Y(v)); g.lineTo(X(D - 14), Y(v)); g.stroke(); g.strokeStyle = "#8a6440"; g.lineWidth = 2.4 * z; g.beginPath(); g.moveTo(X(-D + 14), Y(v - 1.6)); g.lineTo(X(D - 14), Y(v - 1.6)); g.stroke(); }
+      for (const d of [-1, 1]) { g.fillStyle = "#17110f"; g.fillRect(X(d * D) - 9 * z, Y(t - 8), 18 * z, (b - t + 16) * z); g.fillStyle = "#6b6259"; g.fillRect(X(d * D) - 4 * z, Y(t - 6), 4 * z, (b - t + 12) * z); }
+      return;
+    }
+    g.fillStyle = "#120d0b"; g.fillRect(X(-D), Y(t - 4), 2 * D * z, (b - t + 8) * z);
+    for (const d of [-1, 1]) { g.fillStyle = "#38312c"; g.fillRect(X(d < 0 ? -D + 5 : 2), Y(t), (D - 7) * z, (b - t) * z); g.fillStyle = "rgba(160,146,130,.3)"; g.fillRect(X(d < 0 ? -D + 5 : 2), Y(t), (D - 7) * z, 4 * z); for (let i = 0; i < 4; i++) for (const v of [t + 12, b - 12]) { g.fillStyle = "#8a7f72"; g.beginPath(); g.arc(X(d * (20 + i * 24)), Y(v), 3 * z, 0, TAU); g.fill(); } }
+    // Something has been at the other side of it.
+    g.strokeStyle = "#0b0706"; g.lineWidth = 2 * z; for (let i = 0; i < 7; i++) { const u = -54 + i * 7 + (k * 17) % 40; g.beginPath(); g.moveTo(X(u), Y(t + 22)); g.lineTo(X(u - 6), Y(b - 18)); g.stroke(); }
+    g.strokeStyle = "#17110f"; g.lineWidth = 8 * z; g.beginPath(); g.arc(X(0), Y(y - 8), 13 * z, 0, TAU); g.stroke(); g.strokeStyle = "#a08a5c"; g.lineWidth = 3 * z; g.beginPath(); g.arc(X(0), Y(y - 9), 13 * z, 0, TAU); g.stroke();
+  }
+  /** Which way is up, for as long as there is an open hatch overhead. */
+  function upward(run, px, py) {
+    const k = floorOf(py) + 1; if (k > run.climb.open || dawn > 0) return;
+    const ty = wallAt(k), a = Math.atan2((Math.abs(px) > DOOR - 20 ? ty + 90 : ty - 60) - py, -px), r = 62 + Math.sin(time * 5) * 6;
+    g.save(); g.translate(toX(px) + Math.cos(a) * r * zoom, toY(py) + Math.sin(a) * r * zoom); g.rotate(a); g.fillStyle = "#ffe0a0"; g.strokeStyle = "rgba(10,5,2,.85)"; g.lineWidth = 3 * zoom; g.lineJoin = "round"; g.globalAlpha = 0.9;
+    g.beginPath(); g.moveTo(17 * zoom, 0); g.lineTo(-9 * zoom, -13 * zoom); g.lineTo(-3 * zoom, 0); g.lineTo(-9 * zoom, 13 * zoom); g.closePath(); g.stroke(); g.fill(); g.restore();
   }
 
   /** Something very big going past under a film of water. */
@@ -593,6 +682,17 @@ export function createRenderer(canvas, sprites, settings, look = {}) {
     }
   }
 
+  /** While it has its eyes open there is light everywhere but in two places. It comes and goes slowly, so that it is never a flash. */
+  let glare = 0;
+  function noon(run, dt) {
+    const b = run.bosses.find((e) => e.spots), want = b ? clamp(1.15 - b.st / b.max, 0, 1) : 0;
+    glare += (want - glare) * Math.min(1, dt * (b ? 6 : 2.2)); if (glare < 0.01) return;
+    d.globalAlpha = glare * 0.94; d.fillStyle = "#000"; d.fillRect(0, 0, dark.width, dark.height);
+    if (!b) return;
+    d.globalCompositeOperation = "source-over"; d.globalAlpha = 1;
+    for (const s of b.spots) { const x = toX(s.x) / 5, y = toY(s.y) / 5, r = (s.r * 1.12 * zoom) / 5, f = d.createRadialGradient(x, y, 0, x, y, r); f.addColorStop(0, "rgba(4,3,8,.8)"); f.addColorStop(0.82, "rgba(4,3,8,.72)"); f.addColorStop(1, "rgba(4,3,8,0)"); d.fillStyle = f; d.fillRect(x - r, y - r, r * 2, r * 2); }
+    d.globalCompositeOperation = "destination-out";
+  }
   function darkness(run, px, py, a, dt) {
     const p = run.player, L = run.light;
     // The flame is never quite steady. When it gutters it fights.
@@ -622,11 +722,19 @@ export function createRenderer(canvas, sprites, settings, look = {}) {
     for (const e of run.enemies) if (e.elite) hole(e.x, e.y - e.r * 2.4, 74, 0.65);
     for (const b of run.bosses) {
       if (b.type === "render") hole(b.x, b.y - 60, 190, 0.6);
+      if (b.type === "morning") hole(b.x, b.y - 130, 290, 0.95);
       if (b.type === "overseer") hole(b.x + b.face * 14, b.y - 50, b.state === "hit" || b.state === "stoke" ? 200 : 130, 0.75);
       if (b.type === "ferryman" && !b.hidden) hole(b.x + b.face * 52, b.y - 145, 95, 0.6);
     }
     if (run.hap?.lamps) for (const l of run.hap.lamps) hole(l.x, l.y - 50, l.lit ? 170 + Math.sin(time * 5 + l.x) * 6 : 66, l.lit ? 1 : 0.7);
     if (run.hap?.id === "cart") hole(run.hap.x, run.hap.y - 26, 118 + Math.sin(time * 7) * 5, 0.9);
+    if (run.climb) {
+      // Hot wax gives off a little light of its own, and so does the way out.
+      const y = toY(run.climb.wax) / 5, u = 110 * zoom / 5, f = d.createLinearGradient(0, y - u, 0, y + u * 1.6); f.addColorStop(0, "rgba(0,0,0,0)"); f.addColorStop(0.42, "rgba(0,0,0,.62)"); f.addColorStop(1, "rgba(0,0,0,.2)");
+      if (y - u < dark.height) { d.globalAlpha = 1; d.fillStyle = f; const x0 = Math.max(0, toX(-HALF) / 5), x1 = Math.min(dark.width, toX(HALF) / 5); d.fillRect(x0, y - u, x1 - x0, dark.height); }
+      for (let k = 1; k <= run.climb.open; k++) hole(0, wallAt(k), 165, 0.8);
+      for (const e of run.enemies) if (e.type === "taper") hole(e.x, e.y - 70 * (1 - 0.42 * burnt(e)), 66, 0.7);
+    }
     if (run.glow) hole(run.glow.x, run.glow.y, run.glow.r * 1.35, Math.min(1, run.glow.t));
     if (run.ward) hole(run.ward.x, run.ward.y, run.ward.r * 1.25, 0.8 * Math.min(1, run.ward.t));
     for (const c of corpseLights) { c.t -= dt; hole(c.x, c.y, c.r, clamp(c.t, 0, 1)); }
@@ -635,12 +743,14 @@ export function createRenderer(canvas, sprites, settings, look = {}) {
     // It comes up and goes down slowly, so that it is never a flash.
     const sun = run.sun ? clamp(Math.min((run.sun.max - run.sun.t) * 1.6, run.sun.t * 1.4), 0, 1) : 0;
     if (sun) { d.globalAlpha = sun * 0.86; d.fillRect(0, 0, dark.width, dark.height); }
+    noon(run, dt);
     if (run.pit) hole(run.pit.x, run.pit.y, run.pit.r * 1.15, 0.75 * Math.min(1, run.pit.t * 2));
     if (run.status === "dead") d.globalAlpha = 1;
     const w = L * 1.1 * zoom * f;
     g.globalCompositeOperation = "lighter";
     g.globalAlpha = 0.95;
     g.drawImage(sprites.glass[look.pane] ?? sprites.warm, toX(px) - w, toY(py - 14) - w, w * 2, w * 2);
+    if (glare > 0.01) { const b = run.bosses.find((e) => e.type === "morning"), r = Math.max(W, H) * 1.15; if (b) for (const n of [0.75, 1.5]) { g.globalAlpha = glare * 0.85; g.drawImage(sprites.warm, toX(b.x) - r * n, toY(b.y - 130) - r * n, r * 2 * n, r * 2 * n); } g.globalAlpha = 1; }
     if (sun) { const r = Math.max(W, H) * 0.95; g.globalAlpha = sun; g.drawImage(sprites.warm, toX(px) - r, toY(py - 40) - r, r * 2, r * 2); }
     for (const b of run.shots) if (b.kind === "ember" || b.hot) g.drawImage(sprites.spark, toX(mix(b.px, b.x, a)) - 15 * zoom, toY(mix(b.py, b.y, a) - 12) - 15 * zoom, 30 * zoom, 30 * zoom);
     for (const q of fx) if (q.k === "burst") { const r = q.r * (0.7 + q.t * 2) * zoom; g.globalAlpha = (1 - q.t / q.life) * 0.7; g.drawImage(sprites.spark, toX(q.x) - r, toY(q.y) - r, r * 2, r * 2); }
@@ -677,6 +787,8 @@ export function createRenderer(canvas, sprites, settings, look = {}) {
       }
     }
     g.globalAlpha = 1;
+    // Round each of the dark places, closing as the time runs out.
+    for (const b of run.bosses) if (b.spots && dawn <= 0) for (const s of b.spots) { const k = clamp(b.st / b.max, 0, 1); g.save(); g.translate(toX(s.x), toY(s.y)); g.scale(1, 0.92); g.strokeStyle = "#cfe0ff"; g.lineWidth = 3 * zoom; g.globalAlpha = 0.95; g.setLineDash([10 * zoom, 7 * zoom]); g.lineDashOffset = -time * 20; g.beginPath(); g.arc(0, 0, s.r * zoom, 0, TAU); g.stroke(); g.setLineDash([]); g.globalAlpha = 0.6; g.lineWidth = 2 * zoom; g.beginPath(); g.arc(0, 0, s.r * zoom * (1 + k * 0.8), 0, TAU); g.stroke(); g.restore(); } g.globalAlpha = 1;
     marks(run, 0.4);
     for (const q of fx) if (q.k === "strike") {
       const k = q.t / q.life;
@@ -714,6 +826,13 @@ export function createRenderer(canvas, sprites, settings, look = {}) {
       g.globalAlpha = 0.85; g.drawImage(s.img, ex - (s.w / 2) * n, ey - (s.h * 0.5) * n - 4, s.w * n, s.h * n);
       g.fillStyle = "#d9b469"; g.save(); g.translate(ex + Math.cos(a) * 23, ey + Math.sin(a) * 23); g.rotate(a); g.beginPath(); g.moveTo(6, 0); g.lineTo(-3, -5); g.lineTo(-3, 5); g.fill(); g.restore();
     }
+    g.globalAlpha = 1;
+  }
+
+  /** One lid for every blow it will still take, going round. */
+  function guard(run, px, py) {
+    const s = sprites.items.shield, soon = run.boons.shield < 4 ? 0.45 + 0.4 * Math.sin(time * 10) : 0.95; g.globalAlpha = soon;
+    for (let i = 0; i < run.guard; i++) { const q = time * 2.2 + (i / run.guard) * TAU; sprite(s.img, s, px + Math.cos(q) * 34, py + 8 + Math.sin(q) * 24); }
     g.globalAlpha = 1;
   }
 

@@ -1,7 +1,7 @@
 /** Things that happen to the whole night at once. Each is announced, lasts a while, and gives as well as takes. */
 import { soon, later } from "./later.js";
 import { NIGHT_LENGTH, BOSS_TIME } from "./data.js";
-import { boonIds } from "./boons.js";
+import { boonsFor } from "./boons.js";
 import { heal } from "./vows.js";
 import { spawnEnemy, eachInCircle, hurtEnemy, enemyScale, drop, dropTallow } from "./combat.js";
 
@@ -19,6 +19,8 @@ export const happenings = {
 /** Evensong goes round and round: walk, a warning, and then the bell. */
 export const PRAYER = { walk: 3.4, warn: 1.1, kneel: 1.2 };
 export const kneeling = (run) => (now(run, "prayer") && run.hap.part === "kneel");
+/** These need more room than there is inside a chimney. */
+const WIDE = ["funeral", "cart", "round"];
 export const LAMPS = 5, CART = 40;
 export const now = (run, id) => run.hap?.id === id;
 
@@ -91,7 +93,7 @@ const steps = {
       if (n < LAMPS) continue;
       // What the parish pays its lamplighters.
       const a = Math.atan2(p.my, p.mx), at = (o, r) => [p.x + Math.cos(a + o) * r, p.y + Math.sin(a + o) * r];
-      run.drops.push(drop("poorbox", ...at(-0.5, 120)), drop(run.rng.pick(boonIds), ...at(0.5, 120)));
+      run.drops.push(drop("poorbox", ...at(-0.5, 120)), drop(run.rng.pick(boonsFor(run)), ...at(0.5, 120)));
       run.oil = run.stats.oilMax; h.t = Math.min(h.t, 3); run.events.push({ t: "alllit" });
     }
   },
@@ -122,7 +124,7 @@ export function stepHappenings(run, dt) {
     return;
   }
   if (run.t < run.hapAt || !clear(run)) return;
-  if (!run.haps.length) run.haps = run.rng.shuffle(Object.keys(happenings).filter((id) => id !== run.lastHap));
+  if (!run.haps.length) run.haps = run.rng.shuffle(Object.keys(happenings).filter((id) => id !== run.lastHap && !(run.climb && WIDE.includes(id))));
   const id = run.haps.shift();
   run.lastHap = id;
   run.hap = { id, t: happenings[id].lasts, max: happenings[id].lasts, beat: 1.2 };

@@ -23,15 +23,27 @@ export const arrivals = {
   stilt: ["Stilters", "When the neck goes back, step aside."],
   stoker: ["Stokers", "They throw wide. Get in close, or get away."],
   melted: ["The Half-Rendered", "Mind what they leave on the floor."],
+  sweep: ["Sweeps", "When one goes up, do not stay where you are."],
+  taper: ["Wicks", "The shorter they burn, the faster they come."],
+  dipped: ["The Dipped", "The wax mends them. Fight them on dry floor."],
 };
 
-export const rages = { ferryman: "The others in the boat have started to row", overseer: "He has stopped shouting. The pipes are doing it for him" };
+export const rages = { ferryman: "The others in the boat have started to row", overseer: "He has stopped shouting. The pipes are doing it for him", morning: "It has started to remember being people" };
 export const bossCards = {
   deacon: ["The Long Deacon", "He would like a word with you."],
   ferryman: ["The Ferryman", "There is room for one more."],
   overseer: ["The Overseer", "He would like to know why the fires are low."],
   render: ["Mother Render", "Every candle in this parish was somebody."],
+  morning: ["The Morning", "It is everyone who climbed up before you."],
 };
+/** Said when each hatch comes open. */
+export const hatches = [
+  ["The hatch is open", "Get up through it. The wax is rising."],
+  ["The second hatch", "It is warmer up here. Climb."],
+  ["The third hatch", "You can hear it breathing. Climb."],
+  ["The last hatch", "That is not daylight up there. Climb."],
+];
+export const upstairs = { hint: "Go up through the gap in the middle of the wall", opens: "It is opening its eyes. Get into the dark" };
 
 export const guards = ["Somebody was waiting by it.", "It was left there for you to find.", "They let you open it first."];
 
@@ -43,6 +55,7 @@ export const openings = {
   yard: [...every, "The church doors are open. Nobody is inside. They are all out here."],
   fen: [...every, "They used the water when the churchyard was full. It was never deep enough."],
   works: [...every, "This is where the candles were made. The fires were never put out."],
+  chimney: ["You have read all of it now. You know what the ladder is for.", "Four floors, and a hatch at the top of each. They open when they are ready.", "The vat is boiling over, down there. It has been waiting for you to come in."],
 };
 
 const killers = {
@@ -62,6 +75,11 @@ const killers = {
   stilt: "The Stilter had been standing very still, waiting for you to rise.",
   stoker: "The Stoker found room for you in the fire.",
   melted: "You were poured in with the rest.",
+  sweep: "The Sweep had been holding on up there for a very long time.",
+  taper: "The Wick only wanted to pass it on.",
+  dipped: "The Dipped put its arms round you, and you set.",
+  wax: "The wax caught up with you. It was as warm as a bath.",
+  morning: "It was morning, and then you were part of it.",
   vent: "The floor opened its mouth, and you were standing on it.",
   deacon: "The Long Deacon reached you.",
   ferryman: "The Ferryman took you across.",
@@ -80,6 +98,58 @@ export const dawns = [
   "You put out the lamp. In the tin underneath, the fat is still warm. You do not look at it.",
 ];
 
+/**
+ * How it ends. `lit`: you take your place at the top. `out`: you do not. Each has what happens,
+ * a last line for whoever was carrying the lamp, and what the title screen says from then on.
+ */
+export const summit = {
+  title: "The top of the ladder",
+  before: [
+    "It comes down the way a candle does, slowly and then all at once. There are a great many people in it. They look about them, and at each other, and then they lie down.",
+    "There is nothing up here now but a wick as thick as your arm, and the edge of the bricks, and the dark going on for ever.",
+    "You have a lamp. It would only take a moment. Everybody would have their day, and somebody else would come up the ladder tomorrow.",
+  ],
+  asks: [["lit", "Light the wick", "One good day for everybody. It would be you."], ["out", "Blow out the lamp", "No more candles. Then see what the dark does."]],
+};
+export const endings = {
+  lit: {
+    title: "One good day", tag: "It is only one day. Make it a good one.", under: "The sun is up. It knows your name.",
+    lines: [
+      "You put the lamp to the wick, and then you hold on to it, because that is how it is done.",
+      "It does not hurt. You can see the whole parish from up here: the church, the white posts across the fen, washing on a line. The dead have stopped where they were and turned up their faces. They look like people waiting for a train.",
+      "Doors open. Somebody carries a chair out into the lane and just sits in it. A dog runs in a circle. Nobody down there has seen their own hands properly since the ninth of November.",
+      "You burn as slowly as you can.",
+    ],
+    keeper: {
+      maud: "Forty lamps a night for nineteen years, and this is the first time anybody has looked up to see who was lighting them.",
+      crake: "You can see every grave you ever dug. From here they look like a garden.",
+      isolde: "At noon the bells ring, all of them, and you feel it in the bricks. You had forgotten that you knew the tune.",
+      ashe: "There are eleven children in the school yard. You count them, and then you count them again, and it is eleven.",
+      judith: "He has come out of the shop with his hat in his hand. He is holding two cups, and he is looking straight at you.",
+      yesterday: "You did know the way, after all. This time you remember to look at everything.",
+    },
+    last: "At about four o'clock it begins to get dark. There is a light by the church gate, very small, and somebody is carrying it towards the works.",
+  },
+  out: {
+    title: "Only the dark", tag: "It is only the night. There are lamps on all the way home.", under: "The chimney is cold. Nobody has been up it since.",
+    lines: [
+      "You blow out the lamp.",
+      "You wait for it. You stand at the top of the chimney with your eyes shut and your hand over your mouth, and you wait for the thing that everybody was fed to.",
+      "Nothing comes. A bit of wind does. When you open your eyes they have had time to get used to it, and there are stars. There are thousands. They have been there the whole time, behind all that light.",
+      "Down in the lane somebody has lit a lamp and put it in a window. It is oil, and it smells of oil. Then there is another one further on, and after a while there are forty.",
+    ],
+    keeper: {
+      maud: "You climb down and go home. For the first time in nineteen years you go to bed while it is still dark.",
+      crake: "There is a good deal of digging to do. You start with the ones who were never put back, and this time you write the names down.",
+      isolde: "You ring the bell once, for the ones in the wax. You feel it stop, and you let it.",
+      ashe: "You open the register at the last page and read out all of the names, and after each of them you leave time for somebody to answer.",
+      judith: "He has shut the shop. The stock is off the ceiling, every pair of it, and there is a spade by the door, and he has made a start on the first grave himself.",
+      yesterday: "You had thought you would go out when it did. You sit on the edge of the bricks for a while, being nobody's day at all, and it is lovely.",
+    },
+    last: "In a week or so, and a little to the left of where anybody expected, it starts to get light by itself.",
+  },
+};
+
 export const bestiary = [
   ["kneeler", "Kneelers", "Slow, and never alone. They rear back, then cough fire in a short line."],
   ["chorister", "Choristers", "Quick and brittle. They drop low, then hop at you, mouth first."],
@@ -97,6 +167,9 @@ export const bestiary = [
   ["stilt", "Stilters", "They circle out of reach, draw back, then stab in a long straight line.", "fen"],
   ["stoker", "Stokers", "They throw a wide fan of burning coals. The grates do not hurt them.", "works"],
   ["melted", "The Half-Rendered", "They drip hot wax as they come, and leave a pool when they fall.", "works"],
+  ["sweep", "Sweeps", "They jump up out of sight and come down where you were going. Watch for the shadow.", "chimney"],
+  ["taper", "Wicks", "They burn down as they walk, and get faster. They throw their fire in a line.", "chimney"],
+  ["dipped", "The Dipped", "They come up out of the wax, which heals them. They fall on whoever is in front.", "chimney"],
 ];
 
 const sides = ["to the right", "below, to the right", "below", "below, to the left", "to the left", "above, to the left", "above", "above, to the right"];
@@ -169,8 +242,16 @@ export const pickups = {
   reliquary: ["Reliquary", "A chest with upgrades and a better relic"],
   cursebox: ["Cursed Box", "A strong relic with a price"],
 };
+/** In a word or two, for the pause menu on a small screen. */
+export const inShort = {
+  ...Object.fromEntries(Object.entries(boons).map(([id, b]) => [id, `For ${b.lasts} seconds`])),
+  shield: "Blocks 3 hits", thirst: "Kills heal you", freeze: "Enemies stop",
+  oil: "Fills your lamp", broth: "Heals 28 health", lure: "Pulls in all XP", passing: "Kills all near you", tallow: "XP and some oil",
+  poorbox: "One relic", reliquary: "Better relic", cursebox: "Relic at a price",
+};
 /** The same, for the things that come and go during a night. */
 export function told(e) {
+  if (e.t === "blocked") return e.left ? ["Blocked", `${e.left} more ${e.left === 1 ? "hit" : "hits"}`, "206, 218, 236"] : ["Blocked", "The shield is broken", "206, 218, 236"];
   if (e.t === "pray") return ["Stand still", "The bell is about to ring", "255, 232, 170"];
   if (e.t === "amen" && e.got > 0) return [`+${e.got} health`, "You knelt with them", "240, 104, 84"];
   if (e.t === "lamplit" && e.n < e.of) return [`${e.n} of ${e.of} lit`, "Your lamp fills a little", "255, 208, 120"];
@@ -180,7 +261,7 @@ export function told(e) {
 }
 /** What to write over somebody's head when they have just walked into something: [title, line, colour]. Chests speak for themselves. */
 export function picked(e, run) {
-  if (boons[e.kind]) return [boons[e.kind].name, `for ${boons[e.kind].lasts} seconds`, boons[e.kind].rgb];
+  if (boons[e.kind]) return [boons[e.kind].name, `${boons[e.kind].say ? `${boons[e.kind].say}, ` : ""}for ${boons[e.kind].lasts} seconds`, boons[e.kind].rgb];
   if (e.kind === "oil") return ["Lamp filled", "Your light is at its widest", "255, 190, 96"];
   if (e.kind === "broth") return e.got > 0 ? [`+${e.got} health`, "Bone Broth", "240, 104, 84"] : ["Bone Broth", run.vows.includes("bread") ? "You swore to No Bread, so it does nothing" : "You were already at full health", "214, 196, 150"];
   if (e.kind === "lure") return ["Tallow magnet", "All the XP on the ground comes to you", "255, 222, 140"];
