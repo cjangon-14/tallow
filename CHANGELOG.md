@@ -3,6 +3,10 @@
 To release a version: add a section here, then change the number in `js/version.js` and `package.json`. Players read this in the game, so run `npm run offline` afterwards.
 Fixes raise the last number (1.0.1), new content the middle one (1.1.0), and a big overhaul the first (2.0.0).
 
+## 3.6.1 (24 December 2026)
+
+- Full screen works on a computer. It starts as soon as you turn it on, and stays on in the menus
+
 ## 3.6.0 (24 December 2026)
 
 - A third ending. Stay out until you have seen the dawn in all five places in one night, and the road takes you to whoever had the lamp before you

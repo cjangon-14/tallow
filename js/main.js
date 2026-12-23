@@ -68,13 +68,22 @@ const pad = createPad({
 const steer = () => { const a = input.read(), b = pad.read(); return { x: a.x + b.x, y: a.y + b.y, skill: a.skill || b.skill }; };
 const sides = () => { document.body.classList.toggle("lefty", store.settings.lefty && touch); document.body.classList.toggle("locked", store.settings.stick === "locked" && touch); };
 /** Browsers only allow this straight after a press, so it is asked for by whatever starts the night. */
+let refused = false;
 function fill(on) {
   const now = !!document.fullscreenElement;
-  if (on && !now && store.settings.full && document.fullscreenEnabled && !app.installed) document.documentElement.requestFullscreen({ navigationUI: "hide" }).catch(() => {});
+  if (on && !now && store.settings.full && document.fullscreenEnabled && !(touch && app.installed)) document.documentElement.requestFullscreen({ navigationUI: "hide" }).then(() => { refused = false; }, () => { refused = true; });
   else if (!on && now) document.exitFullscreen().catch(() => {});
 }
 // Leaving full screen by a swipe or Escape should never cost anybody the night.
-document.addEventListener("fullscreenchange", () => { if (!document.fullscreenElement) pause(); });
+document.addEventListener("fullscreenchange", () => {
+  if (document.fullscreenElement) return;
+  if (mode === "play" || touch) return pause();
+  // On a computer it stays through the menus, so leaving it there means it is not wanted any more.
+  if (store.settings.full) { store.settings.full = false; save(store); shown("full"); }
+});
+// It cannot come back by itself when the game is opened again, so the first press in the menu brings it back.
+document.addEventListener("click", (e) => { if (e.isTrusted && !touch && mode === "menu") fill(true); });
+const shown = (key, el = document.querySelector(`[data-do="toggle:${key}"]`)) => { if (!el) return; el.setAttribute("aria-pressed", store.settings[key]); el.textContent = store.settings[key] ? "On" : "Off"; };
 const buzz = (ms) => { if (!store.settings.buzz) return; if (pad.on) pad.rumble(ms); else if (touch) navigator.vibrate?.(ms); };
 const BUZZ = { hurt: 28, blocked: 16, level: [18, 40, 18], evolve: [30, 50, 60], skill: 22, relight: 80, dead: 160, boss: [60, 80, 60] };
 
@@ -172,7 +181,8 @@ function endLeft() {
 function home() {
   const about = nightLeft(), over = about && !(playable() && fetchNight());
   const stubs = over ? endLeft() : 0;
-  fill(false); scene = attract(); run = null; mode = "menu"; view.reset(); ui.showHud(false); ui.quiet();
+  if (touch) fill(false);
+  scene = attract(); run = null; mode = "menu"; view.reset(); ui.showHud(false); ui.quiet();
   ui.screens.title(over ? `${about.counts ? "The daily night you left is over, and your score stands." : "The night you left could not be kept after the update."}${stubs ? ` It paid ${stubs} stubs.` : ""}` : ""); sync();
 }
 const post = (result) => (BOARD && store.board.auto && store.board.id ? sendScore(store.board, result).then((d) => signed(result.day, d), () => { /* The board asks again when it is opened. */ }) : Promise.resolve());
@@ -359,7 +369,13 @@ function act(name, value, el) {
   else if (["startsafe", "loadwords", "copywords", "savenow", "stopsafe", "forget", "keep", "later"].includes(name)) safe(name, value, el);
   else if (name === "share") share(Number(value));
   else if (["buy", "pack", "pane", "coat", "trail", "counter", "giveback"].includes(name)) trade(name, value, el);
-  else if (name === "toggle") { store.settings[value] = !store.settings[value]; el.setAttribute("aria-pressed", store.settings[value]); el.textContent = store.settings[value] ? "On" : "Off"; save(store); }
+  else if (name === "toggle") { 
+    // After Escape in the middle of a night it is wanted but not there, and then a press brings it back.
+    const back = value === "full" && !touch && store.settings.full && !document.fullscreenElement && !refused;
+    if (!back) store.settings[value] = !store.settings[value];
+    shown(value, el); save(store);
+    if (value === "full" && (!touch || !store.settings.full)) fill(store.settings.full);
+  }
   else if (name === "stick") { store.settings.stick = store.settings.stick === "locked" ? "dynamic" : "locked"; el.textContent = store.settings.stick === "locked" ? "Locked" : "Dynamic"; save(store); }
   else if (name === "set") { store.settings[value] = Number(el.value); audio.mix(); if (value === "effects" || value === "volume") audio.play({ t: "hit" }); save(store); }
   else if (name === "wipe") { if (el.dataset.sure) { wipe(store); dropNight(); setup.vows = []; setup.keeper = "maud"; setup.night = 0; ui.screens.settings(); } else { el.dataset.sure = "1"; el.textContent = "Press again to erase everything"; } }
