@@ -92,7 +92,7 @@ export function describe(offer, run) {
 }
 
 /** The square of a drawing that has something in it. */
-function closeUp(img) {
+export function closeUp(img) {
   const { width: W, height: H } = img, c = document.createElement("canvas"); c.width = W; c.height = H;
   const g = c.getContext("2d", { willReadFrequently: true }); g.drawImage(img, 0, 0);
   const d = g.getImageData(0, 0, W, H).data; let l = W, t = H, r = 0, b = 0;
@@ -380,7 +380,7 @@ export function createUi({ store, sprites, act }) {
         ${extra.risen?.length ? `<p>${extra.risen.map((id) => { const r = rankOf(store.mastery[id]); return `<strong>${weapons[id].name}: ${SKILL[r - 1].name}.</strong> It hits ${Math.round(bonusOf(r) * 100)}% harder from now on.`; }).join(" ")}</p>` : ""}
         ${extra.grew ? `<p><strong>${pals[extra.grew].name} knows you better now.</strong> ${learns[extra.grew][palRank(store.friends[extra.grew]) - 1]}.</p>` : ""}${extra.rank === 0 ? `<p>Your best night so far.</p>` : ""}${extra.opened ? `<p>${extra.opened} is now open to you.</p>` : ""}
         ${extra.goals.length ? `<h2>${extra.goals.length > 1 ? "Goals" : "Goal"} reached</h2>${extra.goals.map((id) => `<p><strong>${goals[id].name}.</strong> ${goals[id].text}. ${goals[id].gives.stubs ? "Paid" : "Unlocked"} ${giftName(goals[id].gives)}.</p>`).join("")}` : ""}
-        <div class="row"><button data-mat="skin" class="btn main" type="button" data-first data-do="${rush ? "bossnight" : run.week ? "weekly" : "setup"}">Go again</button><button data-mat="leather" class="btn" type="button" data-do="shop">Chandlery (${num(store.stubs)} stubs)</button><button class="btn bare" type="button" data-do="title">Title</button></div><h2>What you carried</h2>${build(run)}</div>`, { mode: won ? "veil" : "solid" });
+        <div class="row"><button data-mat="skin" class="btn main" type="button" data-first data-do="${rush ? "bossnight" : run.week ? "weekly" : "setup"}">Go again</button><button data-mat="leather" class="btn" type="button" data-do="shop">Chandlery (${num(store.stubs)} stubs)</button><button class="btn bare" type="button" data-do="title">Title</button></div><div class="row"><button data-mat="leather" class="btn" type="button" data-do="picture">Picture to share</button></div><div id="picture" hidden></div><h2>What you carried</h2>${build(run)}</div>`, { mode: won ? "veil" : "solid" });
     },
     /** The shop. `said` is which of his lines to answer with; without one he says hello. */
     shop(said) {

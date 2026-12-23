@@ -343,6 +343,12 @@ export const oldlamp = {
   start: ["Your last lamp is here", "It is still lit. Go and see who has been keeping it."],
   found: "It is yours. Your hand is still on the handle.",
 };
+/** You, where you fell on the last daily night. */
+export const body = {
+  start: (ago) => ["You are already here", `You died ${ago === 1 ? "last night" : `${ago} nights ago`}. You have been lying out here since.`],
+  found: (thing) => (thing ? `It is you. It still has your ${thing}.` : "It is you."),
+  says: ["It says that you are late.", "It wants to know which of you went home.", "It asks if this is still the same night.", "It says that the lamp was not so heavy the first time.", "It says that it did not hurt. Then it says so again."],
+};
 /** In a word or two, for the pause menu on a small screen. */
 export const unpicker = ["An unpicker", "Your charms are sewn into your coat. Pause, choose one, and you can cut it out."];
 export const inShort = {

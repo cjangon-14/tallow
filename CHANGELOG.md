@@ -3,6 +3,13 @@
 To release a version: add a section here, then change the number in `js/version.js` and `package.json`. Players read this in the game, so run `npm run offline` afterwards.
 Fixes raise the last number (1.0.1), new content the middle one (1.1.0), and a big overhaul the first (2.0.0).
 
+## 3.9.7 (24 December 2026)
+
+- Every icon for charms, relics, skills and wares has light, shadow and dirt on it now, like the weapons. The Thimble, the Linchpin, the Widow's Ring, the Lucky Toe and the Render's Thumb have been drawn again
+- The Snuffers have been drawn again. The bell was hammered down over the head, and only the mouth is left out
+- When a night ends you can make a picture of it, to share, copy or save. It shows you, whoever killed you, how long you lasted and what you carried
+- If you die on a daily night, you will find yourself lying out there the next time you play one. It changes nothing about the night or your score
+
 ## 3.9.6 (24 December 2026)
 
 - The first card is no longer already picked out when you choose an upgrade

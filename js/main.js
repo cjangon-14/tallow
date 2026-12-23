@@ -3,7 +3,7 @@ import { relics, RANKS } from "./engine/relics.js";
 import { VERSION } from "./version.js";
 import { keepRelics } from "./engine/upgrades.js";
 import { createRun, step, choose, reroll, banish, canBanish, kept, closeReliquary, answer, stayOut, choosePath, stubsEarned, unpick, STEP } from "./engine/world.js";
-import { MAX_WEAPONS, omens, keepers, chandlery, wares, panes, coats, trails, spentOn, upgradeCost, nights } from "./engine/data.js";
+import { MAX_WEAPONS, weapons, omens, keepers, chandlery, wares, panes, coats, trails, spentOn, upgradeCost, nights } from "./engine/data.js";
 import { places, placeIds } from "./engine/places.js";
 import { lying } from "./engine/leaves.js";
 import { happenings } from "./engine/happenings.js";
@@ -36,6 +36,8 @@ import { ranksOf, practise } from "./engine/mastery.js";
 import { createGuide } from "./guide.js";
 import { claim, onTaken, keepNight, dropNight, waiting as nightLeft, playable, fetchNight } from "./left.js";
 import * as text from "./text.js";
+import { pictureOf, pictureWords } from "./picture.js";
+import { leaveBody, layBody, wakeBody } from "./ghost.js";
 
 const store = load();
 const dev = new URLSearchParams(location.search).has("dev");
@@ -143,11 +145,13 @@ function begin(seed = (Math.random() * 2 ** 32) >>> 0, where = null, daily = nul
   // The try is spent at the door, or closing the page would be a way to have another.
   run.counts = run.daily > 0 && keepDaily(store, resultOf(run, run.daily));
   if (run.counts) save(store);
+  layBody(run, store.body);
   show(); keepNight(run);
   mode = "play"; left = 0; botMove = null; guide = createGuide(store.taught);
   if (run.rush) return ui.card(text.rush.start, 4200);
   ui.card([places[run.place].name, places[run.place].text], 4200);
   text.openings[run.place].forEach((l, i) => setTimeout(() => { if (run?.t < 16 && mode === "play") ui.caption(l, 3600); }, 700 + i * 4300));
+  if (run.body) setTimeout(() => { if (run?.t < 16 && mode === "play") ui.card(text.body.start(run.body.ago), 4600); }, 4600);
   if (run.drops.some((d) => d.kind === "oldlamp")) setTimeout(() => { if (run?.t < 16 && mode === "play") ui.card(text.oldlamp.start, 4600); }, 4600);
 }
 /** A night that counts for nothing: nothing is earned, nothing is written down, and any night that was left is still waiting afterwards. */
@@ -393,6 +397,7 @@ function act(name, value, el) {
   else if (name === "safe") { ui.screens.safe(); }
   else if (["startsafe", "loadwords", "copywords", "savenow", "stopsafe", "forget", "keep", "later"].includes(name)) safe(name, value, el);
   else if (name === "share") share(Number(value));
+  else if (name === "picture") picture(value, el);
   else if (["buy", "pack", "pane", "coat", "trail", "counter", "giveback"].includes(name)) trade(name, value, el);
   else if (name === "toggle") { 
     // After Escape in the middle of a night it is wanted but not there, and then a press brings it back.
@@ -585,6 +590,35 @@ async function share(day) {
   catch { const box = document.getElementById("result"); box.hidden = false; box.value = words; box.focus(); box.select(); say("Your browser would not copy it. The text is selected, so copy it yourself."); }
 }
 
+/** The picture of the night that has just ended. It is made when it is asked for, then shared, copied or kept, whichever the device can do. */
+let shot = null;
+async function picture(how, el) {
+  const box = document.getElementById("picture"); if (!box || !run) return;
+  const say = (s) => { const n = document.getElementById("pictured"); if (n) n.textContent = s; };
+  if (!how) {
+    el.disabled = true;
+    try {
+      await Promise.all(["82px 'Pirata One'", "38px Fell", "italic 34px Fell"].map((f) => document.fonts.load(f)));
+      const blob = await new Promise((done) => pictureOf(run, sprites, store.coat).toBlob(done, "image/jpeg", 0.92)), file = new File([blob], "tallow.jpg", { type: "image/jpeg" });
+      if (!box.isConnected) return;
+      if (shot) URL.revokeObjectURL(shot.url);
+      shot = { file, url: URL.createObjectURL(blob) };
+      const button = (id, name) => `<button data-mat="leather" class="btn" type="button" data-do="picture:${id}">${name}</button>`;
+      box.innerHTML = `<img src="${shot.url}" width="1080" height="1350" alt=""><div class="row">${touch && navigator.canShare?.({ files: [file] }) ? button("send", "Share it") : ""}${!touch && window.ClipboardItem && navigator.clipboard?.write ? button("copy", "Copy it") : ""}${button("keep", "Save it")}</div><p id="pictured" role="status"></p>`;
+      box.firstElementChild.alt = pictureWords(run); box.hidden = false; el.parentElement.hidden = true; ui.fit();
+      box.querySelector("button").focus({ preventScroll: true }); box.scrollIntoView({ block: "nearest" });
+    } catch { el.disabled = false; el.textContent = "It could not be drawn. Try again"; }
+    return;
+  }
+  if (!shot) return;
+  if (how === "send") { try { await navigator.share({ files: [shot.file] }); say("Shared."); } catch (e) { if (e.name !== "AbortError") say("It could not be shared from here. Save it instead."); } }
+  else if (how === "copy") {
+    // Only plain PNG can be pasted everywhere.
+    const png = createImageBitmap(shot.file).then((m) => { const c = Object.assign(document.createElement("canvas"), { width: m.width, height: m.height }); c.getContext("2d").drawImage(m, 0, 0); return new Promise((done) => c.toBlob(done)); });
+    try { await navigator.clipboard.write([new ClipboardItem({ "image/png": png })]); say("Copied. Paste it wherever you like."); } catch { say("Your browser would not copy it. Save it instead."); }
+  } else { const a = Object.assign(document.createElement("a"), { href: shot.url, download: "tallow.jpg" }); a.click(); say("Saved with your downloads."); }
+}
+
 /** Moving progress between devices, by code or by file. */
 let waiting = null;
 async function carry(name) {
@@ -690,11 +724,21 @@ function present(e) {
   // Taken back, so it is not lying there any more, whatever happens next.
   else if (e.t === "oldlamp") { store.lamp = null; save(store); ui.caption(text.oldlamp.found, 4200); }
   else if (e.t === "dead" || e.t === "won") {
+    // Whoever comes home from it has left nobody there.
+    if (e.t === "won" && run.counts) store.body = null;
     if (e.t === "dead" && !run.practice) {
       if (deadly.includes(run.by)) store.deaths[run.by] = (store.deaths[run.by] ?? 0) + 1;
+      if (run.counts) store.body = leaveBody(run, store.coat);
       if (!run.daily && !run.week && !run.climb && !run.last && placeIds.includes(run.place)) store.lamp = { place: run.place, x: Math.round(run.player.x), y: Math.round(run.player.y), relic: kept(run) };
     }
     settle(); if (run.practice) { /* The night that was left is still there. */ } else if (e.t === "dead") dropNight(); else keepNight(run); mode = "ending"; endT = e.t === "won" ? 5 : 2.6; ui.quiet(); }
+}
+
+/** Whatever is left of you from the last daily night. */
+function haunted(what) {
+  if (what === "found") { audio.play({ t: "double" }); ui.caption(text.body.found(weapons[run.body.held[0]]?.name), 3400); }
+  else if (what === "speaks") { audio.play({ t: "whisper", a: 0 }); ui.caption(text.body.says[run.daily % text.body.says.length], 4200); }
+  else if (what === "goes") audio.play({ t: "undouble" });
 }
 
 function frame(now) {
@@ -710,6 +754,7 @@ function frame(now) {
       if (bot && (botN++ % 6 === 0 || !botMove)) botMove = bot.botInput(run);
       step(run, STEP, bot ? botMove : steer());
       if (run.events.length) flush();
+      if (run.body) haunted(wakeBody(run, STEP));
       if (["levelup", "reliquary", "bargain", "path"].includes(run.status)) { if (bot) while (bot.botAnswer(run)); else open(); }
     }
     if (left > STEP * 6) left = 0; // a stall is not paid back as a burst
@@ -755,7 +800,7 @@ requestAnimationFrame((t) => { last = t; frame(t); });
 
 // ?dev exposes an autopilot and time controls for testing. See the README.
 if (dev) import("./engine/bot.js").then((b) => {
-  window.tallow = {
+  window.tallow = { sprites,
     store, view, audio, ui, setup, get run() { return run; }, get mode() { return mode; }, begin,
     bot: (on = true) => { bot = on ? b : null; }, speed: (n) => { speed = n; }, scare: (kind) => present({ t: "face", kind }), present,
     /** Runs the night forward to t seconds without drawing it. */

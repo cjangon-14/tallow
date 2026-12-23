@@ -226,6 +226,7 @@ th, td { padding: 8px 12px 8px 0; border-bottom: 1px dashed #6b4c2b; }
 
 .tonight { display: grid; grid-template-columns: 120px 1fr; gap: 20px; align-items: center; margin: 6px 0 18px; } .tonight canvas:not(.mat) { max-width: 124px; max-height: 144px; margin: auto; } .tonight p { margin: 4px 0 0; } .tonight b { font: 400 36px/1 var(--black); color: var(--wax); }
 #shared:empty { display: none; } #shared { margin: 12px 0 0; }
+#picture img { display: block; width: min(100%, 440px); height: auto; margin-top: 18px; border: 1px solid #5a4030; border-radius: 3px; } #pictured:empty { display: none; } #pictured { margin: 12px 0 0; }
 #result { width: 100%; resize: none; margin-top: 10px; padding: 10px 12px; font: 15px/1.4 var(--serif); color: #e6d8b4; background: #120b08; border: 1px solid #5a4030; border-radius: 3px; }
 h2 small { font: italic 19px/1 var(--serif); color: var(--dim); }
 .register > div { align-items: start; } .register .icon { width: 72px; height: 72px; margin: auto; } .register small { display: block; margin-top: 3px; font-size: 17px; font-style: italic; color: var(--dim); } .register [data-rarity] .icon { filter: drop-shadow(0 0 4px var(--rare)); } .register [data-rarity] b { color: var(--rare); }

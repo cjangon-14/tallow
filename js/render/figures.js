@@ -76,34 +76,6 @@ export function chorister(g, { p, w, a }) {
   g.restore();
 }
 
-// Tall and stooped, a brass snuffer where the head should be. It wants the lamp, not you.
-export function snuffer(g, { p, w, a }) {
-  const s = Math.sin(p), c = Math.cos(p), lean = a * 12 - w * (1 - a) * 6;
-  flesh(g, [[-4, -27], [-8 - s * 5, -14], [-8 - s * 9, 0]], 5, 3, "#120c0b", "#2c2321"); flesh(g, [[2, -27], [5 + s * 5, -14], [2 + s * 9, 0]], 5, 3, "#120c0b", "#2c2321");
-  hand(g, C.skinMid, -8 - s * 9, -1, 0.2, 5, 3, 0.5, 1.2, 0); hand(g, C.skinMid, 2 + s * 9, -1, 0.2, 5, 3, 0.5, 1.2, 0);
-  flesh(g, [[-7 + lean * 0.5, -54], [-18, -42 + c], [-15 + c * 3, -20]], 3.8, 2); hand(g, C.skinMid, -15 + c * 3, -20, 1.4, 11, 4, 0.7, 1.3);
-  poly(g, C.clothDark, [[-18 - s, -8], [-15, -34], [-11 + lean * 0.4, -56], [3 + lean, -62], [11 + lean, -50], [8, -26], [10 + s, -7], [6, -13], [3, -5], [-1, -13], [-5, -5], [-9, -13], [-13, -5]]);
-  folds(g, [[[-10 + lean * 0.4, -52], [-13, -32], [-15 - s, -9]], [[-5 + lean * 0.6, -54], [-8, -30], [-8, -8]], [[8 + lean * 0.8, -48], [6, -28], [8 + s, -9]]]);
-  // The coat hangs open on nothing much.
-  blob(g, C.skinDark, [[-2, -26], [-3 + lean * 0.4, -48], [4 + lean * 0.8, -56], [8 + lean * 0.8, -46], [6, -27], [2, -22]]);
-  for (let i = 0; i < 6; i++) { const k = i / 5, x = mix(1, 3 + lean * 0.7, k), y = mix(-28, -51, k); curve(g, C.skin, 1.1, [x - 4, y + 1], [x + 1, y - 2.5], [x + 4.6, y + 1]); }
-  poly(g, C.clothLight, [[-7, -20], [-8 + lean * 0.4, -46], [-3 + lean * 0.7, -57], [-1 + lean * 0.5, -46], [-3, -24]]);
-  line(g, C.linenDark, 1.6, [-10, -29], [8, -30]); curve(g, C.linenDark, 1.2, [7, -30], [9 + s * 2, -22], [7 + s * 3, -17]);
-  // The arm comes from the shoulder, under the rim, out of what is left of a sleeve.
-  const up = w * (1 - a), sx = 7 + lean * 0.7, ex = 15 + lean * 0.7 - up * 2, ey = -31 + s - up * 3 + a * 3, hx = 29 + a * 13 - up * 9, hy = -39 + s * 2 - up * 13 + a * 13;
-  flesh(g, [[sx, -46], [ex, ey], [hx, hy]], 4, 2); hand(g, C.skin, hx, hy, 0.25 - up * 0.9 + a * 0.35, 15, 5, 0.85, 1.25, 0.5);
-  poly(g, C.clothDark, [[sx - 5, -50], [sx + 4, -49], [ex + 3, ey - 5], [ex + 1, ey - 1], [ex - 1, ey - 4], [ex - 4, ey + 2], [sx - 4, -39]]); line(g, C.clothLight, 1, [sx + 2, -47], [ex + 1, ey - 6]);
-  g.save(); g.translate(5 + lean * 1.2, -57 + a * 9); g.rotate(0.5 + c * 0.05 - w * (1 - a) * 0.75 + a * 1.1);
-  // Fingers where a jaw might be.
-  for (let i = -3; i <= 3; i++) { const q = s * 0.5 + i; curve(g, i % 2 ? C.skinMid : C.skin, 1.7, [i * 2.6, 8], [i * 3.4, 14], [i * (2.5 + a * 1.6) + Math.sin(q) * 1.6, 19 + Math.abs(Math.cos(q)) * 2 + w * 3]); }
-  oval(g, C.brassDark, 0, 10, 12, 4.2); oval(g, C.hole, 0, 10.4, 10, 3);
-  blob(g, C.brassDark, [[-13, 11], [-10, 0], [-3, -23], [3, -23], [10, 0], [13, 11], [0, 9]]); blob(g, C.brass, [[-6, 8], [-4, -4], [0, -22], [3, -21], [8, -1], [10, 8]]); line(g, C.brassLight, 1.5, [5, 4], [1.8, -16]);
-  for (const y of [-12, -4, 4]) curve(g, C.brassDark, 1.1, [-4 - (y + 12) * 0.36, y], [0, y + 2], [4 + (y + 12) * 0.36, y]);
-  pressedFace(g, 1.4, 0.5, 0.72, 0, 0.9 + w); oval(g, C.brassDark, 0, -24, 2.6, 2.6); oval(g, C.brassLight, 0.6, -24.6, 1);
-  curve(g, "rgba(20,14,12,0.8)", 2, [0, -26], [-3 + s * 2, -31], [1 - s * 2, -36]);
-  g.restore();
-}
-
 // A knot of other people's arms under one head of hair.
 export function handmaid(g, { p, w, a }) {
   const y = w * (1 - a) * 9 - a * 11, legs = [[-1, -34, 0.2], [-0.66, -25, 1.8], [-0.28, -15, 3.4], [0.3, 15, 0.9], [0.64, 26, 2.5], [1, 35, 4.1]];

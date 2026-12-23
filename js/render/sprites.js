@@ -7,6 +7,7 @@ import { TAU, C, canvas, blob, oval, line, finish, melt } from "./draw.js";
 import { boons } from "../engine/boons.js";
 import { panes } from "../engine/data.js";
 import * as F from "./figures.js";
+import { snuffer } from "./snuffer.js";
 import * as U from "./climbers.js";
 import * as Z from "./school.js";
 import * as J from "./fair.js";
@@ -139,7 +140,7 @@ export function buildSprites(scale) {
     dressed: (id, coat = "own") => { const draw = keeper(id, coat); return (worn[id + coat] ??= a(88, 102, 8, draw, { rough: 0.6, wind: false, extra: { idle: [draw, beats(4, { idle: true })] } })); },
     fitting: (id, coat) => (tried[id + coat] ??= one(88, 102, 8, (g) => keeper(id, coat)(g, { p: 0.6, idle: true }))),
     enemies: Object.assign(enemies, {
-      kneeler: a(128, 112, 10, F.kneeler), chorister: a(92, 74, 14, F.chorister, { rough: 0.7 }), snuffer: a(118, 112, 8, F.snuffer), handmaid: a(146, 90, 16, F.handmaid),
+      kneeler: a(128, 112, 10, F.kneeler), chorister: a(92, 74, 14, F.chorister, { rough: 0.7 }), snuffer: a(140, 124, 8, snuffer), handmaid: a(146, 90, 16, F.handmaid),
       still: a(126, 100, 8, F.still, { wind: false, extra: { held: [F.still, [0, 1, 2, 3].map((held) => ({ held }))] } }),
       weeper: a(76, 90, 10, F.weeper), tub: a(158, 152, 22, F.tub, { rough: 1.6 }),
       bearer: a(150, 128, 10, F.bearer, { rough: 1.3 }), wife: a(92, 128, 8, F.wife, { rough: 1.2 }), blister: a(96, 84, 10, F.blister, { rough: 0.8 }),

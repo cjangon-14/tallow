@@ -17,6 +17,7 @@ import { lantern, WAITS } from "../engine/pals.js";
 import { jobSpots, FILL, VALVE, WITH } from "../engine/jobs.js";
 import { needle, STAND, BAND, GOES, HEADS } from "../engine/stalls.js";
 import { trails } from "../engine/data.js";
+import { bodyShows } from "../ghost.js";
 import { featuresIn, grate, inPool, ringLeft, turning } from "../engine/places.js";
 
 const TAU = Math.PI * 2;
@@ -26,7 +27,7 @@ const CHUNK = 270;
 
 // What still catches the light from outside it: [x, y, size, brightness].
 const EYES = {
-  kneeler: [[-2, -65, 13, 0.85]], snuffer: [[6, -57, 8, 0.32]], handmaid: [[14, -28, 7, 0.9], [18, -29, 7, 0.9]],
+  kneeler: [[-2, -65, 13, 0.85]], snuffer: [[13, -52, 8, 0.36]], handmaid: [[14, -28, 7, 0.9], [18, -29, 7, 0.9]],
   still: [[18, -74, 7, 1], [18, -67, 7, 1]], weeper: [[2.7, -55, 6, 0.75], [7, -55, 6, 0.75]], tub: [[7, -91, 7, 0.8], [14, -91, 7, 0.8]],
   deacon: [[-1.5, -167, 14, 1], [9.5, -167, 14, 1]], chorister: [[1, -32, 6, 0.24]],
   bearer: [[18, -66, 6, 0.8], [23, -65, 6, 0.8]], wife: [[2, -86, 9, 1], [8.5, -86, 9, 1], [0, -30, 26, 0.32]], blister: [[0, -28, 20, 0.35]],
@@ -38,7 +39,7 @@ const EYES = {
   verger: [[16, -117, 7, 1], [23, -116, 7, 1]], digger: [[-13, -22, 22, 0.6]], mute: [[6, -92, 5, 0.7], [14, -92, 5, 0.7]],
   usher: [[9, -86, 6, 0.8], [14, -86, 6, 0.8]], cloak: [[-3, -60, 6, 1], [4, -60, 6, 1]], headmaster: [[7, -170, 10, 1], [19, -170, 10, 1]],
 };
-const TOP = { verger: 146, digger: 96, mute: 132, kneeler: 76, chorister: 38, snuffer: 86, handmaid: 42, still: 82, weeper: 70, tub: 102, bearer: 98, wife: 98, saint: 100, drowned: 78, stilt: 112, stoker: 82, melted: 84, sweep: 60, taper: 106, dipped: 92, usher: 100, dunce: 114, cloak: 82, barker: 98, galloper: 92, juggler: 100 };
+const TOP = { verger: 146, digger: 96, mute: 132, kneeler: 76, chorister: 38, snuffer: 102, handmaid: 42, still: 82, weeper: 70, tub: 102, bearer: 98, wife: 98, saint: 100, drowned: 78, stilt: 112, stoker: 82, melted: 84, sweep: 60, taper: 106, dipped: 92, usher: 100, dunce: 114, cloak: 82, barker: 98, galloper: 92, juggler: 100 };
 const GAIT = { verger: 5, digger: 8, mute: 5, chorister: 18, snuffer: 9, handmaid: 15, weeper: 7, tub: 6, deacon: 9, render: 4, bearer: 9, wife: 6, blister: 15, saint: 4, drowned: 9, stilt: 8, stoker: 8, melted: 7, ferryman: 6, overseer: 8, sweep: 13, taper: 9, dipped: 6, morning: 4, usher: 8, dunce: 6, cloak: 6, headmaster: 6, before: 6, barker: 8, galloper: 13, juggler: 9, showman: 6 }; // frames a second
 const at = (list, k) => list[clamp(Math.floor(k * list.length), 0, list.length - 1)];
 
@@ -410,7 +411,7 @@ export function createRenderer(canvas, sprites, settings, look = {}) {
       visible.push({ y, x, e });
     }
     // Nothing stands in deep water, on a grate, or in front of somewhere worth going.
-    eachProp((kind, x, y, key) => (run.climb && !clear(run, x, y, 62)) || [...run.sites, ...run.stalls, ...(run.job?.child ? [] : run.job?.spots ?? [])].some((q) => Math.abs(q.x - x) < 95 && y > q.y - 60 && y < q.y + 130) || features.some((f) => (f.kind === "pool" ? inPool({ ...f, r: f.r + 14 }, x, y - 6) : Math.hypot(f.x - x, f.y - y) < f.r + 34)) || visible.push({ y: kind === "tree" || kind === "willow" ? y : y - 90, py: y, x, prop: kind, key }));
+    eachProp((kind, x, y, key) => (run.climb && !clear(run, x, y, 62)) || [...run.sites, ...run.stalls, ...(run.body ? [run.body] : []), ...(run.job?.child ? [] : run.job?.spots ?? [])].some((q) => Math.abs(q.x - x) < 95 && y > q.y - 60 && y < q.y + 130) || features.some((f) => (f.kind === "pool" ? inPool({ ...f, r: f.r + 14 }, x, y - 6) : Math.hypot(f.x - x, f.y - y) < f.r + 34)) || visible.push({ y: kind === "tree" || kind === "willow" ? y : y - 90, py: y, x, prop: kind, key }));
     for (const c of dead) { c.t += dt; visible.push({ y: c.y - 14, x: c.x, c }); }
     dead = dead.filter((c) => c.t < c.burn + 2.5);
     const hap = run.hap;
@@ -422,6 +423,7 @@ export function createRenderer(canvas, sprites, settings, look = {}) {
     if (run.terror && dawn <= 0) visible.push({ y: mix(run.terror.py, run.terror.y, a) + (run.terror.id === "grip" ? 1 : 0), x: mix(run.terror.px, run.terror.x, a), terror: run.terror });
     if (run.behind && dawn <= 0) visible.push({ y: mix(run.behind.py, run.behind.y, a), x: mix(run.behind.px, run.behind.x, a), behind: run.behind });
     if (run.double && dawn <= 0) visible.push({ y: run.double.y, x: run.double.x, double: run.double });
+    if (run.body && run.body.state !== "gone" && dawn <= 0) visible.push({ y: run.body.y, x: run.body.x, body: run.body });
     visible.push({ y: py, x: px, hero: true }); alight = 0;
     visible.sort((m, n) => m.y - n.y);
 
@@ -451,12 +453,14 @@ export function createRenderer(canvas, sprites, settings, look = {}) {
     if (playing) Object.keys(run.boons).forEach((id, i) => { const left = run.boons[id], r = (50 + i * 9) * zoom; g.globalAlpha = left < 3 ? 0.35 + 0.3 * Math.sin(time * 9) ** 2 : 0.75; g.drawImage(sprites.glow[id], toX(px) - r, toY(py) - r * 0.6, r * 2, r * 1.2); }); g.globalAlpha = 1;
     // Rime under everything that has been stopped.
     if (run.boons.freeze > 0) { g.globalAlpha = Math.min(0.85, run.boons.freeze); for (const v of visible) { const e = v.e; if (!e || e.boss) continue; const r = (e.r ?? 14) * 2.1 * zoom; g.drawImage(sprites.glow.freeze, toX(v.x) - r, toY(v.y) - r * 0.62, r * 2, r * 1.24); } g.globalAlpha = 1; }
-    for (const v of visible) if (v.act) sprite(v.img ?? v.act.img, v.act, v.x, v.y, v.face ?? 1, v.k ?? 1); else if (v.pal) friend(v.pal, v.x, v.y); else if (v.hunter) stalk(v, px, py); else if (v.terror) dreadful(v, run); else if (v.behind) { const s = sprites.before; g.globalAlpha = clamp(Math.min(v.behind.age * 0.7, (9 - v.behind.age) * 0.8), 0, 1) * 0.92; sprite(s.sets.walk[run.player.moving ? Math.floor(time * 10) % 8 : 0], s, v.x, v.y + 6, body.face ?? 1); g.globalAlpha = 1; } else if (v.double) { const s = sprites.dressed(run.keeper, look.coat), q = v.double; g.globalAlpha = Math.min(1, q.age * 1.2, q.left * 1.5) * 0.9; sprite(s.sets.idle[0], s, q.x, q.y + 9, q.face); g.globalAlpha = 1; } else body(run, v, px, py);
+    for (const v of visible) if (v.act) sprite(v.img ?? v.act.img, v.act, v.x, v.y, v.face ?? 1, v.k ?? 1); else if (v.pal) friend(v.pal, v.x, v.y); else if (v.hunter) stalk(v, px, py); else if (v.terror) dreadful(v, run); else if (v.behind) { const s = sprites.before; g.globalAlpha = clamp(Math.min(v.behind.age * 0.7, (9 - v.behind.age) * 0.8), 0, 1) * 0.92; sprite(s.sets.walk[run.player.moving ? Math.floor(time * 10) % 8 : 0], s, v.x, v.y + 6, body.face ?? 1); g.globalAlpha = 1; } else if (v.body) yourself(v.body); else if (v.double) { const s = sprites.dressed(run.keeper, look.coat), q = v.double; g.globalAlpha = Math.min(1, q.age * 1.2, q.left * 1.5) * 0.9; sprite(s.sets.idle[0], s, q.x, q.y + 9, q.face); g.globalAlpha = 1; } else body(run, v, px, py);
     if (playing && run.boons.shield > 0) guard(run, px, py);
     // A keeper lost in the press still shows through it.
     if (playing) { g.globalAlpha = 0.38; const s = sprites.dressed(run.keeper, look.coat), strip = run.player.moving ? s.sets.walk : s.sets.idle; sprite(strip[Math.floor(time * (run.player.moving ? 13 : 3.5)) % strip.length], s, px, py + 9, body.face ?? 1); g.globalAlpha = 1; }
     air(run, px, py, a, dt);
     darkness(run, px, py, a, dt);
+    // It is looking at you before you can see it.
+    if (run.body && dawn <= 0) { const b = run.body, { there, up } = bodyShows(b); if (there > 0 && up > 0.6) { g.globalCompositeOperation = "lighter"; g.globalAlpha = there * (up - 0.6) * 2 * (0.75 + Math.sin(time * 9) * 0.15); for (const u of [1.5, 5.5]) { const r = 3.4 * zoom; g.drawImage(sprites.eye, toX(b.x + u * b.face) - r, toY(b.y - 41) - r, r * 2, r * 2); } g.globalAlpha = 1; g.globalCompositeOperation = "source-over"; } }
     beyond(run, px, py, a, dt);
     if (run.status !== "dead" && run.status !== "won" && !settings.map) pointers(run);
     if (run.hap?.id === "wind" && dawn <= 0) wind(run.hap, dt);
@@ -464,6 +468,15 @@ export function createRenderer(canvas, sprites, settings, look = {}) {
     if (playing) overErrands(run, px, py);
     signs(run, px, py, dt);
     overlays(run, dt);
+  }
+
+  /** You, from the last daily night: run down where you fell, and then not. What you carried is round you. */
+  function yourself(b) {
+    const s = sprites.dressed(b.keeper, b.coat), { there, up } = bodyShows(b), low = 1 - up, set = s.sets.die;
+    const img = up >= 1 ? s.sets.idle[Math.floor(time * 2) % s.sets.idle.length] : set[Math.min(set.length - 1, Math.floor(low * 2.99))];
+    g.globalAlpha = there * 0.5; g.drawImage(sprites.stain, toX(b.x) - 34 * zoom, toY(b.y) - 18 * zoom, 68 * zoom, 40 * zoom);
+    b.held.forEach((id, i) => { const q = sprites.arm(id, 0), a = 0.5 + (i / Math.max(1, b.held.length)) * TAU + (up > 0 ? time * 0.5 * up : 0), k = 0.62; g.globalAlpha = there; sprite(q.img, q, b.x + Math.cos(a) * 36, b.y + Math.sin(a) * 15 + 50 * k - up * (22 + Math.sin(time * 2 + i) * 3), i % 2 ? 1 : -1, k); });
+    g.globalAlpha = there * 0.94; sprite(img, s, b.x + (up > 0 && up < 1 ? Math.sin(time * 40) * 0.8 : 0), b.y + 9, b.face); g.globalAlpha = 1;
   }
 
   /** Where a blow is about to land. Drawn on the ground, then again faintly over the dark. */
