@@ -17,6 +17,8 @@ import { load, save, wipe, addBest, toCode, fromCode } from "./store.js";
 import { dayNumber, dailyNight, resultOf, keepDaily, settleDaily, playedDaily, shareText } from "./daily.js";
 import { record, REWARD } from "./register.js";
 import { reach, unlocked } from "./goals.js";
+import { readBoard, sendScore, newId } from "./board.js";
+import { someNames } from "./names.js";
 import { createGuide } from "./guide.js";
 import * as text from "./text.js";
 
@@ -159,6 +161,9 @@ function act(name, value, el) {
   else if (name === "answer") { if (performance.now() - shownAt < 400) return; if (answer(run, value === "yes")) { flush(); after(); } }
   else if (name === "path") { if (performance.now() - shownAt < 400) return; if (choosePath(run, Number(value))) { flush(); after(); } }
   else if (name === "startdaily") { const n = dailyNight(dayNumber()); begin(n.seed, n.place, n); }
+  else if (name === "board") openBoard(Number(value));
+  else if (name === "names") { board.names = someNames(); ui.screens.board(board); }
+  else if (name === "sign") { store.board.name = value; store.board.id ||= newId(); save(store); openBoard(board.day, true); }
   else if (name === "share") share(Number(value));
   else if (name === "buy") { const n = store.meta[value] ?? 0, cost = upgradeCost(value, n); if (n < chandlery[value].max && store.stubs >= cost) { store.stubs -= cost; store.meta[value] = n + 1; save(store); ui.screens.shop(); refocus(`buy:${value}`); } }
   else if (name === "toggle") { store.settings[value] = !store.settings[value]; el.setAttribute("aria-pressed", store.settings[value]); el.textContent = store.settings[value] ? "On" : "Off"; save(store); }
@@ -175,6 +180,21 @@ function act(name, value, el) {
   else if (name === "reveal") { if (run?.status !== "reliquary") return; shownAt = performance.now(); audio.play({ t: "reveal", n: RANKS.indexOf(relics[run.reward.at(-1).id].rarity) }); ui.screens.reliquary(run); }
   // A second press meant for the lid must not throw away the look inside.
   else if (name === "close") { if (performance.now() - shownAt < 260) return; closeReliquary(run); after(); }
+}
+/** The names on the board, and yours among them once you have signed it. */
+let board = null;
+async function openBoard(day, sign = false) {
+  const mine = playedDaily(store, day), b = board = { day, names: board?.day === day ? board.names : [...new Set([store.board.name, ...someNames()])].filter(Boolean).slice(0, 3), wait: true };
+  ui.screens.board(b);
+  try {
+    b.data = await (mine && (sign || store.board.sent === day) ? sendScore(store.board, mine) : readBoard(day));
+    if (sign) { store.board.sent = day; save(store); }
+  } catch (e) {
+    b.error = { 400: "The board would not take that score. It only takes today's night.", 429: "That was too many at once. Wait a minute and try again." }[e.status] ?? "The board cannot be reached. Your score is safe on this device.";
+  }
+  b.wait = false;
+  // They may have gone somewhere else while it was being read.
+  if (board === b && document.getElementById("board")) ui.screens.board(b);
 }
 /** The result of a daily night, as text to paste anywhere. Phones get their own share sheet. */
 async function share(day) {

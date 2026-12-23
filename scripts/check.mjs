@@ -4,7 +4,7 @@ import { execFileSync } from "node:child_process";
 import { dirname, join, relative } from "node:path";
 import { fileURLToPath } from "node:url";
 const ROOT = fileURLToPath(new URL("..", import.meta.url));
-const files = (await readdir(ROOT, { recursive: true, withFileTypes: true })).filter((f) => f.isFile()).map((f) => join(f.parentPath, f.name)).filter((f) => !/[\\/](node_modules|\.git)[\\/]/.test(f));
+const files = (await readdir(ROOT, { recursive: true, withFileTypes: true })).filter((f) => f.isFile()).map((f) => join(f.parentPath, f.name)).filter((f) => !/[\\/](node_modules|\.git|\.wrangler)[\\/]/.test(f));
 let bad = 0;
 const fail = (m) => { bad++; console.error(m); };
 for (const f of files) {

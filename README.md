@@ -74,9 +74,29 @@ Some decisions worth explaining:
 - **Fixed 60 Hz steps with interpolated drawing**, so the game plays the same on a 60 Hz phone and a 144 Hz monitor.
 - **Resolution drops only if it helps.** If frames are slow the renderer lowers its resolution, checks whether that worked, and puts it back if it did not.
 
+## The board
+
+The daily night has a leaderboard. It is the only part of the game with a server: a Cloudflare Worker and a D1 (SQLite) database, all in `server/`.
+
+- **Private by design.** There are no accounts. Names are picked from a list, never typed. A row holds the night, the name, the result and a random number, and is deleted after 30 days.
+- **Scores are checked, not proved.** The server works the score out again from its parts and refuses what does not add up. A careful cheat could still get in, because the game runs in the player's browser.
+- **The game does not depend on it.** If the board is down, everything else works.
+
+`npm run board` starts it on your own computer, next to `npm run dev`. To put it online:
+
+```sh
+cd server
+npx wrangler login
+npx wrangler d1 create tallow-board --binding DB --update-config
+npx wrangler d1 execute tallow-board --remote --file=schema.sql
+npx wrangler deploy
+```
+
+Then put the address it prints in `LIVE` in `js/board.js`.
+
 ## Running it
 
-Any static server works, including one that hosts the game in a subfolder. With Node 22 or newer:
+Any static server works, including one that hosts the game in a subfolder. With Node 22.13 or newer:
 
 ```sh
 npm run dev      # http://localhost:4180

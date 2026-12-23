@@ -3,6 +3,13 @@
 To release a version: add a section here, then change the number in `js/version.js` and `package.json`.
 Fixes raise the last number (1.0.1), new content the middle one (1.1.0), and a big overhaul the first (2.0.0).
 
+## 2.10.0 (23 December 2026)
+
+Other people have been here.
+
+- A board for the daily night: choose a name from the ones offered, and see where your first try stands among everyone's
+- Nothing is sent unless you choose to sign it, and the game plays the same if the board cannot be reached
+
 ## 2.9.0 (23 December 2026)
 
 No two nights the same.

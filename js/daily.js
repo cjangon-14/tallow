@@ -8,6 +8,8 @@ const MONTHS = ["January", "February", "March", "April", "May", "June", "July", 
 
 /** The first daily night was 23 December 2026. It changes at midnight where you are. */
 export const dayNumber = (now = new Date()) => Math.max(1, Date.UTC(now.getFullYear(), now.getMonth(), now.getDate()) / DAY - FIRST + 1);
+/** The same count by the server's clock, which has no idea where anybody is. */
+export const utcDay = (now = Date.now()) => Math.floor(now / DAY) - FIRST + 1;
 export const dateOf = (day) => { const d = new Date((FIRST + day - 1) * DAY); return `${d.getUTCDate()} ${MONTHS[d.getUTCMonth()]} ${d.getUTCFullYear()}`; };
 export const hoursLeft = (now = new Date()) => (new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1) - now) / 36e5;
 
@@ -19,10 +21,10 @@ export function dailyNight(day) {
 }
 
 /** Time counts most, then the great ones, then the crowd. After dawn, being quick is worth more. */
+export const scoreOf = ({ t, kills, bosses, won }) => Math.floor(Math.min(t, NIGHT_LENGTH)) * 10 + kills + bosses * 500 + (won ? 2000 + Math.max(0, Math.round((NIGHT_LENGTH + 240 - t) * 10)) : 0);
 export function resultOf(run, day) {
-  const won = run.status === "won", bosses = run.bossKills.length;
-  const score = Math.floor(Math.min(run.t, NIGHT_LENGTH)) * 10 + run.kills + bosses * 500 + (won ? 2000 + Math.max(0, Math.round((NIGHT_LENGTH + 240 - run.t) * 10)) : 0);
-  return { day, score, t: Math.ceil(run.t), kills: run.kills, bosses, won };
+  const won = run.status === "won", bosses = run.bossKills.length, { t, kills } = run;
+  return { day, score: scoreOf({ t, kills, bosses, won }), t: Math.ceil(t), kills, bosses, won };
 }
 
 /** Takes the day's one try, before anything has happened. Returns true if it was still there to take. */

@@ -1,0 +1,73 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import worker, { believable } from "../server/worker.js";
+import { localBoard } from "../scripts/d1.mjs";
+import { isName, someNames } from "../js/names.js";
+import { cleanBoard, newId } from "../js/board.js";
+import { utcDay, scoreOf, resultOf } from "../js/daily.js";
+import { mergeSave, toCode, fromCode } from "../js/store.js";
+
+const HOME = "https://cjangon-14.github.io", day = utcDay();
+const entry = (o = {}) => { const e = { id: newId(), name: "Widow Marrow", day, t: 200, kills: 500, bosses: 0, won: false, ...o }; return { score: scoreOf(e), ...e, ...("score" in o ? { score: o.score } : {}) }; };
+const server = (more) => {
+  const env = { ...localBoard({ ORIGINS: HOME }), ...more }, call = async (path, o = {}) => { const r = await worker.fetch(new Request(`https://board.test${path}`, o), env); return { status: r.status, headers: r.headers, body: r.status === 204 ? null : await r.json() }; };
+  return { env, get: (d) => call(`/board?day=${d}`), call, post: (e, origin = HOME) => call("/score", { method: "POST", headers: origin ? { Origin: origin } : {}, body: typeof e === "string" ? e : JSON.stringify(e) }) };
+};
+
+test("scores are kept, ranked and given back without anybody's number", async () => {
+  const s = server(), a = entry(), b = entry({ name: "Old Wick", t: 510, kills: 6000, bosses: 2, won: true }), c = entry({ name: "Pale Ash", t: 300 });
+  for (const e of [a, b]) assert.equal((await s.post(e)).status, 200);
+  const r = (await s.post(c)).body;
+  assert.equal(r.place, 2); assert.equal(r.total, 3); assert.deepEqual(r.rows.map((x) => x.name), ["Old Wick", "Pale Ash", "Widow Marrow"]); assert.deepEqual(r.rows.map((x) => !!x.me), [false, true, false]); assert.equal(r.rows[0].won, true);
+  const open = await s.get(day); assert.equal(open.body.rows.length, 3); for (const e of [a, b, c]) assert.ok(!JSON.stringify(open.body).includes(e.id) && !JSON.stringify(r).includes(e.id));
+  assert.equal((await s.get(day + 1)).body.total, 0);
+});
+
+test("only the first try counts, and asking again says where you stand", async () => {
+  const s = server(), a = entry(); await s.post(a);
+  const again = (await s.post(entry({ id: a.id, name: "Old Wick", t: 400, kills: 3000 }))).body; assert.equal(again.total, 1); assert.equal(again.rows[0].score, a.score); assert.equal(again.rows[0].name, a.name);
+  await s.post(entry({ t: 300 })); assert.equal((await s.post(a)).body.place, 2);
+});
+
+test("ties go to whoever was first, only twenty are shown, and everyone still has a place", async () => {
+  const s = server(); let last; for (let i = 0; i < 25; i++) last = await s.post(entry({ t: 100 + i }));
+  const low = await s.post(entry({ t: 50 })); assert.equal(low.body.rows.length, 20); assert.equal(low.body.place, 26); assert.ok(!low.body.rows.some((r) => r.me)); assert.equal(last.body.place, 1);
+  const t = server(), one = entry(), two = entry(); await t.post(one); await new Promise((r) => setTimeout(r, 5)); assert.equal((await t.post(two)).body.place, 2);
+});
+
+test("what does not add up is refused", async () => {
+  const s = server(), ok = entry(); assert.ok(believable(ok, day));
+  const bad = { more: { score: ok.score + 1 }, less: { score: ok.score - 11 }, name: { name: "Rude Word" }, tag: { name: "<b>Old</b> Wick" }, list: { name: ["Old Wick"] }, id: { id: "me" }, old: { day: day - 2 }, soon: { day: day + 2 }, crowd: { t: 10, kills: 401 }, early: { won: true, bosses: 2, t: 400 }, lonely: { won: true, bosses: 0, t: 500 }, half: { t: 20.5 }, minus: { kills: -1 }, word: { t: "200" }, truth: { won: 1 }, bosses: { bosses: 3 } };
+  for (const [k, o] of Object.entries(bad)) assert.equal((await s.post(entry(o))).status, 400, k);
+  for (const text of ["", "null", "[]", "{", "x".repeat(5000)]) assert.equal((await s.post(text)).status, 400);
+  assert.equal((await s.post(ok, "https://elsewhere.test")).status, 403); assert.equal((await s.post(ok, null)).status, 403); assert.equal((await s.get(day)).body.total, 0);
+  for (const d of ["", "x", "0", "1;DROP", "1.5"]) assert.equal((await s.get(d)).status, 400);
+  assert.equal((await s.call("/")).status, 404);
+});
+
+test("every score the game can give is believed", () => {
+  for (let i = 0; i < 4000; i++) {
+    const won = i % 2 === 0, t = won ? 480 + (i * 0.377) % 400 : 0.5 + (i * 0.913) % 700, run = { t, status: won ? "won" : "dead", kills: Math.floor((i * 7) % (Math.ceil(t) * 19)), bossKills: won ? ["a", "b"] : [] };
+    assert.ok(believable({ id: newId(), name: "Old Wick", ...resultOf(run, day) }, day), JSON.stringify(run));
+  }
+});
+
+test("the server lets the game in, slows floods, forgets old nights and admits when it is broken", async () => {
+  const s = server(), pre = await s.call("/score", { method: "OPTIONS", headers: { Origin: HOME } }); assert.equal(pre.status, 204); assert.equal(pre.headers.get("Access-Control-Allow-Origin"), HOME);
+  assert.equal((await s.call("/board?day=1", { headers: { Origin: "https://elsewhere.test" } })).headers.get("Access-Control-Allow-Origin"), null);
+  await s.env.DB.prepare("INSERT INTO entries VALUES (?, 'x', 'Old Wick', 1, 1, 1, 0, 0, 1)").bind(day - 31).run(); await s.post(entry()); assert.equal((await s.env.DB.prepare("SELECT COUNT(*) AS n FROM entries").first()).n, 1);
+  let n = 0; const l = server({ LIMIT: { limit: async () => ({ success: ++n < 3 }) } }); await l.get(1); await l.get(1); assert.equal((await l.get(1)).status, 429);
+  const log = console.error; console.error = () => {}; const b = await server({ DB: null }).get(1); console.error = log; assert.equal(b.status, 500); assert.ok(!/null|prepare/.test(JSON.stringify(b.body)));
+});
+
+test("names are only ever ones from the lists, and the page trusts nothing it is sent", () => {
+  for (let i = 0; i < 300; i++) { const l = someNames(); assert.equal(new Set(l.flatMap((x) => x.split(" "))).size, 6); assert.ok(l.every(isName)); }
+  assert.ok(!isName("Old") && !isName("Old Wick Wick") && !isName("") && !isName(null));
+  assert.deepEqual(cleanBoard({ total: "9", rows: [{ name: "<img>", score: 1 }, { name: "Old Wick", score: "<b>", t: 5, kills: 2, won: 1 }, null] }), { total: 0, place: 0, rows: [{ name: "Old Wick", score: 0, t: 5, kills: 2, won: true, me: false }] }); assert.deepEqual(cleanBoard(null).rows, []);
+});
+
+test("who you are on the board is saved, moves with your progress, and is checked", () => {
+  const who = { id: newId(), name: "Old Wick", sent: 4 }; assert.deepEqual(mergeSave({ board: who }).board, who);
+  assert.deepEqual(mergeSave({ board: { id: "zz", name: "Bad Name", sent: -1 } }).board, { id: "", name: "", sent: 0 }); assert.deepEqual(mergeSave({}).board, { id: "", name: "", sent: 0 });
+  const s = mergeSave({ board: who }); assert.deepEqual(fromCode(toCode(s)).board, who);
+});

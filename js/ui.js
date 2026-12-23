@@ -3,6 +3,7 @@ import { weapons, evolutions, charms, keepers, omens, nights, chandlery, upgrade
 import { relics, rarities, RANKS } from "./engine/relics.js";
 import { places, placeIds } from "./engine/places.js";
 import { dayNumber, dateOf, dailyNight, playedDaily, hoursLeft } from "./daily.js";
+import { BOARD } from "./board.js";
 import { pages, TOTAL, REWARD, foundIn, foundAll } from "./register.js";
 import { goals, goalIds, goalFor, giftName } from "./goals.js";
 import { happenings } from "./engine/happenings.js";
@@ -135,7 +136,7 @@ export function createUi({ store, sprites, act }) {
       const won = run.status === "won", past = run.endless ? run.t - run.dawnAt : 0;
       show(`<div data-mat="leather" class="sheet"><h1>${won ? "Dawn" : "The light went out"}</h1>${won ? text.dawns.map((l) => `<p>${l}</p>`).join("") : `<p>${text.deathLine(run.by)}</p>`}${past ? `<p>You had already seen the dawn, and you stayed out for <strong>${clock(past)}</strong> after it. ${extra.further ? "That is the longest yet." : `Your longest is ${clock(store.endless.t)}.`}</p>` : ""}<p class="soft">${places[run.place].name}, ${nights[run.nightIndex].name.toLowerCase()}.</p>
         <dl class="facts"><div><dt>${won ? "Finished in" : "Held for"}</dt><dd>${num(clock(run.t))}</dd></div><div><dt>Put down</dt><dd>${num(run.kills)}</dd></div><div><dt>Level</dt><dd>${num(run.level)}</dd></div><div><dt>Stubs earned</dt><dd>${num(stubsEarned(run))}</dd></div></dl>
-        ${extra.daily ? `<h2>Daily night ${zero(extra.daily.result.day)}</h2>${extra.daily.counted ? score(extra.daily.result) : `<p>Practice. You would have scored ${extra.daily.result.score.toLocaleString("en")}, but only the first try counts.</p>`}<div class="row">${shareButton(extra.daily.result.day)}</div>${shareNote}` : ""}
+        ${extra.daily ? `<h2>Daily night ${zero(extra.daily.result.day)}</h2>${extra.daily.counted ? score(extra.daily.result) : `<p>Practice. You would have scored ${extra.daily.result.score.toLocaleString("en")}, but only the first try counts.</p>`}<div class="row">${shareButton(extra.daily.result.day)}${boardButton(extra.daily.result.day)}</div>${shareNote}` : ""}
         ${extra.fresh.length ? `<p>${extra.fresh.length} new in the <strong>parish register</strong>, for ${extra.fresh.length * REWARD} more stubs.</p>` : ""}
         ${extra.rank === 0 ? `<p>Your best night so far.</p>` : ""}${extra.opened ? `<p>${extra.opened} is now open to you.</p>` : ""}
         ${extra.goals.length ? `<h2>${extra.goals.length > 1 ? "Goals" : "Goal"} reached</h2>${extra.goals.map((id) => `<p><strong>${goals[id].name}.</strong> ${goals[id].text}. ${goals[id].gives.stubs ? "Paid" : "Unlocked"} ${giftName(goals[id].gives)}.</p>`).join("")}` : ""}
@@ -152,8 +153,19 @@ export function createUi({ store, sprites, act }) {
       show(`<div data-mat="leather" class="sheet"><h1>Daily night ${zero(day)}</h1><p class="soft">${dateOf(day)}. The next one is in ${h} ${h === 1 ? "hour" : "hours"}.</p>
         <div class="tonight"><canvas data-fig="keepers:${n.keeper}"></canvas><div><b>${places[n.place].name}</b><p>${k.name}, with ${weapons[k.weapon].name}. ${k.skill.name}: ${k.skill.text.toLowerCase()}.</p><p>Omen: <strong>${omens[n.omen].name}</strong>. ${omens[n.omen].text}</p></div></div>
         ${done ? score(done) : `<p>Everyone gets this same place, keeper and omen today, and the same boss and arrivals. Nothing you bought comes with you. <strong>Only your first try counts</strong>, and it starts when you light the lamp. Leave early and your score so far stands.</p>`}
-        <div class="row"><button data-mat="skin" class="btn main" type="button" data-first data-do="startdaily">${done ? "Practise it again" : "Light the lamp"}</button>${done ? shareButton(day) : ""}<button class="btn bare" type="button" data-do="title">Back</button></div>${shareNote}
+        <div class="row"><button data-mat="skin" class="btn main" type="button" data-first data-do="startdaily">${done ? "Practise it again" : "Light the lamp"}</button>${done ? shareButton(day) : ""}${boardButton(day)}<button class="btn bare" type="button" data-do="title">Back</button></div>${shareNote}
         ${past.length ? `<h2>Nights before this</h2><div class="scroll"><table><tr><th>Night</th><th>Outcome</th><th>Put down</th><th>Score</th></tr>${past.map((x) => `<tr><td>${x.day}</td><td>${x.won ? `Dawn, ${clock(x.t)}` : `Held ${clock(x.t)}`}</td><td>${x.kills.toLocaleString("en")}</td><td>${x.score.toLocaleString("en")}</td></tr>`).join("")}</table></div>` : ""}</div>`, { mode: "solid" });
+    },
+    /** `b` is what is known so far: { day, names, data, wait, error }. */
+    board(b) {
+      const mine = playedDaily(store, b.day), sent = store.board.sent === b.day, d = b.data, n = (x) => x.toLocaleString("en");
+      const ask = mine && !sent && !b.wait ? `<h2>Put your name on it</h2><p>Your score is <strong>${n(mine.score)}</strong>. Choose who you are and it goes on the board.</p><div class="row names">${b.names.map((x) => `<button data-mat="leather" class="btn" type="button" data-do="sign:${x}">${x}</button>`).join("")}<button class="btn bare" type="button" data-do="names">Other names</button></div><p class="soft">This sends that name, your result, and a random number that keeps you to one place a night. Nothing else.</p>` : "";
+      const rows = d?.rows.map((r, i) => `<tr${r.me ? ` class="me" aria-current="true"` : ""}><td>${i + 1}</td><td>${r.name}${r.me ? "<i> (you)</i>" : ""}</td><td>${r.won ? `Dawn, ${clock(r.t)}` : `Held ${clock(r.t)}`}</td><td>${n(r.kills)}</td><td>${n(r.score)}</td></tr>`).join("");
+      show(`<div data-mat="leather" class="sheet" id="board"><h1>The board</h1><p class="soft">Daily night ${b.day}, ${dateOf(b.day)}.${d ? ` ${n(d.total)} ${d.total === 1 ? "name" : "names"} on it.` : ""}</p>
+        <div role="status">${b.error ? `<p>${b.error}</p>` : b.wait ? `<p>Reading the names.</p>` : ""}${d?.place ? `<p>You are <strong>number ${d.place}</strong> of ${n(d.total)}, as ${store.board.name}.</p>` : ""}</div>${ask}
+        ${d ? (rows ? `<div class="scroll"><table class="board"><tr><th></th><th>Name</th><th>Outcome</th><th>Put down</th><th>Score</th></tr>${rows}</table></div>` : `<p>Nobody has written on it yet.</p>`) : ""}
+        ${!mine ? `<p class="soft">Play tonight's daily night to go on it.</p>` : ""}
+        <div class="row">${b.error ? `<button data-mat="leather" class="btn" type="button" data-do="board:${b.day}">Try again</button>` : ""}<button data-mat="skin" class="btn main" type="button" data-first data-do="daily">Back</button></div></div>`, { mode: "solid" });
     },
     register() {
       // The bosses are drawn the first time their place is needed.
@@ -205,6 +217,7 @@ export function createUi({ store, sprites, act }) {
 
   const score = (r) => `<p>Your score is <strong>${r.score.toLocaleString("en")}</strong>: ${r.won ? `dawn in ${clock(r.t)}` : `held for ${clock(r.t)}`}, ${r.kills.toLocaleString("en")} put down, ${r.bosses} of 2 bosses.${store.daily.streak > 1 ? ` ${store.daily.streak} days in a row.` : ""} Your best is ${store.daily.best.toLocaleString("en")}.</p>`;
   const shareButton = (day) => `<button data-mat="leather" class="btn" type="button" data-do="share:${day}">Share result</button>`;
+  const boardButton = (day) => (BOARD ? `<button data-mat="leather" class="btn" type="button" data-do="board:${day}">The board</button>` : "");
   const shareNote = `<p id="shared" role="status"></p><textarea id="result" rows="5" readonly hidden aria-label="Your result"></textarea>`;
 
   /** The lid shakes and the light behind it climbs through the rarities, stopping at what is inside. */

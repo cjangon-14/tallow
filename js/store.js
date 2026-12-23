@@ -2,6 +2,7 @@
 import { chandlery } from "./engine/data.js";
 import { cleanSeen } from "./register.js";
 import { lessonIds, basics } from "./guide.js";
+import { isName } from "./names.js";
 import { goalIds } from "./goals.js";
 import { placeIds } from "./engine/places.js";
 
@@ -10,7 +11,7 @@ const calm = typeof matchMedia === "function" && matchMedia("(prefers-reduced-mo
 
 const fresh = () => ({
   settings: { volume: 0.8, ambience: 0.9, effects: 0.85, shake: calm ? 0 : 0.8, flashes: !calm, scares: true, captions: true, hints: true, map: true },
-  stubs: 0, meta: {}, keepers: ["maud"], keeper: "maud", nights: 0, best: [], runs: 0, wins: 0, seen: {}, taught: [], goals: [], dawns: [], endless: { t: 0, kills: 0 }, daily: { streak: 0, best: 0, nights: [] },
+  stubs: 0, meta: {}, keepers: ["maud"], keeper: "maud", nights: 0, best: [], runs: 0, wins: 0, seen: {}, taught: [], goals: [], dawns: [], endless: { t: 0, kills: 0 }, daily: { streak: 0, best: 0, nights: [] }, board: { id: "", name: "", sent: 0 },
 });
 
 export function mergeSave(raw) {
@@ -36,6 +37,8 @@ export function mergeSave(raw) {
     out.daily.nights = raw.daily.nights.filter((n) => n && [n.day, n.score, n.t, n.kills, n.bosses].every(whole)).map(({ day, score, t, kills, bosses, won }) => ({ day, score, t, kills, bosses, won: !!won })).sort((a, b) => b.day - a.day).slice(0, 14);
     out.daily.streak = Math.floor(num(raw.daily.streak, 0)); out.daily.best = Math.floor(num(raw.daily.best, 0));
   }
+  const b = raw.board;
+  if (b && typeof b === "object") out.board = { id: /^[0-9a-f]{32}$/.test(b.id) ? b.id : "", name: isName(b.name) ? b.name : "", sent: Math.floor(num(b.sent, 0)) };
   return out;
 }
 
