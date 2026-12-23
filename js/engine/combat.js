@@ -57,7 +57,7 @@ export function nearestEnemy(run, x, y, range, skip) {
   return best;
 }
 
-export function hurtEnemy(run, e, amount, kx = 0, ky = 0, weapon = null) {
+export function hurtEnemy(run, e, amount, kx = 0, ky = 0, weapon = null, quiet = false) {
   if (e.dead || e.hidden || e.called > 0) return;
   const crit = weapon && run.stats.crit > 0 && run.rng.chance(run.stats.crit);
   if (crit) amount *= 2;
@@ -65,13 +65,13 @@ export function hurtEnemy(run, e, amount, kx = 0, ky = 0, weapon = null) {
   const dealt = Math.min(e.hp, amount);
   e.hp -= amount;
   if (weapon && !e.boss && e.hp < e.maxHp * run.stats.cull) e.hp = 0;
-  e.flash = 0.12;
+  if (!quiet) e.flash = 0.12;
   e.proc = null;
   if (weapon) weapon.dealt += dealt;
   e.kx += kx / e.mass;
   e.ky += ky / e.mass;
   if (e.hp <= 0) killEnemy(run, e);
-  else run.events.push({ t: "hit", x: e.x, y: e.y, crit });
+  else if (!quiet) run.events.push({ t: "hit", x: e.x, y: e.y, crit });
 }
 
 function killEnemy(run, e) {
@@ -80,9 +80,11 @@ function killEnemy(run, e) {
   run.tally[e.type] = (run.tally[e.type] ?? 0) + 1;
   const def = DEFS[e.type];
   run.events.push({ t: "die", type: e.type, x: e.x, y: e.y, r: e.r, face: e.face, elite: !!e.elite, boss: e.boss });
-  if (def.xp) dropTallow(run, e.x, e.y, def.xp * (e.elite ? 6 : 1));
+  if (def.xp && !e.risen) dropTallow(run, e.x, e.y, def.xp * (e.elite ? 6 : 1));
   if (e.elite || (e.boss && e.type !== "render")) run.drops.push(drop("reliquary", e.x, e.y, e.boss ? 1 : 0));
   relicDeaths(run, e);
+  // Judith's own. It stands up where it fell, and does not stand up twice.
+  if (run.stats.rise && !e.boss && !e.elite && !e.risen && run.enemies.length < 300 && run.rng.chance(run.stats.rise)) { const up = spawnEnemy(run, e.type, e.x, e.y, { risen: true, called: 5, calledMax: 5, hitT: 0.3, face: e.face }); if (up) run.events.push({ t: "raise", x: e.x, y: e.y }); }
   if (e.type === "tub") {
     for (let i = 0; i < 4; i++) {
       const a = (i / 4) * TAU + e.phase;

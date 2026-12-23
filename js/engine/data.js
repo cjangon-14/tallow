@@ -15,7 +15,7 @@ export const BASE = {
   hp: 100, regen: 0, speed: 132, damage: 1, crit: 0, slots: 0, haste: 1, area: 1,
   light: 205, pickup: 82, oilMax: 100, oilDrain: 2.1, armor: 0, xp: 1,
   // Mostly relics touch these.
-  luck: 0, stubs: 0, cull: 0, thorns: 0, echo: 0, fed: 0, stopped: 0, drink: 0, choir: 0, thumb: 0, twofold: 0, quick: 0, keep: 0,
+  luck: 0, stubs: 0, cull: 0, thorns: 0, echo: 0, fed: 0, stopped: 0, drink: 0, choir: 0, thumb: 0, twofold: 0, quick: 0, keep: 0, smoulder: 0, rise: 0,
 };
 
 /* Weapons ---------------------------------------------------------------- */
@@ -272,6 +272,27 @@ export const keepers = {
       { id: "candlelight", name: "By Candlelight", text: "For eight seconds after roll call your paper birds burn: they hit half as hard again and leave fire behind them" },
     ],
   },
+  // The last two are meant to be too strong. Getting to them is the hard part, and neither is ever sent out on a daily night.
+  judith: {
+    name: "Judith Candler", role: "The chandler's daughter", weapon: "moths", goal: "dug", mighty: true, mods: { hp: 25, damage: 0.25, rise: 0.12, revives: 2 },
+    bio: "Buried on the third of November, next to an empty box. The nails did not hold.",
+    perk: "Gets back up twice a night and hits a quarter harder. Some of what she puts down stands up again on her side.",
+    skill: { id: "pit", name: "Come Down With Me", cd: 24, text: "A grave opens where you stand, drags in everything around it and swallows whatever reaches the middle" },
+    paths: [
+      { id: "hungry", name: "Deeper Still", text: "The grave stays open for twice as long" },
+      { id: "feeds", name: "It Feeds You", text: "Everything it kills gives back 2 health, up to 40 each time" },
+    ],
+  },
+  yesterday: {
+    name: "Yesterday", role: "What is left of the sun", weapon: "lens", goal: "book", mighty: true, mods: { light: 45, keep: 1, smoulder: 1, hp: 10, area: 0.1 },
+    bio: "You remember a ladder, a wick, and one good day. Nobody asks what happens to the candle.",
+    perk: "Your lamp never burns down. Whatever stands in your light smoulders until it falls.",
+    skill: { id: "daybreak", name: "Daybreak", cd: 36, text: "For four seconds the sun comes up. Everything you can see slows down and burns" },
+    paths: [
+      { id: "noon", name: "High Noon", text: "The sun stays up for seven seconds" },
+      { id: "golden", name: "One Good Day", text: "Nothing can hurt you while the sun is up" },
+    ],
+  },
 };
 
 /* Omens: one per run after the first night, chosen from three ------------- */
@@ -293,19 +314,48 @@ export const nights = [
   { name: "The Third Night", text: "There was never a dawn. Hold anyway.", hp: 2.7, dmg: 1.85, speed: 1.14, swarm: 1.2, stubs: 2.2 },
 ];
 
-/* The Chandlery: permanent upgrades bought with candle stubs -------------- */
+/* The Chandlery: everything candle stubs can buy --------------------------- */
+export const shelves = { body: "For your back", lamp: "For the lamp", hands: "For your hands", luck: "Odds and ends" };
+// Bought once and kept for good. Saves are written by these ids, so an id is never renamed or taken away.
 export const chandlery = {
-  coat: { name: "Waxed Coat", text: "+8 health", max: 5, cost: 25, mods: { hp: 8 } },
-  coals: { name: "Better Coals", text: "+5% damage", max: 5, cost: 30, mods: { damage: 0.05 } },
-  glass: { name: "Clean Glass", text: "+8 light radius", max: 4, cost: 25, mods: { light: 8 } },
-  reservoir: { name: "Deep Reservoir", text: "Lamp burns 7% slower", max: 4, cost: 20, mods: { oilDrain: -0.12 } },
-  soles: { name: "New Soles", text: "+4 walking speed", max: 4, cost: 25, mods: { speed: 4 } },
-  ledger: { name: "Parish Ledger", text: "+5% experience", max: 4, cost: 35, mods: { xp: 0.05 } },
-  dice: { name: "Bone Dice", text: "+1 redraw each run", max: 3, cost: 40, mods: { rerolls: 1 } },
-  hook: { name: "Shepherd's Hook", text: "Tallow comes from a little further away", max: 4, cost: 20, mods: { pickup: 10 } },
-  bandage: { name: "Boiled Linen", text: "Health slowly comes back", max: 4, cost: 35, mods: { regen: 0.12 } },
-  needle: { name: "Surgeon's Needle", text: "+2% chance of double damage", max: 4, cost: 35, mods: { crit: 0.02 } },
-  drawer: { name: "Second Drawer", text: "Carry one more charm", max: 1, cost: 160, mods: { slots: 1 } },
-  relight: { name: "Relight", text: "Once per run, get back up", max: 1, cost: 180, mods: { revives: 1 } },
+  coat: { shelf: "body", icon: "cape", name: "Waxed Coat", text: "+8 health", max: 5, cost: 25, mods: { hp: 8 } },
+  coals: { shelf: "hands", icon: "embers", name: "Better Coals", text: "+5% damage", max: 5, cost: 30, mods: { damage: 0.05 } },
+  glass: { shelf: "lamp", icon: "lens", name: "Clean Glass", text: "+8 light radius", max: 4, cost: 25, mods: { light: 8 } },
+  reservoir: { shelf: "lamp", icon: "oil", name: "Deep Reservoir", text: "Lamp burns 7% slower", max: 4, cost: 20, mods: { oilDrain: -0.12 } },
+  soles: { shelf: "body", icon: "boots", name: "New Soles", text: "+4 walking speed", max: 4, cost: 25, mods: { speed: 4 } },
+  ledger: { shelf: "luck", icon: "prayer", name: "Parish Ledger", text: "+5% experience", max: 4, cost: 35, mods: { xp: 0.05 } },
+  dice: { shelf: "luck", icon: "dice", name: "Bone Dice", text: "+1 redraw each run", max: 3, cost: 40, mods: { rerolls: 1 } },
+  hook: { shelf: "lamp", icon: "hook", name: "Shepherd's Hook", text: "Tallow comes from a little further away", max: 4, cost: 20, mods: { pickup: 10 } },
+  bandage: { shelf: "body", icon: "shroud", name: "Boiled Linen", text: "Health slowly comes back", max: 4, cost: 35, mods: { regen: 0.12 } },
+  needle: { shelf: "hands", icon: "thread", name: "Surgeon's Needle", text: "+2% chance of double damage", max: 4, cost: 35, mods: { crit: 0.02 } },
+  drawer: { shelf: "luck", icon: "drawer", name: "Second Drawer", text: "Carry one more charm", max: 1, cost: 160, mods: { slots: 1 } },
+  relight: { shelf: "body", icon: "heart", name: "Relight", text: "Once per run, get back up", max: 1, cost: 180, mods: { revives: 1 } },
+  oilskin: { shelf: "body", icon: "seal", name: "Oilskin Cape", text: "You take 3% less damage", max: 4, cost: 35, mods: { taken: 0.97 } },
+  kindling: { shelf: "hands", icon: "bellows", name: "Dry Kindling", text: "Weapons fire 3% faster", max: 4, cost: 35, mods: { haste: 0.03 } },
+  yardstick: { shelf: "hands", icon: "whetstone", name: "Brass Yardstick", text: "Areas are 4% larger", max: 4, cost: 35, mods: { area: 0.04 } },
+  practice: { shelf: "hands", icon: "chalk", name: "Practised Hand", text: "Your skill is ready 5% sooner", max: 4, cost: 40, mods: { quick: 0.05 } },
+  foot: { shelf: "luck", icon: "toe", name: "Hare's Foot", text: "Chests hold slightly better things", max: 4, cost: 45, mods: { luck: 0.1 } },
+  tinbox: { shelf: "luck", icon: "purse", name: "Collecting Tin", text: "5% more stubs each night", max: 4, cost: 30, mods: { stubs: 0.05 } },
 };
+// Packed for one night and gone after it. Never allowed on a daily night.
+export const wares = {
+  loaf: { icon: "loaf", name: "Warm Loaf", text: "40 more health tonight", cost: 15, mods: { hp: 40 } },
+  flask: { icon: "tin", name: "Full Flask", text: "The lamp burns a quarter slower tonight", cost: 15, mods: { oilMult: 0.75 } },
+  supper: { icon: "bell", name: "Supper Bell", text: "A third more of them come, and the night pays 60% more stubs", cost: 25, mods: { swarm: 1.33, stubs: 0.6 } },
+  key: { icon: "key", name: "Sexton's Key", text: "Go out already carrying a relic", cost: 30, mods: {} },
+  scales: { icon: "scales", name: "Thumb on the Scales", text: "Chests hold much better things tonight", cost: 35, mods: { luck: 0.6 } },
+  sack: { icon: "sack", name: "Something in a Sack", text: "Go out with a second weapon. He will not say which", cost: 40, mods: {} },
+  blessed: { icon: "wick", name: "Blessed Candle", text: "Get back up one more time tonight", cost: 60, mods: { revives: 1 } },
+};
+// The colour of the lamp. Only for looking at.
+export const panes = {
+  amber: { name: "Plain Glass", text: "As it came", cost: 0, rgb: [255, 176, 84] },
+  marsh: { name: "Marsh Glass", text: "What the fen road is lit with", cost: 60, rgb: [126, 214, 120] },
+  drowned: { name: "Drowned Glass", text: "Found in the net", cost: 80, rgb: [104, 170, 236] },
+  violet: { name: "Vestry Glass", text: "Out of a broken window", cost: 100, rgb: [186, 120, 236] },
+  blood: { name: "Butcher's Glass", text: "It was clear when he bought it", cost: 120, rgb: [240, 74, 48] },
+  bone: { name: "Bone Glass", text: "Moonlight, or near enough", cost: 160, rgb: [214, 214, 196] },
+};
+/** What everything bought so far cost, and so what he will give for it. */
+export const spentOn = (meta) => Object.entries(meta).reduce((a, [id, n]) => { for (let i = 0; i < n; i++) a += upgradeCost(id, i); return a; }, 0);
 export const upgradeCost = (id, owned) => Math.round(chandlery[id].cost * (1 + owned * 0.8));

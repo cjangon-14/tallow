@@ -263,12 +263,19 @@ export function createAudio(settings) {
       else if (e.id === "charge") { tone({ f: 150, to: 70, dur: 0.4, gain: 0.4, a: 0.01 }); hiss({ kind: "lowpass", f: 240, to: 560, dur: 0.45, gain: 0.35, a: 0.08 }); [0, 0.13, 0.26].forEach((at) => tone({ f: 120, to: 78, dur: 0.1, gain: 0.3, at })); }
       // The bell on her desk, twice, and names read under the breath.
       else if (e.id === "rollcall") { bell(392, 0.12, 1.6); bell(392, 0.09, 1.8, 0, 0.2); whisper(-0.4, 1.4, 1.5); whisper(0.4, 1.7, 1.3); tone({ f: 131, to: 98, dur: 1, gain: 0.16, a: 0.06, send: 0.3 }); }
+      // Earth giving way, and something under it breathing in.
+      else if (e.id === "pit") { strikeOf("heavy", { gain: 0.3, rate: 0.8, send: 0.2 }); tone({ f: 110, to: 58, dur: 2.2, gain: 0.3, a: 0.2, send: 0.3 }); hiss({ kind: "lowpass", f: 520, to: 120, dur: 1.8, gain: 0.3, a: 0.1, send: 0.3 }); whisper(0, 2, 1.4); }
+      // A dawn, with everything in it.
+      else if (e.id === "daybreak") { [131, 196, 262, 330].forEach((f, i) => tone({ f, to: f * 1.01, dur: 3.4 - i * 0.3, gain: 0.13, a: 0.7 + i * 0.12, send: 0.5 })); bell(262, 0.12, 4, 0, 0.5); bell(392, 0.08, 3.6, 0, 0.7); }
       // One great bell, and then the air goes out of the room.
       else { bell(98, 0.22, 4.5); tone({ f: 233, to: 82, dur: 1.4, gain: 0.14, a: 0.05, send: 0.5 }); }
     },
     relight: () => { hiss({ kind: "lowpass", f: 160, to: 700, dur: 1.1, gain: 0.3, a: 0.4, send: 0.3 }); tone({ f: 131, to: 262, dur: 1.2, gain: 0.2, a: 0.3, send: 0.4 }); bell(131, 0.2, 4); },
     dead: () => { hiss({ f: 1400, to: 260, q: 0.8, dur: 1.2, gain: 0.35, a: 0.03, send: 0.4 }); tone({ f: 82, to: 30, dur: 3.4, gain: 0.42, a: 0.05, send: 0.4 }); sing([155.6, 146.8, 130.8], 2.2, 0.06, 0.96); },
     won: () => { [0, 1, 2, 3].forEach((i) => bell(174.6, 0.18, 4.5, 0, i * 1.5)); sing([174.6, 207.7, 233, 261.6, 246.9], 1.8, 0.07); },
+    // Stubs across a counter, and the drawer.
+    paid: () => { [0, 0.06, 0.13].forEach((at, i) => tone({ type: "triangle", f: 330 + i * 40, to: 210, dur: 0.07, gain: 0.16, at })); tone({ f: 150, to: 84, dur: 0.18, gain: 0.32, at: 0.22 }); bell(523, 0.05, 1.2, 0, 0.24); },
+    refused: () => [0, 0.12].forEach((at) => tone({ f: 118, to: 92, dur: 0.1, gain: 0.26, at })),
     ui: () => tone({ type: "triangle", f: 210, to: 150, dur: 0.07, gain: 0.17 }),
   };
 

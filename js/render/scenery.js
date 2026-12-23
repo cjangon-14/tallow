@@ -4,7 +4,7 @@ import { TAU, C, INK, canvas, blob, poly, oval, line, curve, limb, flesh, hand, 
 
 /* The keepers ------------------------------------------------------------- */
 export const keeper = (id) => {
-  const [coat, dark, light] = { maud: ["#5f4029", "#2e1f16", "#8a6240"], crake: ["#434838", "#20241c", "#6b715a"], isolde: ["#612f2c", "#301615", "#8d4c40"], ashe: ["#3b4653", "#1a2028", "#66757f"] }[id];
+  const [coat, dark, light] = { maud: ["#5f4029", "#2e1f16", "#8a6240"], crake: ["#434838", "#20241c", "#6b715a"], isolde: ["#612f2c", "#301615", "#8d4c40"], ashe: ["#3b4653", "#1a2028", "#66757f"], judith: ["#8a8471", "#3a352c", "#b9b29a"], yesterday: ["#c39a4d", "#5e431c", "#ecd08a"] }[id];
   return (g, { p, idle }) => {
     const s = idle ? 0 : Math.sin(p), c = idle ? 0 : Math.cos(p), bob = idle ? Math.sin(p) * 0.6 : Math.abs(c) * 2;
     for (const d of [-1, 1]) { const k = s * d, lift = idle ? 0 : Math.max(0, c * d) * 4; limb(g, "#17100d", [[d * 2, -15], [d * 2 + k * 5, -7 - lift * 0.5], [d * 2.5 + k * 9, -1 - lift]], 5.6, 4.6); blob(g, "#100a08", [[d * 2.5 + k * 9 - 3, 1 - lift], [d * 2.5 + k * 9 - 3, -4 - lift], [d * 2.5 + k * 9 + 3, -3 - lift], [d * 2.5 + k * 9 + 7, 1 - lift]]); }
@@ -26,6 +26,20 @@ export const keeper = (id) => {
       // Cloth over the ears. It has not helped.
       curve(g, C.linen, 3.4, [-6, -51], [1, -56], [8, -51]); line(g, C.linen, 3.2, [-3, -51], [-3, -41]); oval(g, C.blood, -3, -45, 1.8, 2.4); line(g, C.blood, 1, [-3, -43], [-2, -36]);
       oval(g, C.hole, 6.5, -45.5, 1.5, 1.3); oval(g, "#e8c98a", 6.9, -45.5, 0.5); line(g, C.hole, 0.9, [5.5, -40.5], [8, -41]); blob(g, C.brassDark, [[-14, -9], [-12, -18], [-7, -18], [-5, -9]]); blob(g, C.brass, [[-10, -10], [-10, -17], [-7, -16], [-6, -10]]); oval(g, C.brassDark, -9.5, -8, 1.4);
+    } else if (id === "judith") {
+      // Dressed for it, and the earth has not come out.
+      for (const [x, y, a, b] of [[-6, -7, 6, 3], [5, -10, 5, 2.4], [-2, -17, 3, 1.6]]) oval(g, "rgba(52,34,18,.8)", x, y, a, b, 0.2); for (let i = 0; i < 4; i++) line(g, C.linenDark, 0.9, [-6, -34 + i * 3.4], [6, -35.4 + i * 3.4]);
+      blob(g, "#0f0c0b", [[-9, -38], [-11, -52], [-1, -60], [9, -54], [8, -46], [1, -43], [-2, -26 + s], [-7, -14 + s], [-13, -22]]); for (let i = 0; i < 5; i++) curve(g, i % 2 ? "#3b322c" : "#1d1714", 1, [-5 + i * 2, -56], [-8 + i * 1.8, -40], [-11 + i * 1.8 + s, -17 + (i % 2) * 3]);
+      blob(g, "#a8ab96", [[-1, -48], [4, -53], [9.6, -47], [8.4, -39], [3, -36], [-1, -40]]); blob(g, "#c9cbb4", [[4, -51], [9, -46], [8, -40], [5, -39.5]]); oval(g, "#5d5a4e", 6.3, -45.4, 2.6, 2.4); oval(g, C.hole, 6.6, -45.3, 1.7, 1.6); oval(g, "#dfe9c8", 7, -45.4, 0.75); line(g, C.hole, 1, [4.6, -40.8], [8.4, -41.2]);
+      // Two of the nails came up with her.
+      for (const [x, y, a] of [[-3, -36, 0.5], [4, -35, -0.4]]) { line(g, C.ironDark, 2, [x, y], [x + Math.sin(a) * 6, y + 6]); line(g, C.iron, 2.4, [x - 1.6, y], [x + 1.6, y]); }
+      for (const d of [-1, 1]) poly(g, "#c4b48e", [[-8, -47], [-8 + d * 5.4, -51 + Math.abs(s) * 2], [-8 + d * 4.4, -45]]); line(g, "#2d231b", 1.6, [-8, -49], [-8, -44.6]);
+    } else if (id === "yesterday") {
+      // Most of it has run down. What is left is holding the shape of a person out of habit.
+      for (const [x, y, l] of [[-11, -20, 13], [-5, -10, 9], [7, -12, 10], [11, -23, 12]]) { line(g, "#e0bf74", 3, [x, y], [x + 0.6, y + l]); oval(g, "#f3dc9c", x + 0.6, y + l, 2, 2.6); }
+      blob(g, "#a57f3a", [[-8, -36], [-8, -50], [-3, -57], [6, -57], [10, -50], [9, -38], [1, -33]]); blob(g, "#ecd08a", [[-1, -37], [0, -53], [6, -55], [9, -48], [8, -38]]); blob(g, "#fff0bd", [[4, -39], [5, -52], [7.6, -50], [7.6, -41]]);
+      for (const x of [2, 7]) { oval(g, C.hole, x, -46, 1.7, 2.3); curve(g, "#8a672c", 1.5, [x, -43.5], [x + 0.4, -39], [x, -35]); oval(g, "#ffb64a", x + 0.2, -45.6, 0.8, 1.1); } oval(g, C.hole, 5, -39.6, 1.5, 2);
+      line(g, "#1a0f0a", 1.4, [1, -56], [1.6, -61]); const lean = idle ? Math.sin(p) * 1.4 : -4 - s * 1.5; oval(g, "rgba(255,190,90,.25)", 1.6 + lean * 0.4, -67, 9, 11); blob(g, "#f08a2c", [[-3.4, -60], [-2.6 + lean * 0.4, -67], [1.6 + lean, -77 - c], [5.4 + lean * 0.4, -67], [6.2, -60], [1.6, -57]]); blob(g, "#fff0bd", [[-0.6, -60], [1.6 + lean * 0.6, -69], [3.8, -60], [1.6, -58]]);
     } else if (id === "ashe") {
       // The register, held shut against her side, and birds pinned where a brooch would be.
       poly(g, "#17100c", [[-17, -14], [-15, -29], [-5, -27], [-7, -12]]); poly(g, "#6d1f18", [[-16, -15], [-14, -28], [-6, -26.5], [-8, -13.5]]); line(g, C.linen, 1.4, [-7.4, -13.5], [-5.6, -26]); line(g, C.brass, 1, [-13.5, -23], [-9, -22]); hand(g, C.skinMid, -9, -19, 2.7, 4.6, 4, 0.6, 1.5);

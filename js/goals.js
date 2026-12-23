@@ -22,8 +22,11 @@ export const goals = {
   third: { name: "Nobody Left to Tell", text: "See the dawn on the third night", gives: { stubs: 150 }, done: (r) => dawn(r) && r.nightIndex === 2 },
 };
 goals.letters = { name: "Dear Ellen", text: "Find all five letters in the Sunken Fen", gives: { keeper: "ashe" }, done: (r, s) => lettersRead(s) === 5 };
-goals.book = { name: "The Whole Story", text: "Find every torn page", gives: { stubs: 200 }, done: (r, s) => leafIds.every((id) => s.seen[id]) };
+goals.dug = { name: "Dug Up", text: "See the dawn in the Churchyard on the third night with Tobias Crake, who buried her", gives: { keeper: "judith" }, done: (r) => dawn(r) && r.keeper === "crake" && r.place === "yard" && r.nightIndex === 2 };
+goals.book = { name: "The Whole Story", text: "Find every torn page", gives: { stubs: 200, keeper: "yesterday" }, done: (r, s) => leafIds.every((id) => s.seen[id]) };
 export const goalIds = Object.keys(goals);
+/** How far along somebody is with a keeper who has to be earned, where that can be counted. */
+export const nearly = (goal, store) => (goal === "letters" ? `${lettersRead(store)} of 5` : goal === "book" ? `${leafIds.filter((id) => store.seen[id]).length} of ${leafIds.length}` : "");
 
 /** What a save has added to the chests and the level-ups. */
 export const unlocked = (done) => done.map((id) => goals[id].gives.relic ?? goals[id].gives.charm).filter(Boolean);
@@ -37,4 +40,4 @@ export function reach(store, run) {
   for (const id of fresh) { store.goals.push(id); store.stubs += goals[id].gives.stubs ?? 0; const who = goals[id].gives.keeper; if (who && !store.keepers.includes(who)) store.keepers.push(who); }
   return fresh;
 }
-export const giftName = ({ relic, charm, stubs, keeper }) => (keeper ? `${keepers[keeper].name}, a keeper` : relic ? `${relics[relic].name}, a relic` : charm ? `${charms[charm].name}, a charm` : `${stubs} stubs`);
+export const giftName = ({ relic, charm, stubs, keeper }) => (keeper ? `${keepers[keeper].name}, a keeper${stubs ? `, and ${stubs} stubs` : ""}` : relic ? `${relics[relic].name}, a relic` : charm ? `${charms[charm].name}, a charm` : `${stubs} stubs`);

@@ -4,6 +4,7 @@
  */
 import { createRng } from "../engine/rng.js";
 import { TAU, C, canvas, blob, oval, line, finish, melt } from "./draw.js";
+import { panes } from "../engine/data.js";
 import * as F from "./figures.js";
 import { lands, pool, vent } from "./places.js";
 import { keeper, props, flats, items, sites, groundTile } from "./scenery.js";
@@ -104,7 +105,7 @@ export function buildSprites(scale) {
   land("yard");
   return {
     scale,
-    keepers: Object.fromEntries(["maud", "crake", "isolde", "ashe"].map((id) => { const s = a(72, 88, 7, keeper(id), { rough: 0.6, wind: false, extra: { idle: [keeper(id), beats(4, { idle: true })] } }); return [id, s]; })),
+    keepers: Object.fromEntries(["maud", "crake", "isolde", "ashe", "judith", "yesterday"].map((id) => { const s = a(72, 88, 7, keeper(id), { rough: 0.6, wind: false, extra: { idle: [keeper(id), beats(4, { idle: true })] } }); return [id, s]; })),
     enemies: Object.assign(enemies, {
       kneeler: a(104, 96, 8, F.kneeler), chorister: a(92, 68, 8, F.chorister, { rough: 0.7 }), snuffer: a(118, 112, 8, F.snuffer), handmaid: a(130, 84, 10, F.handmaid),
       still: a(92, 100, 8, F.still, { wind: false, extra: { held: [F.still, [0, 1, 2, 3].map((held) => ({ held }))] } }),
@@ -121,6 +122,8 @@ export function buildSprites(scale) {
     light: soft(256, [[0, "rgba(0,0,0,1)"], [0.42, "rgba(0,0,0,0.98)"], [0.66, "rgba(0,0,0,0.72)"], [0.84, "rgba(0,0,0,0.25)"], [1, "rgba(0,0,0,0)"]]),
     mist: soft(128, [[0, "rgba(170,196,176,0.55)"], [0.5, "rgba(150,180,160,0.2)"], [1, "rgba(150,180,160,0)"]]),
     warm: soft(256, [[0, "rgba(255,176,84,0.42)"], [0.35, "rgba(224,130,52,0.17)"], [0.75, "rgba(150,70,24,0.05)"], [1, "rgba(0,0,0,0)"]]),
+    // Plain glass keeps the browner edge it has always had. The rest are their own colour all the way out.
+    glass: Object.fromEntries(Object.entries(panes).filter(([id]) => id !== "amber").map(([id, { rgb }]) => { const deep = rgb.map((v) => Math.round(v * 0.62)); return [id, soft(256, [[0, `rgba(${rgb},0.46)`], [0.35, `rgba(${rgb},0.2)`], [0.75, `rgba(${deep},0.09)`], [1, "rgba(0,0,0,0)"]])]; })),
     spark: soft(64, [[0, "rgba(255,226,160,1)"], [0.3, "rgba(255,160,64,0.5)"], [1, "rgba(120,40,0,0)"]]),
     eye: soft(32, [[0, "rgba(255,240,196,1)"], [0.22, "rgba(236,196,120,0.9)"], [0.5, "rgba(170,90,40,0.25)"], [1, "rgba(0,0,0,0)"]]),
     shadow: soft(64, [[0, "rgba(0,0,0,0.72)"], [0.5, "rgba(0,0,0,0.42)"], [1, "rgba(0,0,0,0)"]]),

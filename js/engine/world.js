@@ -7,6 +7,7 @@
 import { createRng } from "./rng.js";
 import { createGrid } from "./grid.js";
 import { keepers, nights, omens, weapons, PATH_LEVEL } from "./data.js";
+import { rollRelic } from "./relics.js";
 import { recalc, drawOffers, applyUpgrade, openReliquary, openPoorBox, offerCurse, answer, xpNeed } from "./upgrades.js";
 import { stepWeapons, stepShots, stepZones, hurtEnemy, eachInCircle, enemyScale } from "./combat.js";
 import { stepEnemies, snuffed } from "./ai.js";
@@ -20,10 +21,10 @@ import { stepPlace, placeIds, WADE } from "./places.js";
 export { answer, stayOut, choosePath };
 export const STEP = 1 / 60;
 
-export function createRun({ seed = 1, keeper = "maud", night = 0, meta = {}, omen = null, unlocked = [], gentle = false, leaves = [], place = placeIds[(seed >>> 0) % placeIds.length] } = {}) {
+export function createRun({ seed = 1, keeper = "maud", night = 0, meta = {}, omen = null, unlocked = [], tonight = [], gentle = false, leaves = [], place = placeIds[(seed >>> 0) % placeIds.length] } = {}) {
   const rng = createRng(seed);
   const run = {
-    seed, rng, keeper, place, near: [], nearT: 0, beat: 0, wading: false, snag: 0, pull: null, skillT: 0, skillMax: 1, path: null, second: 0, glow: null, alight: 0, hap: null, haps: [], hapAt: 125, lastHap: null, unlocked, gentle, sites: [], bargain: null, endless: false, dawnAt: 0, hurtAt: 0,
+    seed, rng, keeper, place, near: [], nearT: 0, beat: 0, wading: false, snag: 0, pull: null, skillT: 0, skillMax: 1, path: null, second: 0, glow: null, alight: 0, pit: null, sun: null, smoulderT: 0, tonight, hap: null, haps: [], hapAt: 125, lastHap: null, unlocked, gentle, sites: [], bargain: null, endless: false, dawnAt: 0, hurtAt: 0,
     deeds: { boxes: 0, curses: 0, grave: 0, bell: 0, shrine: 0, unhurt: 0 }, dash: null, ward: null, tally: {}, floods: [], stoke: -99, nightIndex: night, night: nights[night], meta, omen,
     status: "play", t: 0, clock: 0, kills: 0, level: 1, xp: 0, need: xpNeed(1), nextId: 0,
     player: { x: 0, y: 0, px: 0, py: 0, r: 11, fx: 1, fy: 0, mx: 0, my: 0, hurtT: 0, hp: undefined, maxHp: undefined, moving: false },
@@ -36,9 +37,11 @@ export function createRun({ seed = 1, keeper = "maud", night = 0, meta = {}, ome
   if (omen && omens[omen].mods.extraWeapon) {
     applyUpgrade(run, { kind: "weapon", id: rng.pick(Object.keys(weapons).filter((w) => w !== keepers[keeper].weapon)) });
   }
+  if (tonight.includes("sack")) applyUpgrade(run, { kind: "weapon", id: rng.pick(Object.keys(weapons).filter((id) => !run.weapons.some((w) => w.id === id))) });
   run.oil = run.stats.oilMax;
   run.rerolls = run.stats.rerolls;
   run.revives = run.stats.revives;
+  if (tonight.includes("key")) applyUpgrade(run, rollRelic(run, "crowned"));
   return run;
 }
 
@@ -120,7 +123,7 @@ function stepLamp(run, dt) {
 
 export function hurtPlayer(run, amount, by) {
   const p = run.player;
-  if (p.hurtT > 0 || amount <= 0 || run.status !== "play" || sheltered(run, by)) return;
+  if (p.hurtT > 0 || amount <= 0 || run.status !== "play" || sheltered(run, by) || (run.sun && run.path === "golden")) return;
   p.hp -= amount * run.stats.taken * ease(run, 0.45);
   p.hurtT = 0.5;
   run.by = by; run.hurtAt = run.t;

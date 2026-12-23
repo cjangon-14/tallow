@@ -1,9 +1,9 @@
 /** Stats, level-up offers, reliquaries and weapon anointing. */
-import { BASE, weapons, evolutions, charms, keepers, omens, chandlery, MAX_WEAPONS, MAX_CHARMS, MAX_LEVEL } from "./data.js";
+import { BASE, weapons, evolutions, charms, keepers, omens, chandlery, wares, MAX_WEAPONS, MAX_CHARMS, MAX_LEVEL } from "./data.js";
 import { relics, rollRelic, rollCurse } from "./relics.js";
 
 const ADD = ["hp", "regen", "speed", "damage", "haste", "area", "light", "pickup", "oilDrain", "xp", "crit", "slots",
-  "luck", "stubs", "cull", "thorns", "echo", "fed", "stopped", "drink", "choir", "thumb", "twofold", "quick", "keep"];
+  "luck", "stubs", "cull", "thorns", "echo", "fed", "stopped", "drink", "choir", "thumb", "twofold", "quick", "keep", "smoulder", "rise"];
 
 export function recalc(run) {
   const s = { ...BASE, taken: 1, swarm: 1, fever: 0, revives: 0, rerolls: 1 };
@@ -18,6 +18,7 @@ export function recalc(run) {
   apply(keepers[run.keeper].mods);
   if (run.omen) apply(omens[run.omen].mods);
   for (const [id, n] of Object.entries(run.meta)) if (chandlery[id]) apply(chandlery[id].mods, n);
+  for (const id of run.tonight ?? []) if (wares[id]) apply(wares[id].mods);
   for (const c of run.charms) {
     const d = charms[c.id];
     s[d.stat] += d.step * c.level;

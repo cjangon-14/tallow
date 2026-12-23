@@ -105,3 +105,18 @@ export const called = "They heard it. All of them";
 export const occupied = "It was not empty";
 export const refused = "You have not got enough left to give it";
 export const beyond = ["Past Dawn", "Nobody is coming to end this one."];
+
+/** Amos Candler, behind his counter. Nobody has told him about his daughter. */
+export const chandler = {
+  hello: ["Back again. Good. Wipe your feet, it is only the floor I mind.", "You look thin. They all look thin, the ones who come back.", "I weigh them, you know. The stubs. Every one is a bit different.", "Mind your head on the stock. Some of it is still soft.", "My Judith used to do the window. I have left it as she had it.", "Cold out? It is always colder with the lamp behind you."],
+  first: ["You will be the lamplighter. Put your stubs on the counter and we will see what they weigh."],
+  buy: ["It will fit. I measured you when you came in.", "That is yours now, whoever is carrying it.", "Good choice. The last one swore by it.", "I will put it in the book. You are nearly a whole page."],
+  full: ["That is all I have of those. You have had the lot."],
+  short: ["Not enough. Go and stand in the dark a bit longer.", "I would let you owe me, but look how that ended for the others."],
+  pack: ["Wrapped and ready. It will not keep past morning.", "For tonight, then. Eat it while it is warm.", "I will leave it by the door for you."],
+  unpack: ["Changed your mind? No harm done."],
+  pane: ["Hold still, the lead is hot. There. Does everything look different?", "It will still be your face in it."],
+  back: ["All of it? Well. I will put them back on the shelf. Your stubs, to the last one."],
+  judith: ["You have a look of somebody. No, do not tell me. It will come.", "I keep putting out a second cup. I could not tell you why.", "There is earth on your sleeve, miss. My girl was always the same."],
+  yesterday: ["Now you are a fine piece of work. Who dipped you?", "Careful by the shelves. You are running a little, on the left."],
+};

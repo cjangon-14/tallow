@@ -49,7 +49,7 @@ function pose(e, s, time, frozen) {
   return S.walk[Math.floor((e.type === "still" ? time * 22 : e.age * GAIT[e.type]) + e.phase * 3) % n];
 }
 
-export function createRenderer(canvas, sprites, settings) {
+export function createRenderer(canvas, sprites, settings, look = {}) {
   const g = canvas.getContext("2d", { alpha: false });
   const dark = document.createElement("canvas"), d = dark.getContext("2d");
   let land = sprites.land("yard"), features = [];
@@ -117,6 +117,8 @@ export function createRenderer(canvas, sprites, settings) {
       if (e.id === "flare") { corpseLights.push({ x: e.x, y: e.y, t: 1, r: 430 }); fx.push({ k: "burst", x: e.x, y: e.y - 14, r: 230, t: 0, life: settings.flashes ? 0.45 : 0.01 }); puff(e.x, e.y - 14, 26, "#ffd58a", 300, 2.8, 0.6); shake = Math.max(shake, 6); }
       else if (e.id === "charge") shake = Math.max(shake, 5);
       else if (e.id === "rollcall") { fx.push({ k: "toll", x: e.x, y: e.y, r: 280, big: true, t: 0, life: 0.7 }); puff(e.x, e.y - 20, 12, "#efe6c8", 150, 2.2, 0.8, 50); }
+      else if (e.id === "pit") { shake = Math.max(shake, 8); puff(e.x, e.y, 26, "#4a3826", 220, 3.8, 0.8, 70); }
+      else if (e.id === "daybreak") puff(e.x, e.y - 20, 18, "#ffd58a", 120, 2.4, 1.4, 50);
       else fx.push({ k: "slam", x: e.x, y: e.y, r: 125, t: 0, life: 0.5 });
     }
     else if (e.t === "work") puff(e.x, e.y + 4, 6, e.kind === "grave" ? "#5d452b" : e.kind === "bell" ? "#c79a45" : "#d8c48a", 80, 2.8, 0.5, 40);
@@ -150,6 +152,17 @@ export function createRenderer(canvas, sprites, settings) {
       if (!burn) { g.strokeStyle = "#e0452a"; g.lineWidth = (1.5 + glow * 2) * zoom; g.globalAlpha = 0.35 + glow * 0.6; g.beginPath(); g.ellipse(toX(f.x), toY(f.y), r * 1.02, r * 0.68, 0, -Math.PI / 2, -Math.PI / 2 + glow * TAU); g.stroke(); }
       g.globalAlpha = 1;
     }
+  }
+
+  /** An open grave, far too wide, with hands around the inside of it. */
+  function grave(h) {
+    const k = Math.min(1, (h.max - h.t) * 4, h.t * 3), x = toX(h.x), y = toY(h.y + 8), r = h.r * zoom * k;
+    g.save(); g.fillStyle = "#3b2a1a"; g.beginPath(); for (let i = 0; i <= 40; i++) { const q = (i / 40) * TAU, w = 1 + Math.sin(i * 5.3) * 0.045; g.lineTo(x + Math.cos(q) * r * w, y + Math.sin(q) * r * 0.86 * w); } g.fill();
+    g.fillStyle = "#170d07"; g.beginPath(); g.ellipse(x, y, r * 0.9, r * 0.77, 0, 0, TAU); g.fill(); g.fillStyle = "#050202"; g.beginPath(); g.ellipse(x, y + r * 0.03, r * 0.62, r * 0.52, 0, 0, TAU); g.fill();
+    // Going round and down.
+    g.strokeStyle = "#5a4028"; g.lineCap = "round"; for (let i = 0; i < 26; i++) { const z = 1 - ((time * 0.55 + i * 0.381) % 1), q = i * 2.4 - z * 2.2; g.globalAlpha = 0.75 * z; g.lineWidth = 3 * zoom * z; g.beginPath(); g.ellipse(x, y, r * 0.88 * z, r * 0.75 * z, 0, q, q + 0.32); g.stroke(); }
+    g.globalAlpha = 1; for (let i = 0; i < 11; i++) { const q = (i / 11) * TAU + 0.3, bx = x + Math.cos(q) * r * 0.86, by = y + Math.sin(q) * r * 0.74, up = (17 + Math.sin(time * 5 + i * 2) * 5) * zoom * k, lean = -Math.cos(q) * 9 * zoom; g.strokeStyle = "#1c130d"; g.lineWidth = 6.5 * zoom; g.beginPath(); g.moveTo(bx, by); g.lineTo(bx + lean, by - up); g.stroke(); g.strokeStyle = "#94937f"; g.lineWidth = 3.8 * zoom; g.stroke(); g.lineWidth = 1.7 * zoom; for (const f of [-0.6, 0, 0.6]) { g.beginPath(); g.moveTo(bx + lean, by - up); g.lineTo(bx + lean * 1.3 + Math.sin(f) * 8 * zoom, by - up - Math.cos(f) * 8 * zoom); g.stroke(); } }
+    g.restore();
   }
 
   /** The ring of silence: chalk, stitches, and nothing moving inside it. */
@@ -234,6 +247,8 @@ export function createRenderer(canvas, sprites, settings) {
     floorwork(run);
     if (run.glow) { const w = run.glow, k = Math.min(1, w.t * 1.4), r = w.r * zoom; g.globalAlpha = k * 0.85; g.drawImage(sprites.warm, toX(w.x) - r * 1.3, toY(w.y) - r * 1.2, r * 2.6, r * 2.4); g.globalAlpha = k * 0.5; g.strokeStyle = "#ffc46a"; g.lineWidth = 2 * zoom; g.beginPath(); g.ellipse(toX(w.x), toY(w.y), r, r * 0.92, 0, 0, TAU); g.stroke(); g.globalAlpha = 1; if (Math.random() < 0.4) { const q = Math.random() * TAU, d = Math.random() * w.r; puff(w.x + Math.cos(q) * d, w.y + Math.sin(q) * d, 1, "#ffc46a", 20, 2, 0.8, 50); } }
     if (run.ward) circle(run.ward);
+    if (run.pit) grave(run.pit);
+    if (run.stats.smoulder && dawn <= 0) for (const e of run.enemies) if (e.lit && !e.hidden && Math.random() < 0.012) puff(e.x, e.y - e.r, 2, "#f0913a", 26, 2.4, 0.7, 60);
     for (const s of run.sites) site(s, py);
     if (run.dash) puff(run.player.x, run.player.y + 6, 3, "#8a7350", 110, 3.4, 0.5, 20);
     for (const s of stains) { const w = 70 * s.s * zoom; g.drawImage(sprites.stain, toX(s.x) - w / 2, toY(s.y) - w / 2, w, w); }
@@ -571,11 +586,16 @@ export function createRenderer(canvas, sprites, settings) {
     for (const c of corpseLights) { c.t -= dt; hole(c.x, c.y, c.r, clamp(c.t, 0, 1)); }
     corpseLights = corpseLights.filter((c) => c.t > 0);
     if (dawn > 0) { d.globalAlpha = dawn; d.fillRect(0, 0, dark.width, dark.height); }
+    // It comes up and goes down slowly, so that it is never a flash.
+    const sun = run.sun ? clamp(Math.min((run.sun.max - run.sun.t) * 1.6, run.sun.t * 1.4), 0, 1) : 0;
+    if (sun) { d.globalAlpha = sun * 0.86; d.fillRect(0, 0, dark.width, dark.height); }
+    if (run.pit) hole(run.pit.x, run.pit.y, run.pit.r * 1.15, 0.75 * Math.min(1, run.pit.t * 2));
     if (run.status === "dead") d.globalAlpha = 1;
     const w = L * 1.1 * zoom * f;
     g.globalCompositeOperation = "lighter";
     g.globalAlpha = 0.95;
-    g.drawImage(sprites.warm, toX(px) - w, toY(py - 14) - w, w * 2, w * 2);
+    g.drawImage(sprites.glass[look.pane] ?? sprites.warm, toX(px) - w, toY(py - 14) - w, w * 2, w * 2);
+    if (sun) { const r = Math.max(W, H) * 0.95; g.globalAlpha = sun; g.drawImage(sprites.warm, toX(px) - r, toY(py - 40) - r, r * 2, r * 2); }
     for (const b of run.shots) if (b.kind === "ember" || b.hot) g.drawImage(sprites.spark, toX(mix(b.px, b.x, a)) - 15 * zoom, toY(mix(b.py, b.y, a) - 12) - 15 * zoom, 30 * zoom, 30 * zoom);
     for (const q of fx) if (q.k === "burst") { const r = q.r * (0.7 + q.t * 2) * zoom; g.globalAlpha = (1 - q.t / q.life) * 0.7; g.drawImage(sprites.spark, toX(q.x) - r, toY(q.y) - r, r * 2, r * 2); }
     beams(run, (len, wide, i) => {

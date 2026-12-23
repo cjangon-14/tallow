@@ -1,7 +1,7 @@
 /** Ties the pure engine to the canvas, the speakers, the menus and the clock. */
 import { relics, RANKS } from "./engine/relics.js";
 import { createRun, step, choose, reroll, closeReliquary, answer, stayOut, choosePath, stubsEarned, STEP } from "./engine/world.js";
-import { omens, keepers, chandlery, upgradeCost, nights } from "./engine/data.js";
+import { omens, keepers, chandlery, wares, panes, spentOn, upgradeCost, nights } from "./engine/data.js";
 import { places, placeIds } from "./engine/places.js";
 import { lying } from "./engine/leaves.js";
 import { happenings } from "./engine/happenings.js";
@@ -30,7 +30,7 @@ const store = load();
 const dev = new URLSearchParams(location.search).has("dev");
 const canvas = document.getElementById("view");
 const sprites = buildSprites(Math.min(2.6, 1.5 * Math.min(window.devicePixelRatio || 1, 2)));
-const view = createRenderer(canvas, sprites, store.settings);
+const view = createRenderer(canvas, sprites, store.settings, store);
 const audio = createAudio(store.settings);
 const ui = createUi({ store, sprites, act });
 const vitals = createVitals(document.getElementById("vitals"), store.settings);
@@ -86,13 +86,14 @@ function newOmens() {
 
 function begin(seed = (Math.random() * 2 ** 32) >>> 0, where = null, daily = null) {
   endLeft(); claim();
+  const tonight = daily ? [] : store.tonight.splice(0);
   store.runs++; if (!daily) store.keeper = setup.keeper; save(store);
   // Never the same place twice running.
   const first = !daily && store.runs === 1 && store.settings.hints;
   if (first) where ??= "yard";
   setup.place = where ?? placeIds.filter((id) => id !== setup.place)[Math.floor(Math.random() * (setup.place ? placeIds.length - 1 : placeIds.length))];
   // Nothing bought or unlocked comes along on a daily night, so that everyone starts level.
-  run = createRun(daily ? { ...daily, night: 0, meta: {} } : { seed, place: setup.place, keeper: setup.keeper, night: setup.night, meta: store.meta, omen: setup.omen, unlocked: unlocked(store.goals), gentle: first, leaves: lying(setup.place).filter((id) => !store.seen[id]) });
+  run = createRun(daily ? { ...daily, night: 0, meta: {} } : { seed, place: setup.place, keeper: setup.keeper, night: setup.night, meta: store.meta, omen: setup.omen, unlocked: unlocked(store.goals), tonight, gentle: first, leaves: lying(setup.place).filter((id) => !store.seen[id]) });
   run.daily = daily?.day ?? 0;
   // The try is spent at the door, or closing the page would be a way to have another.
   run.counts = !!daily && keepDaily(store, resultOf(run, run.daily));
@@ -205,10 +206,31 @@ document.addEventListener("visibilitychange", () => { if (document.hidden) keep(
 function pause() { if (mode !== "play") return; mode = "paused"; ui.hint(null); input.clear(); ui.screens.pause(run); audio.play({ t: "ui" }); }
 function resume() { fill(true); sides(); ui.hide(); mode = "play"; left = 0; input.clear(); }
 
+/** Across the counter. Every price is paid here and nowhere else. */
+function trade(name, value, el) {
+  const pay = (cost) => store.stubs >= cost && ((store.stubs -= cost), true);
+  let said = "short";
+  if (name === "counter") return ui.screens.counter(value), refocus(`counter:${value}`);
+  if (name === "buy") {
+    const n = store.meta[value] ?? 0;
+    if (n < chandlery[value].max && pay(upgradeCost(value, n))) { store.meta[value] = n + 1; said = n + 1 < chandlery[value].max ? "buy" : "full"; }
+  } else if (name === "pack") {
+    if (store.tonight.includes(value)) { store.tonight = store.tonight.filter((id) => id !== value); store.stubs += wares[value].cost; said = "unpack"; }
+    else if (pay(wares[value].cost)) { store.tonight.push(value); said = "pack"; }
+  } else if (name === "pane") {
+    if (store.panes.includes(value) || pay(panes[value].cost)) { if (!store.panes.includes(value)) store.panes.push(value); store.pane = value; said = "pane"; }
+  } else {
+    if (!el.dataset.sure) { el.dataset.sure = "1"; el.textContent = "Press again to return everything"; return; }
+    store.stubs += spentOn(store.meta); store.meta = {}; said = "back";
+  }
+  save(store); audio.play({ t: said === "short" ? "refused" : said === "unpack" ? "ui" : "paid" });
+  ui.screens.shop(said); refocus(`${name}:${value}`);
+}
+
 /** Everything a button can ask for. */
 function act(name, value, el) {
   audio.start();
-  if (name !== "set" && name !== "choose" && !["spin", "tick", "land", "reveal"].includes(name)) audio.play({ t: "ui" });
+  if (name !== "set" && name !== "choose" && !["spin", "tick", "land", "reveal", "buy", "pack", "pane"].includes(name)) audio.play({ t: "ui" });
   if (name === "accept" || name === "title") home();
   else if (name === "carryon") carryOn();
   else if (name === "putdown") { keep(); home(); }
@@ -237,7 +259,7 @@ function act(name, value, el) {
   else if (name === "safe") { ui.screens.safe(); }
   else if (["startsafe", "loadwords", "copywords", "savenow", "stopsafe", "forget", "keep", "later"].includes(name)) safe(name, value, el);
   else if (name === "share") share(Number(value));
-  else if (name === "buy") { const n = store.meta[value] ?? 0, cost = upgradeCost(value, n); if (n < chandlery[value].max && store.stubs >= cost) { store.stubs -= cost; store.meta[value] = n + 1; save(store); ui.screens.shop(); refocus(`buy:${value}`); } }
+  else if (["buy", "pack", "pane", "counter", "giveback"].includes(name)) trade(name, value, el);
   else if (name === "toggle") { store.settings[value] = !store.settings[value]; el.setAttribute("aria-pressed", store.settings[value]); el.textContent = store.settings[value] ? "On" : "Off"; save(store); }
   else if (name === "stick") { store.settings.stick = store.settings.stick === "locked" ? "dynamic" : "locked"; el.textContent = store.settings.stick === "locked" ? "Locked" : "Dynamic"; save(store); }
   else if (name === "set") { store.settings[value] = Number(el.value); audio.mix(); if (value === "effects" || value === "volume") audio.play({ t: "hit" }); save(store); }

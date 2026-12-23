@@ -3,6 +3,15 @@
 To release a version: add a section here, then change the number in `js/version.js` and `package.json`.
 Fixes raise the last number (1.0.1), new content the middle one (1.1.0), and a big overhaul the first (2.0.0).
 
+## 2.17.0 (23 December 2026)
+
+- The Chandlery is a real shop now, and Amos Candler is behind the counter. Everything you had bought is still yours
+- Six new things to keep: Oilskin Cape, Dry Kindling, Brass Yardstick, Practised Hand, Hare's Foot and Collecting Tin
+- Things to pack for one night: food, a second weapon, a relic, another life and more
+- Coloured glass for your lamp
+- You can return everything you have bought for all of its stubs
+- Two keepers who are too strong, and hard to earn: Judith Candler and Yesterday
+
 ## 2.16.0 (23 December 2026)
 
 - A fourth keeper: Winifred Ashe, the schoolmistress. Find all five of her letters in the Sunken Fen to meet her

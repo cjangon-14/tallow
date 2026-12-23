@@ -2,7 +2,7 @@
 import { keepers, enemies } from "./data.js";
 import { eachInCircle, hurtEnemy, nearestEnemy, enemyScale } from "./combat.js";
 
-export const FLARE = 270, WARD = 125, DASH = { t: 0.36, v: 640, r: 48 }, CALL = { r: 280, t: 6, n: 8, dmg: 22, last: 120 };
+export const FLARE = 270, WARD = 125, DASH = { t: 0.36, v: 640, r: 48 }, CALL = { r: 280, t: 6, n: 8, dmg: 22, last: 120 }, PIT = 215, SUN = 620;
 
 const use = {
   /** Every shutter on the lamp, thrown open at once. */
@@ -33,6 +33,10 @@ const use = {
     for (const [, e] of near.slice(0, run.path === "row" ? 14 : CALL.n)) { e.called = e.calledMax = CALL.t; e.stun = 0; e.state = "walk"; e.hitT = 0.2; }
     if (run.path === "candlelight") run.alight = 8;
   },
+  /** Her own grave. There is plenty of room in it. */
+  pit(run) { const t = run.path === "hungry" ? 6.4 : 3.2; run.pit = { x: run.player.x, y: run.player.y, r: PIT, t, max: t, beat: 0, fed: 0 }; },
+  /** One more day, a very short one. */
+  daybreak(run) { const t = run.path === "noon" ? 7 : 4; run.sun = { t, max: t, beat: 0 }; run.gutter = 0; },
 };
 
 /** One of the dead that has answered to its name. It goes for its own, and lies down when the time is up. */
@@ -109,11 +113,37 @@ export function stepWard(run, dt) {
 /** Light left behind, and a second charge nobody took. */
 export function stepPaths(run, dt) {
   if (run.alight > 0) run.alight -= dt;
+  const p = run.player, hard = enemyScale(run) * run.stats.damage;
+  if (run.stats.smoulder && (run.smoulderT -= dt) <= 0) { run.smoulderT = 0.4; eachInCircle(run, p.x, p.y, run.light * 0.95, (e) => hurtEnemy(run, e, 4 * run.stats.smoulder * hard, 0, 0, null, true)); }
+  if (run.sun) {
+    if ((run.sun.beat -= dt) <= 0) { run.sun.beat = 0.5; eachInCircle(run, p.x, p.y, SUN, (e) => { e.slow = Math.max(e.slow, 0.8); hurtEnemy(run, e, 15 * hard, 0, 0, null, true); }); }
+    if ((run.sun.t -= dt) <= 0) run.sun = null;
+  }
+  if (run.pit) stepPit(run, run.pit, dt, hard);
   if (run.second > 0 && (run.second -= dt) <= 0) { run.second = 0; run.skillT = run.skillMax; }
   const g = run.glow;
   if (!g) return;
   if ((g.beat -= dt) <= 0) { g.beat = 0.4; eachInCircle(run, g.x, g.y, g.r, (e) => { e.slow = Math.max(e.slow, 0.45); hurtEnemy(run, e, 9 * enemyScale(run) * run.stats.damage); }); }
   if ((g.t -= dt) <= 0) run.glow = null;
+}
+
+function stepPit(run, h, dt, hard) {
+  const p = run.player, bite = (h.beat -= dt) <= 0;
+  if (bite) h.beat = 0.25;
+  const feed = () => { if (run.path === "feeds" && h.fed < 40) { h.fed += 2; p.hp = Math.min(p.maxHp, p.hp + 2); } };
+  for (const e of [...run.enemies]) {
+    if (e.dead || e.hidden || e.called > 0) continue;
+    const dx = h.x - e.x, dy = h.y - e.y, d = Math.hypot(dx, dy) || 1;
+    if (d > h.r + e.r) continue;
+    if (bite) hurtEnemy(run, e, (e.boss ? 24 : 12) * hard, 0, 0, null, true);
+    if (e.dead) feed();
+    if (e.boss || e.dead) continue;
+    const v = Math.min(d, (e.elite ? 90 : 210) * dt); e.x += (dx / d) * v; e.y += (dy / d) * v;
+    if (d > 26) continue;
+    hurtEnemy(run, e, 260 * hard, 0, 0, null, true);
+    if (e.dead) feed();
+  }
+  if ((h.t -= dt) <= 0) run.pit = null;
 }
 
 export function choosePath(run, i) {

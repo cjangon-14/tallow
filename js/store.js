@@ -1,10 +1,10 @@
 /** Everything kept between visits. Survives missing, blocked or damaged storage. */
-import { chandlery, keepers } from "./engine/data.js";
+import { chandlery, keepers, wares, panes } from "./engine/data.js";
 import { cleanSeen } from "./register.js";
 import { lessonIds, basics } from "./guide.js";
 import { isName } from "./names.js";
 import { readWords } from "./cloud.js";
-import { goalIds, lettersRead } from "./goals.js";
+import { goals, goalIds, lettersRead } from "./goals.js";
 import { placeIds } from "./engine/places.js";
 
 const KEY = "tallow:v1";
@@ -14,7 +14,7 @@ const coarse = typeof matchMedia === "function" && matchMedia("(pointer: coarse)
 
 const fresh = () => ({
   settings: { volume: 0.8, ambience: 0.9, effects: 0.85, shake: calm ? 0 : 0.8, flashes: !calm, scares: true, captions: true, hints: true, map: true, stick: "dynamic", lefty: false, full: coarse, buzz: true, spin: true },
-  stubs: 0, meta: {}, keepers: ["maud"], keeper: "maud", nights: 0, best: [], runs: 0, wins: 0, seen: {}, taught: [], goals: [], dawns: [], endless: { t: 0, kills: 0 }, daily: { streak: 0, best: 0, nights: [] }, board: { id: "", name: "", tag: 0, sent: 0, auto: false }, cloud: { words: "", rev: 0, at: 0, mark: "" },
+  stubs: 0, meta: {}, tonight: [], panes: ["amber"], pane: "amber", keepers: ["maud"], keeper: "maud", nights: 0, best: [], runs: 0, wins: 0, seen: {}, taught: [], goals: [], dawns: [], endless: { t: 0, kills: 0 }, daily: { streak: 0, best: 0, nights: [] }, board: { id: "", name: "", tag: 0, sent: 0, auto: false }, cloud: { words: "", rev: 0, at: 0, mark: "" },
 });
 
 export function mergeSave(raw) {
@@ -31,10 +31,15 @@ export function mergeSave(raw) {
   out.seen = cleanSeen(raw.seen);
   // Whoever had read all five letters before she could be met does not have to do it again.
   if (lettersRead(out) === 5 && !out.keepers.includes("ashe")) out.keepers.push("ashe");
-  if (out.keepers.includes(raw.keeper)) out.keeper = raw.keeper;
   // Saves from before there were hints belong to people who can already walk.
   out.taught = Array.isArray(raw.taught) ? lessonIds.filter((id) => raw.taught.includes(id)) : out.runs > 0 ? [...basics] : [];
   if (Array.isArray(raw.goals)) out.goals = goalIds.filter((id) => raw.goals.includes(id));
+  // A goal can come to give a keeper after somebody has already done it.
+  for (const id of out.goals) { const who = goals[id].gives.keeper; if (who && !out.keepers.includes(who)) out.keepers.push(who); }
+  if (out.keepers.includes(raw.keeper)) out.keeper = raw.keeper;
+  if (Array.isArray(raw.tonight)) out.tonight = Object.keys(wares).filter((id) => raw.tonight.includes(id));
+  if (Array.isArray(raw.panes)) out.panes = Object.keys(panes).filter((id) => id === "amber" || raw.panes.includes(id));
+  if (out.panes.includes(raw.pane)) out.pane = raw.pane;
   if (Array.isArray(raw.dawns)) out.dawns = placeIds.filter((id) => raw.dawns.includes(id));
   if (raw.endless) out.endless = { t: num(raw.endless.t, 0), kills: Math.floor(num(raw.endless.kills, 0)) };
   if (raw.daily && Array.isArray(raw.daily.nights)) {

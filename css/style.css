@@ -182,13 +182,7 @@ input[type=range]::-moz-range-thumb { width: 24px; height: 24px; border: 0; bord
 .toggle[aria-pressed="true"] { color: #f6e3ae; }
 .toggle[aria-pressed="true"]::before { background: radial-gradient(ellipse at 50% 76%, #fff3c9 0 22%, #f39a35 60%, #b8400f); box-shadow: 0 0 10px 3px rgba(236, 125, 44, .55); }
 
-.shop { display: grid; grid-template-columns: 1fr 1fr; gap: 0 34px; }
-.good { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 2px 14px; padding: 12px 0; border-bottom: 1px dashed #6b4c2b; }
-.good b { font: 400 27px/1 var(--black); color: var(--wax); }
-.good small { display: block; color: var(--dim); font-size: 17.5px; }
-.good .btn { min-width: 104px; padding: 6px 14px; min-height: 48px; }
 .stubs { color: var(--wax); white-space: nowrap; }
-.good .btn:disabled .stubs { color: inherit; }
 .stubs .icon { display: inline-block; width: 28px; height: 28px; vertical-align: -6px; }
 
 table { width: 100%; border-collapse: collapse; }
@@ -242,7 +236,7 @@ h2 small { font: italic 19px/1 var(--serif); color: var(--dim); }
   .level h1 { font-size: 40px; margin-bottom: 12px; }
   .title nav > div { display: grid; grid-template-columns: 1fr 1fr; } .level .pick .pair { padding-top: 2px; }
   .pick.keeper { display: grid; grid-template-columns: 74px 1fr; column-gap: 12px; } .pick.keeper > * { grid-column: 2; } .pick.keeper canvas:not(.mat) { grid-column: 1; grid-row: 1 / span 4; height: 92px; margin: 0; }
-  .shop, .cast, .relics { grid-template-columns: 1fr; }
+  .cast, .relics { grid-template-columns: 1fr; }
   .build .charm { grid-template-columns: 42px 1fr; } .build .charm span { grid-column: 2; margin-top: -10px; }
 }
 @media (pointer: coarse) { .keys { display: none; } }
@@ -272,3 +266,23 @@ h2 small { font: italic 19px/1 var(--serif); color: var(--dim); }
 .row.name { align-items: stretch; margin-top: 4px; } #myname { flex: 1 1 190px; min-width: 0; min-height: 50px; padding: 6px 14px; font: 24px/1.2 var(--serif); color: #f0e2ba; background: #120b08; border: 1px solid #6a4c34; border-radius: 3px; } #namesaid { min-height: 1.3em; margin: 6px 0; color: var(--wax); }
 #myname:focus-visible, .carry textarea:focus-visible { outline: 2px solid #d8853a; outline-offset: 2px; }
 .carry #carried { min-height: 1.4em; margin: 8px 0 0; }
+
+/* The Chandlery. A picture of the shop, and his shelves under it. */
+.shopfront { padding-top: 20px; } .scene { position: relative; margin: 0 -20px; overflow: hidden; border: 3px solid #0a0503; box-shadow: 0 0 0 2px #6b4c2b, 0 8px 18px rgba(0, 0, 0, .7); }
+.scene canvas { display: block; width: 100%; } .scene .flame { width: .95%; } .scene h1 { position: absolute; left: 0; right: 0; bottom: 3%; margin: 0; text-align: center; font-size: clamp(32px, 6vw, 58px); }
+.purse { position: absolute; right: 12px; top: 12px; padding: 4px 14px 6px 10px; font: 400 32px/1.1 var(--black); background: rgba(12, 5, 2, .82); border: 1px dashed #a97c43; border-radius: 4px; } .purse .stubs .icon { width: 34px; height: 34px; vertical-align: -8px; }
+.says { max-width: none; min-height: 3.4em; margin: 16px 0 12px; padding: 0 4px; font-style: italic; font-size: 21px; line-height: 1.35; color: #f0dca6; } .says b { display: block; font: 400 24px/1.1 var(--black); color: var(--dim); }
+.shopfront h2 { margin: 26px 0 10px; font-size: 30px; }
+.plank { display: grid; grid-template-columns: repeat(auto-fit, minmax(168px, 1fr)); border-inline: 6px solid #3a2415; background: #0d0704; }
+.ware { position: relative; display: grid; grid-template-rows: 78px auto 1fr auto auto; justify-items: center; align-items: start; gap: 4px; min-width: 0; padding: 14px 10px 24px; text-align: center; color: var(--pale); font: inherit; cursor: pointer; border: 0; background: radial-gradient(ellipse at 50% 26%, rgba(236, 150, 60, .2), transparent 62%), linear-gradient(#150b06, #0d0704); border-bottom: 13px solid #5a3a20; border-image: linear-gradient(#8a6038 0 3px, #5a3a20 3px 9px, #1a0d06 9px) 13; }
+.ware .icon { width: 78px; height: 78px; filter: drop-shadow(0 5px 3px rgba(0, 0, 0, .8)); } .ware b { font: 400 25px/1 var(--black); color: var(--wax); } .ware small { font-size: 17px; line-height: 1.2; color: var(--dim); }
+.ware:hover:not(:disabled) { background: radial-gradient(ellipse at 50% 26%, rgba(255, 176, 84, .4), transparent 66%), #150b06; } .ware:active:not(:disabled) .icon { translate: 0 3px; } .ware:focus-visible { outline-offset: -4px; }
+.tag { margin-top: 5px; padding: 3px 14px 5px; font: 400 22px/1.1 var(--black); color: #2a1609; background: linear-gradient(#e3cf9d, #b99a63); clip-path: polygon(9px 0, 100% 0, 100% 100%, 9px 100%, 0 50%); } .tag .stubs { color: inherit; } .tag .icon { width: 24px; height: 24px; filter: none; }
+.short .tag { filter: brightness(.55) saturate(.6); } .short .icon:not(.tag .icon) { filter: brightness(.72) drop-shadow(0 5px 3px #000); } .ware:disabled { cursor: default; } .ware:disabled .tag, .ware.on .tag { color: var(--wax); background: #5a1710; }
+.ware.on { background: radial-gradient(ellipse at 50% 26%, rgba(255, 176, 84, .55), transparent 68%), #1c0f07; }
+.pips { display: flex; gap: 5px; margin-top: 3px; } .pips i { width: 9px; height: 15px; border-radius: 50% 50% 50% 50% / 68% 68% 32% 32%; background: #1a0d06; box-shadow: 0 0 0 1px #6b4c2b; } .pips .got { background: radial-gradient(ellipse at 50% 76%, #fff3c9 0 22%, #f39a35 60%, #b8400f); box-shadow: 0 0 7px 1px rgba(236, 125, 44, .6); }
+.pane { width: 56px; height: 70px; margin-top: 4px; border: 5px solid #38312c; border-radius: 5px 5px 3px 3px; background: linear-gradient(90deg, transparent 46%, #38312c 46% 54%, transparent 54%), radial-gradient(ellipse at 50% 62%, #fff, rgb(var(--c)) 46%, rgba(var(--c), .55)); box-shadow: 0 0 20px 4px rgba(var(--c), .5); }
+.packed { margin: 18px 0 0; }
+.keeper em { font-size: 17px; color: #5f3204; } .mighty:not(.unmet) > .mat { filter: drop-shadow(0 0 9px var(--ember)) sepia(.35) saturate(1.5) brightness(1.06); } .unmet canvas:not(.mat) { filter: brightness(0) drop-shadow(0 0 2px #f39a35); }
+@media (max-width: 680px) { .shopfront { padding-top: 14px; } .scene { margin: 0 -14px; } .scene canvas { width: 168%; margin-left: -28%; } .scene .flame { display: none; } .plank { grid-template-columns: 1fr 1fr; } .ware { padding-inline: 7px; } .shopfront .tabs { gap: 5px; } .shopfront .tab { padding-inline: 9px; font-size: 17.5px; white-space: nowrap; } .purse { font-size: 26px; right: 8px; top: 8px; } }
+@media (max-height: 480px) { .scene { height: 156px; } .scene canvas { margin-top: -5%; } .scene .flame { display: none; } .scene h1 { font-size: 38px; } .says { min-height: 0; margin-block: 10px 8px; } }

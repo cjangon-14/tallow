@@ -1,5 +1,5 @@
 /** Menus and heads-up display. Plain DOM; the game itself never waits on it. */
-import { weapons, evolutions, charms, keepers, omens, nights, chandlery, upgradeCost, NIGHT_LENGTH, MAX_LEVEL, PATH_LEVEL } from "./engine/data.js";
+import { weapons, evolutions, charms, keepers, omens, nights, chandlery, shelves, wares, panes, spentOn, upgradeCost, NIGHT_LENGTH, MAX_LEVEL, PATH_LEVEL } from "./engine/data.js";
 import { relics, rarities, RANKS, passingBy } from "./engine/relics.js";
 import { places, placeIds } from "./engine/places.js";
 import { app } from "./app.js";
@@ -7,7 +7,7 @@ import { dayNumber, weekStart, dateOf, dailyNight, playedDaily, hoursLeft } from
 import { BOARD } from "./board.js";
 import { crestOf, withTag, LONGEST } from "./names.js";
 import { pages, TOTAL, REWARD, foundIn, foundAll } from "./register.js";
-import { goals, goalIds, goalFor, giftName, lettersRead } from "./goals.js";
+import { goals, goalIds, goalFor, giftName, nearly } from "./goals.js";
 import { happenings } from "./engine/happenings.js";
 import { siteKinds } from "./engine/sites.js";
 import { stubsEarned } from "./engine/world.js";
@@ -15,6 +15,7 @@ import { story } from "./story.js";
 import { LAST, lying } from "./engine/leaves.js";
 import { icon } from "./icons.js";
 import { dress, drawWordmark } from "./render/materials.js";
+import { drawShop, shopFlames, SHOP } from "./render/shop.js";
 import * as text from "./text.js";
 import { waiting } from "./left.js";
 import { VERSION } from "./version.js";
@@ -84,7 +85,9 @@ export function createUi({ store, sprites, act }) {
   const settingRows = () => (thumb ? `<div class="set"><span>Joystick<small>Dynamic appears where you press. Locked stays in the corner</small></span><button class="toggle word" type="button" aria-pressed="true" data-do="stick">${store.settings.stick === "locked" ? "Locked" : "Dynamic"}</button></div>` + toggle("lefty", "Swap sides", "Skill button on the left, joystick on the right") : "") + (document.fullscreenEnabled ? toggle("full", "Full screen", "Fills the screen while you play") : "") + (thumb && navigator.vibrate ? toggle("buzz", "Vibration", "A short buzz when you are hurt or grow stronger") : "") + slider("volume", "Volume") + slider("ambience", "Ambience", "Drones, wind, voices") + slider("effects", "Effects", "Weapons, knocks, footfalls") + slider("shake", "Screen shake")
     + toggle("flashes", "Flashes and flicker", "Off keeps the lamp steady and softens hits") + toggle("scares", "Jump scares", "Off replaces them with a distant sound") + toggle("captions", "Captions", "Describes sounds and where they come from") + toggle("spin", "Chest spin", "Off opens chests straight away") + toggle("hints", "Hints", "Explains things the first time you meet them") + toggle("map", "Map", "Shows the dead, chests and supplies around you");
 
+  let counter = "shelves";
   const screens = {
+    counter(id) { counter = id; screens.shop("hello"); },
     warning() {
       show(`<div data-mat="leather" class="sheet"><h1>Before you go in</h1>
         <p>Tallow is a horror game. It contains body horror, blood, sudden loud noises, jump scares and long stretches of dread.</p>
@@ -105,10 +108,11 @@ export function createUi({ store, sprites, act }) {
     setup(s) {
       show(`<div data-mat="leather" class="sheet wide"><h1>Who carries the lamp?</h1>${ends()}<div class="picks two">${Object.entries(keepers).map(([id, k]) => {
         const own = store.keepers.includes(id);
-        return `<button data-mat="skin" data-nails="2" class="pick keeper" type="button" aria-pressed="${s.keeper === id}" ${own || (!k.goal && store.stubs >= k.cost) ? "" : "disabled"} data-do="keeper:${id}"><canvas data-fig="keepers:${id}"></canvas><b>${k.name}</b><small>${k.role}. Starts with ${weapons[k.weapon].name}.</small><span>${k.bio}</span><span class="does">${icon(k.skill.id)}<span><strong>${k.skill.name}.</strong> ${k.skill.text}.</span></span><span class="pair">${own ? k.perk : k.goal ? `${k.perk} ${goals[k.goal].text} to meet her (${lettersRead(store)} of 5).` : `${k.perk} Unlock for ${k.cost} stubs (you have ${store.stubs}).`}</span></button>`;
+        return `<button data-mat="skin" data-nails="2" class="pick keeper ${k.mighty ? "mighty" : ""} ${own || !k.mighty ? "" : "unmet"}" type="button" aria-pressed="${s.keeper === id}" ${own || (!k.goal && store.stubs >= k.cost) ? "" : "disabled"} data-do="keeper:${id}"><canvas data-fig="keepers:${id}"></canvas><b>${k.name}</b><small>${k.role}. Starts with ${weapons[k.weapon].name}.</small>${k.mighty ? `<em>Stronger than the rest, and harder to earn</em>` : ""}<span>${k.bio}</span><span class="does">${icon(k.skill.id)}<span><strong>${k.skill.name}.</strong> ${k.skill.text}.</span></span><span class="pair">${own ? k.perk : k.goal ? `${goals[k.goal].text}.${nearly(k.goal, store) ? ` You have ${nearly(k.goal, store)}.` : ""}` : `${k.perk} Unlock for ${k.cost} stubs (you have ${store.stubs}).`}</span></button>`;
       }).join("")}</div>
       ${store.nights > 0 ? `<h2>Which night?</h2><div class="picks">${nights.map((n, i) => `<button data-mat="skin" data-nails="2" class="pick" type="button" aria-pressed="${s.night === i}" ${i <= store.nights ? "" : "disabled"} data-do="night:${i}"><b>${n.name}</b><small>${i <= store.nights ? n.text : "Survive the night before it."}</small></button>`).join("")}</div>` : ""}
       ${s.omens.length ? `<h2>Choose an omen for tonight</h2><div class="picks">${s.omens.map((id) => `<button data-mat="skin" data-nails="2" class="pick" type="button" aria-pressed="${s.omen === id}" data-do="omen:${id}"><b>${omens[id].name}</b><small>${omens[id].text}</small></button>`).join("")}</div>` : ""}
+      ${store.tonight.length ? `<p class="soft packed">Packed for tonight: ${store.tonight.map((id) => wares[id].name).join(", ")}.</p>` : ""}
       <div class="row stay"><button data-mat="skin" class="btn main" type="button" data-first data-do="start">Light the lamp</button><button class="btn bare" type="button" data-do="title">Back</button></div></div>`, { mode: "solid" });
     },
     levelup(run) {
@@ -158,11 +162,25 @@ export function createUi({ store, sprites, act }) {
         ${extra.goals.length ? `<h2>${extra.goals.length > 1 ? "Goals" : "Goal"} reached</h2>${extra.goals.map((id) => `<p><strong>${goals[id].name}.</strong> ${goals[id].text}. ${goals[id].gives.stubs ? "Paid" : "Unlocked"} ${giftName(goals[id].gives)}.</p>`).join("")}` : ""}
         <div class="row"><button data-mat="skin" class="btn main" type="button" data-first data-do="setup">Go again</button><button data-mat="leather" class="btn" type="button" data-do="shop">Chandlery (${num(store.stubs)} stubs)</button><button class="btn bare" type="button" data-do="title">Title</button></div><h2>What you carried</h2>${build(run)}</div>`, { mode: won ? "veil" : "solid" });
     },
-    shop() {
-      show(`<div data-mat="leather" class="sheet wide"><h1>The Chandlery</h1><p style="max-width:none">What is left of each night can be traded here. These stay with every keeper. You have ${stubs(store.stubs)}.</p><div class="shop">${Object.entries(chandlery).map(([id, u]) => {
-        const n = store.meta[id] ?? 0, full = n >= u.max, cost = upgradeCost(id, n);
-        return `<div class="good"><span><b>${u.name}</b><small>${u.text}. ${n} of ${u.max} bought.</small></span><button data-mat="leather" class="btn" type="button" data-do="buy:${id}" aria-label="Buy ${u.name} for ${cost} stubs" ${full || store.stubs < cost ? "disabled" : ""}>${full ? "Full" : stubs(zero(cost))}</button></div>`;
-      }).join("")}</div><div class="row"><button data-mat="skin" class="btn main" type="button" data-first data-do="setup">Go outside</button><button class="btn bare" type="button" data-do="title">Back</button></div></div>`, { mode: "solid" });
+    /** The shop. `said` is which of his lines to answer with; without one he says hello. */
+    shop(said) {
+      const again = screen.querySelector(".shopfront"), at = again ? screen.scrollTop : 0, pick = (list) => list[Math.floor(Math.random() * list.length)];
+      const lines = text.chandler, who = lines[store.keeper], line = said ? pick(lines[said]) : !store.runs ? lines.first[0] : pick(who && Math.random() < 0.6 ? who : lines.hello);
+      const tile = (what, id, u, { cost, have = "", tag, on = false, off = false }) => `<button class="ware ${on ? "on" : ""} ${!on && !off && store.stubs < cost ? "short" : ""}" type="button" ${off ? "disabled" : ""} ${what === "buy" ? "" : `aria-pressed="${on}"`} data-do="${what}:${id}">${u.rgb ? `<i class="pane" style="--c:${u.rgb}"></i>` : icon(u.icon)}<b>${u.name}</b><small>${u.text}</small>${have}<span class="tag">${tag ?? stubs(zero(cost))}</span></button>`;
+      const body = {
+        shelves: () => `<p class="soft">Bought once and kept for good, whoever carries the lamp.</p>${Object.entries(shelves).map(([s, name]) => `<h2>${name}</h2><div class="plank">${Object.entries(chandlery).filter(([, g]) => g.shelf === s).map(([id, g]) => {
+          const n = store.meta[id] ?? 0, full = n >= g.max;
+          return tile("buy", id, g, { cost: upgradeCost(id, n), off: full, on: false, tag: full ? "All yours" : undefined, have: `<span class="pips" role="img" aria-label="${n} of ${g.max} bought">${"<i class=got></i>".repeat(n)}${"<i></i>".repeat(g.max - n)}</span>` });
+        }).join("")}</div>`).join("")}${spentOn(store.meta) ? `<div class="row"><button class="btn bare" type="button" data-do="giveback">Return everything for ${zero(spentOn(store.meta))} stubs</button></div>` : ""}`,
+        tonight: () => `<p class="soft">Goes out with you on your next night and is gone by morning. Press again to put it back. None of it is allowed on a daily night.</p><div class="plank">${Object.entries(wares).map(([id, w]) => { const on = store.tonight.includes(id); return tile("pack", id, w, { cost: w.cost, on, tag: on ? "Packed" : undefined }); }).join("")}</div>`,
+        panes: () => `<p class="soft">Changes the colour of your light, and nothing else.</p><div class="plank">${Object.entries(panes).map(([id, p]) => { const on = store.pane === id, own = store.panes.includes(id); return tile("pane", id, p, { cost: own ? 0 : p.cost, on, tag: on ? "In your lamp" : own ? "Yours" : undefined }); }).join("")}</div>`,
+      };
+      show(`<div data-mat="leather" class="sheet wide shopfront"><div class="scene"><canvas width="${SHOP.w * 1.6}" height="${SHOP.h * 1.6}" role="img" aria-label="A candle shop. A large man in a stained apron is smiling behind the counter."></canvas>${shopFlames.map(([x, y]) => `<i class="flame" style="left:${x * 100}%;top:${y * 100}%"></i>`).join("")}<h1>The Chandlery</h1><span class="purse">${stubs(zero(store.stubs))}</span></div>
+        <p class="says" role="status"><b>Amos Candler</b>${line}</p>
+        <div class="tabs">${[["shelves", "Shelves"], ["tonight", "For tonight"], ["panes", "Lamp glass"]].map(([id, name]) => `<button type="button" class="tab" aria-pressed="${counter === id}" data-do="counter:${id}">${name}${id === "tonight" && store.tonight.length ? ` (${zero(store.tonight.length)})` : ""}</button>`).join("")}</div>
+        ${body[counter]()}<div class="row stay"><button data-mat="skin" class="btn main" type="button" data-first data-do="setup">Go outside</button><button class="btn bare" type="button" data-do="title">Back</button></div></div>`, { mode: "solid" });
+      screen.querySelector(".scene canvas").getContext("2d").drawImage(drawShop(panes[store.pane].rgb, store.keeper === "judith"), 0, 0);
+      screen.scrollTop = at;
     },
     daily() {
       const day = dayNumber(), n = dailyNight(day), k = keepers[n.keeper], done = playedDaily(store, day), h = Math.max(1, Math.ceil(hoursLeft())), past = store.daily.nights.filter((x) => x.day !== day), n2 = waiting(), out = !!n2?.counts && n2.day === day;
