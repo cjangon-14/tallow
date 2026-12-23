@@ -1,0 +1,17 @@
+{
+  "name": "Tallow",
+  "short_name": "Tallow",
+  "description": "Keep the lamp lit until dawn. A horror survival roguelike.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "fullscreen",
+  "display_override": ["fullscreen", "standalone"],
+  "background_color": "#050405",
+  "theme_color": "#050405",
+  "categories": ["games"],
+  "icons": [
+    { "src": "icons/192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "icons/512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "icons/mask.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

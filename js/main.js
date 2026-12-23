@@ -18,7 +18,8 @@ import { dayNumber, dailyNight, resultOf, keepDaily, settleDaily, playedDaily, s
 import { record, REWARD } from "./register.js";
 import { reach, unlocked } from "./goals.js";
 import { push, pull, forget, newWords, readWords, wrongWord, markOf } from "./cloud.js";
-import { BOARD, readBoard, sendScore, leaveBoard, newId } from "./board.js";
+import { app, startApp } from "./app.js";
+import { BOARD, readBoard, readWeek, sendScore, leaveBoard, newId } from "./board.js";
 import { someNames } from "./names.js";
 import { createGuide } from "./guide.js";
 import * as text from "./text.js";
@@ -165,6 +166,9 @@ function act(name, value, el) {
   else if (name === "path") { if (performance.now() - shownAt < 400) return; if (choosePath(run, Number(value))) { flush(); after(); } }
   else if (name === "startdaily") { const n = dailyNight(dayNumber()); begin(n.seed, n.place, n); }
   else if (name === "board") openBoard(Number(value));
+  else if (name === "week") openWeek(Number(value));
+  else if (name === "install") { if (app.install === "ask") app.ask().then(retitle); else ui.screens.install(); }
+  else if (name === "renew") { el.disabled = true; el.textContent = "Loading it"; app.renew(); }
   else if (name === "names") { board.names = someNames(); ui.screens.board(board); }
   else if (name === "sign") { store.board.name = value; store.board.id ||= newId(); store.board.auto = true; save(store); openBoard(board.day, true); }
   else if (name === "hush") { store.board.auto = false; save(store); el.disabled = true; el.textContent = "Stopped. You choose each night now"; }
@@ -280,7 +284,7 @@ async function safe(name, value, el) {
 /** The names on the board, and yours among them once you have signed it. */
 let board = null;
 async function openBoard(day, sign = false) {
-  const mine = playedDaily(store, day), b = board = { day, names: board?.day === day ? board.names : [...new Set([store.board.name, ...someNames()])].filter(Boolean).slice(0, 3), wait: true };
+  const mine = playedDaily(store, day), b = board = { day, names: board?.day === day && board.names ? board.names : [...new Set([store.board.name, ...someNames()])].filter(Boolean).slice(0, 3), wait: true };
   ui.screens.board(b);
   try {
     const send = mine && (sign || store.board.auto || store.board.sent === day);
@@ -292,6 +296,14 @@ async function openBoard(day, sign = false) {
   b.wait = false;
   // They may have gone somewhere else while it was being read.
   if (board === b && document.getElementById("board")) ui.screens.board(b);
+}
+async function openWeek(day) {
+  const b = board = { day, names: board?.day === day ? board.names : null, wait: true };
+  ui.screens.week(b);
+  try { b.data = await readWeek(day, store.board.id || undefined); }
+  catch (e) { b.error = e.status === 429 ? "That was too many at once. Wait a minute and try again." : "The board cannot be reached."; }
+  b.wait = false;
+  if (board === b && document.getElementById("week")) ui.screens.week(b);
 }
 /** The result of a daily night, as text to paste anywhere. Phones get their own share sheet. */
 async function share(day) {
@@ -413,6 +425,9 @@ addEventListener("blur", away);
 // The menus are measured and cut to fit, so the lettering has to be here first.
 await Promise.race([Promise.all([publishTextures(), ...['20px "Pirata One"', '20px "Fell"', 'italic 20px "Fell"'].map((f) => document.fonts.load(f))]).catch(() => {}), new Promise((r) => setTimeout(r, 4000))]);
 ui.screens.warning();
+/** Something about the app has changed. Before anybody has begun, a new version can simply be loaded. */
+function retitle() { if (atTitle()) ui.screens.title(); }
+startApp(() => { if (app.update && document.querySelector('[data-do="accept"]')) app.renew(); else retitle(); });
 requestAnimationFrame((t) => { last = t; frame(t); });
 
 // ?dev exposes an autopilot and time controls for testing. See the README.

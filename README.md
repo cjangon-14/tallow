@@ -97,6 +97,10 @@ npx wrangler deploy
 
 Then put the address it prints in `LIVE` in `js/board.js`.
 
+## Installing and offline play
+
+`sw.js` keeps one whole version of the game on the device and serves it from there, so files from two versions are never mixed. A new version is fetched in the background and only takes over when the player is not in the middle of a night. `npm run check` fails if its list of files or build name is out of date. It is off on localhost unless the address has `?sw`.
+
 ## Running it
 
 Any static server works, including one that hosts the game in a subfolder. With Node 22.13 or newer:
@@ -104,6 +108,7 @@ Any static server works, including one that hosts the game in a subfolder. With 
 ```sh
 npm run dev      # http://localhost:4180
 npm test         # rules, upgrades, bosses, saves
+npm run offline  # after changing anything the game loads, so installed copies update
 npm run check    # every script parses, every linked file exists
 npm run sim -- --runs=20 --keeper=maud --night=0 --verbose   # play nights without a browser
 ```

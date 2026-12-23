@@ -5,7 +5,7 @@ import { localBoard } from "../scripts/d1.mjs";
 import { newWords, readWords, wrongWord, keyOf, markOf, WORDS } from "../js/cloud.js";
 import { isName, someNames, withTag, crestOf } from "../js/names.js";
 import { cleanBoard, newId } from "../js/board.js";
-import { utcDay, scoreOf, resultOf } from "../js/daily.js";
+import { utcDay, scoreOf, resultOf, weekStart, dateOf } from "../js/daily.js";
 import { mergeSave, toCode, fromCode } from "../js/store.js";
 
 const HOME = "https://cjangon-14.github.io", day = utcDay();
@@ -64,7 +64,7 @@ test("the server lets the game in, slows floods, forgets old nights and admits w
 test("names are only ever ones from the lists, and the page trusts nothing it is sent", () => {
   for (let i = 0; i < 300; i++) { const l = someNames(); assert.equal(new Set(l.flatMap((x) => x.split(" "))).size, 6); assert.ok(l.every(isName)); }
   assert.ok(!isName("Old") && !isName("Old Wick Wick") && !isName("") && !isName(null));
-  assert.deepEqual(cleanBoard({ total: "9", rows: [{ name: "<img>", score: 1 }, { name: "Old Wick", score: "<b>", t: 5, kills: 2, won: 1 }, null] }), { total: 0, place: 0, you: null, rows: [{ name: "Old Wick", tag: 0, score: 0, t: 5, kills: 2, won: true, me: false }] }); assert.deepEqual(cleanBoard(null).rows, []);
+  assert.deepEqual(cleanBoard({ total: "9", rows: [{ name: "<img>", score: 1 }, { name: "Old Wick", score: "<b>", t: 5, kills: 2, won: 1 }, null] }), { total: 0, place: 0, you: null, rows: [{ name: "Old Wick", tag: 0, score: 0, t: 5, kills: 2, nights: 0, dawns: 0, won: true, me: false }] }); assert.deepEqual(cleanBoard(null).rows, []);
 });
 
 test("who you are on the board is saved, moves with your progress, and is checked", () => {
@@ -114,4 +114,17 @@ test("only saves are kept, only from the game, and not for ever", async () => {
   await s.env.DB.prepare("INSERT INTO saves VALUES ('old', 'x', 1, ?)").bind(Date.now() - 366 * 864e5).run(); await send(s, "/save", { key, save, rev: 0 }); assert.equal((await s.env.DB.prepare("SELECT COUNT(*) AS n FROM saves").first()).n, 1);
   const w = newWords(), st = mergeSave({ cloud: { words: w, rev: 3, at: 5, mark: "abc" } }); assert.deepEqual(st.cloud, { words: w, rev: 3, at: 5, mark: "abc" }); assert.equal(mergeSave({ cloud: { words: "a b c" } }).cloud.words, "");
   assert.ok(!atob(toCode(st).split(".")[1].replace(/-/g, "+").replace(/_/g, "/")).includes(w), "the words are never sent"); assert.ok(!("cloud" in fromCode(toCode(st))));
+});
+
+test("a week runs from Monday, adds up every first try, and says where you stand", async () => {
+  assert.equal(dateOf(weekStart(1)), "21 December 2026"); for (let d = 1; d < 400; d++) { const s = weekStart(d); assert.ok(s <= d && d < s + 7); assert.equal(new Date(dateOf(s) + " UTC").getUTCDay(), 1); }
+  const s = server(), put = (id, d, score, won = 0, at = 1) => s.env.DB.prepare("INSERT INTO entries VALUES (?, ?, 'Old Wick', ?, 100, 1, 0, ?, ?)").bind(d, id, score, won, at).run(), ask = (d, id) => send(s, "/week", { day: d, id }), a = newId(), b = newId();
+  const m = weekStart(30); await put(a, m, 3000, 1); await put(a, m + 6, 2000); await put(b, m + 1, 4500); await put(b, m + 7, 9000); await put(b, m - 1, 9000);
+  const r = (await ask(m + 3, a)).body; assert.equal(r.day, m); assert.equal(r.total, 2); assert.equal(r.place, 1); assert.deepEqual(r.rows.map((x) => [x.score, x.nights, x.dawns, !!x.me]), [[5000, 2, 1, true], [4500, 1, 0, false]]); assert.ok(!JSON.stringify(r).includes(a));
+  for (let i = 0; i < 25; i++) await put(newId(), m, 6000 + i); const low = (await ask(m, b)).body; assert.equal(low.place, 27); assert.equal(low.rows.length, 20); assert.equal(low.total, 27); assert.equal((await ask(m)).body.place, undefined);
+  assert.deepEqual((await ask(900)).body, { day: weekStart(900), total: 0, rows: [] }); assert.equal((await ask(0)).status, 400); assert.equal((await send(s, "/week", { day: 5 }, "https://elsewhere.test")).status, 403);
+});
+
+test("the copy kept on the device lists everything the game loads", async () => {
+  const { offline } = await import("../scripts/offline.mjs"), { fresh } = await offline(); assert.ok(fresh, "run npm run offline");
 });

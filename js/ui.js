@@ -2,7 +2,8 @@
 import { weapons, evolutions, charms, keepers, omens, nights, chandlery, upgradeCost, NIGHT_LENGTH, MAX_LEVEL, PATH_LEVEL } from "./engine/data.js";
 import { relics, rarities, RANKS } from "./engine/relics.js";
 import { places, placeIds } from "./engine/places.js";
-import { dayNumber, dateOf, dailyNight, playedDaily, hoursLeft } from "./daily.js";
+import { app } from "./app.js";
+import { dayNumber, weekStart, dateOf, dailyNight, playedDaily, hoursLeft } from "./daily.js";
 import { BOARD } from "./board.js";
 import { crestOf, withTag } from "./names.js";
 import { pages, TOTAL, REWARD, foundIn, foundAll } from "./register.js";
@@ -85,8 +86,8 @@ export function createUi({ store, sprites, act }) {
       show(`<div class="title"><header><h1 class="wordmark" aria-label="Tallow"><canvas></canvas><i class="flame"></i><i class="flame"></i></h1><p>Keep the lamp lit until dawn.</p></header>
         <nav><button data-mat="skin" class="btn main" type="button" data-first data-do="setup">Go outside</button>
         <button data-mat="leather" class="btn" type="button" data-do="daily">Daily night ${zero(dayNumber())}${playedDaily(store, dayNumber()) ? ", played" : ""}</button>${BOARD ? `<small class="soft why">Same for everyone. Scores go on the leaderboard.</small>` : ""}
-        <div>${BOARD ? `<button class="btn bare" type="button" data-do="board:${dayNumber()}">Leaderboard</button>` : ""}<button class="btn bare" type="button" data-do="shop">Chandlery</button><button class="btn bare" type="button" data-do="register">Collection</button><button class="btn bare" type="button" data-do="goals">Goals</button><button class="btn bare" type="button" data-do="help">How to survive</button><button class="btn bare" type="button" data-do="best">Best nights</button><button class="btn bare" type="button" data-do="settings">Settings</button></div>
-        <span class="soft">${b ? `Best: ${b.won ? `reached dawn, ${nights[b.night]?.name ?? ""}` : `held for ${clock(b.t)}`}` : "Nobody has come back yet."}</span><small class="version">Version ${VERSION}</small></nav></div>`, { mode: "clear" });
+        <div>${BOARD ? `<button class="btn bare" type="button" data-do="board:${dayNumber()}">Leaderboard</button>` : ""}<button class="btn bare" type="button" data-do="shop">Chandlery</button><button class="btn bare" type="button" data-do="register">Collection</button><button class="btn bare" type="button" data-do="goals">Goals</button><button class="btn bare" type="button" data-do="help">How to survive</button><button class="btn bare" type="button" data-do="best">Best nights</button><button class="btn bare" type="button" data-do="settings">Settings</button>${app.install ? `<button class="btn bare" type="button" data-do="install">Install</button>` : ""}</div>
+        ${app.update ? `<button class="btn bare new" type="button" data-do="renew">A new version is ready. Load it</button>` : ""}<span class="soft">${b ? `Best: ${b.won ? `reached dawn, ${nights[b.night]?.name ?? ""}` : `held for ${clock(b.t)}`}` : "Nobody has come back yet."}</span><small class="version">Version ${VERSION}</small></nav></div>`, { mode: "clear" });
       const at = drawWordmark(screen.querySelector(".wordmark canvas"));
       screen.querySelectorAll(".flame").forEach((f, i) => { f.style.left = `${at[i][0]}%`; f.style.top = `${at[i][1]}%`; });
     },
@@ -165,8 +166,8 @@ export function createUi({ store, sprites, act }) {
       const me = store.board, own = me.name && me.id;
       const ask = mine && !sent && !b.wait ? own ? `<div class="row"><button data-mat="skin" class="btn main" type="button" data-do="sign:${me.name}">Add my score as ${withTag(me.name, me.tag)}</button></div><p class="soft">After this, your first try each night goes up by itself.</p>` : `<h2>Put your name on it</h2><p>Your score is <strong>${n(mine.score)}</strong>. Choose who you are. The name stays yours, with a number of its own.</p><div class="row names">${b.names.map((x) => `<button data-mat="leather" class="btn" type="button" data-do="sign:${x}">${x}</button>`).join("")}<button class="btn bare" type="button" data-do="names">Other names</button></div><p class="soft">This sends that name, your result, and a random number that stands for you. Nothing else. After this, your first try each night goes up by itself, until you say stop here.</p>` : "";
       const stop = own && !b.wait ? `<div class="row">${me.auto ? `<button class="btn bare" type="button" data-do="hush">Stop adding my scores</button>` : ""}<button class="btn bare" type="button" data-do="leave">Take my name off for good</button></div>` : "";
-      const rows = d?.rows.map((r, i) => `<tr${r.me ? ` class="me" aria-current="true"` : ""}><td>${i + 1}</td><td>${crest(r)}${withTag(r.name, r.tag).replace(/ (#\d+)$/, " <small>$1</small>")}${r.me ? "<i> (you)</i>" : ""}</td><td>${r.won ? `Dawn, ${clock(r.t)}` : `Held ${clock(r.t)}`}</td><td>${n(r.kills)}</td><td>${n(r.score)}</td></tr>`).join("");
-      show(`<div data-mat="leather" class="sheet" id="board"><h1>Leaderboard</h1><p class="soft">Daily night ${b.day}, ${dateOf(b.day)}.${d ? ` ${n(d.total)} ${d.total === 1 ? "name" : "names"} on it.` : ""}</p>
+      const rows = d?.rows.map((r, i) => `<tr${r.me ? ` class="me" aria-current="true"` : ""}><td>${i + 1}</td><td>${who(r)}</td><td>${r.won ? `Dawn, ${clock(r.t)}` : `Held ${clock(r.t)}`}</td><td>${n(r.kills)}</td><td>${n(r.score)}</td></tr>`).join("");
+      show(`<div data-mat="leather" class="sheet" id="board"><h1>Leaderboard</h1>${tabs(b.day, false)}<p class="soft">Daily night ${b.day}, ${dateOf(b.day)}.${d ? ` ${n(d.total)} ${d.total === 1 ? "name" : "names"} on it.` : ""}</p>
         <div role="status">${b.error ? `<p>${b.error}</p>` : b.wait ? `<p>Reading the names.</p>` : ""}${d?.place ? `<p>You are <strong>number ${d.place}</strong> of ${n(d.total)}, as ${crest(me)}${withTag(me.name, me.tag)}.</p>` : ""}</div>${ask}
         ${d ? (rows ? `<div class="scroll"><table class="board"><tr><th></th><th>Name</th><th>Outcome</th><th>Put down</th><th>Score</th></tr>${rows}</table></div>` : `<p>Nobody has written on it yet.</p>`) : ""}
         ${!mine ? `<p>Only the <strong>daily night</strong> goes on here. It is the same for everyone, and nothing you bought comes with you, so the scores are fair.</p>` : ""}
@@ -190,6 +191,23 @@ export function createUi({ store, sprites, act }) {
     },
     settings() {
       show(`<div data-mat="leather" class="sheet"><h1>Settings</h1>${settingRows()}<div class="row"><button data-mat="skin" class="btn main" type="button" data-first data-do="title">Done</button>${BOARD ? `<button data-mat="leather" class="btn" type="button" data-do="safe">Keep progress safe</button>` : ""}<button data-mat="leather" class="btn" type="button" data-do="carry">Move progress</button><button class="btn bare" type="button" data-do="wipe">Erase all progress</button></div></div>`, { mode: "solid" });
+    },
+    /** The same names, with a whole week added up. */
+    week(b) {
+      const d = b.data, me = store.board, n = (x) => x.toLocaleString("en");
+      const rows = d?.rows.map((r, i) => `<tr${r.me ? ` class="me" aria-current="true"` : ""}><td>${i + 1}</td><td>${who(r)}</td><td>${r.nights} of 7</td><td>${r.dawns}</td><td>${n(r.score)}</td></tr>`).join("");
+      show(`<div data-mat="leather" class="sheet" id="week"><h1>Leaderboard</h1>${tabs(b.day, true)}<p class="soft">The week from ${dateOf(weekStart(b.day))}.${d ? ` ${n(d.total)} ${d.total === 1 ? "name" : "names"} on it.` : ""} It starts again on Monday.</p>
+        <div role="status">${b.error ? `<p>${b.error}</p>` : b.wait ? `<p>Reading the names.</p>` : ""}${d?.place ? `<p>You are <strong>number ${d.place}</strong> of ${n(d.total)}, as ${crest(me)}${withTag(me.name, me.tag)}.</p>` : ""}</div>
+        ${d ? (rows ? `<div class="scroll"><table class="board"><tr><th></th><th>Name</th><th>Nights</th><th>Dawns</th><th>Score</th></tr>${rows}</table></div>` : `<p>Nobody has written on it yet.</p>`) : ""}
+        <p>Your score from each <strong>daily night</strong> this week is added up. One bad night costs you little, and every night you play helps.</p>
+        <div class="row">${b.error ? `<button data-mat="leather" class="btn" type="button" data-do="week:${b.day}">Try again</button>` : ""}<button data-mat="skin" class="btn main" type="button" data-first data-do="title">Done</button></div></div>`, { mode: "solid" });
+    },
+    /** iPhones will not do it for you, and keep the app's progress apart from Safari's. */
+    install() {
+      show(`<div data-mat="leather" class="sheet"><h1>Put it on your phone</h1><p>Tallow can sit with your other apps, fill the whole screen, and open without a connection.</p>
+        <ol class="steps"><li>Open this page in <strong>Safari</strong>.</li><li>Press the <strong>Share</strong> button.</li><li>Choose <strong>Add to Home Screen</strong>.</li></ol>
+        <h2>Bring your progress with you</h2><p>${!BOARD ? `Copy your code from Move progress first. The app starts empty, and you can load it there.` : store.cloud.words ? `The app starts empty. When it opens, go to Settings, then Keep progress safe, and type your six words.` : `The app starts empty. Get your six words first, then type them in the app under Settings, Keep progress safe.`}</p>
+        <div class="row">${BOARD ? `<button data-mat="leather" class="btn" type="button" data-do="safe">${store.cloud.words ? "See my six words" : "Get six words"}</button>` : `<button data-mat="leather" class="btn" type="button" data-do="carry">Move progress</button>`}<button data-mat="skin" class="btn main" type="button" data-first data-do="title">Back</button></div></div>`, { mode: "solid" });
     },
     /** Online saves: off, or on with the six words showing. */
     safe() {
@@ -248,6 +266,8 @@ export function createUi({ store, sprites, act }) {
   const score = (r) => `<p>Your score is <strong>${r.score.toLocaleString("en")}</strong>: ${r.won ? `dawn in ${clock(r.t)}` : `held for ${clock(r.t)}`}, ${r.kills.toLocaleString("en")} put down, ${r.bosses} of 2 bosses.${store.daily.streak > 1 ? ` ${store.daily.streak} days in a row.` : ""} Your best is ${store.daily.best.toLocaleString("en")}.</p>`;
   const shareButton = (day) => `<button data-mat="leather" class="btn" type="button" data-do="share:${day}">Share result</button>`;
   const crest = ({ name, tag }) => { const c = crestOf(name, tag); return `<span class="crest" style="background:${c.cloth}" aria-hidden="true">${icon(c.mark)}</span>`; };
+  const who = (r) => `${crest(r)}${withTag(r.name, r.tag).replace(/ (#\d+)$/, " <small>$1</small>")}${r.me ? "<i> (you)</i>" : ""}`;
+  const tabs = (day, week) => `<div class="tabs">${[["board", "Tonight"], ["week", "This week"]].map(([to, name], i) => `<button type="button" class="tab" aria-pressed="${week === !!i}" data-do="${to}:${day}">${name}</button>`).join("")}</div>`;
   const boardButton = (day) => (BOARD ? `<button data-mat="leather" class="btn" type="button" data-do="board:${day}">Leaderboard</button>` : "");
   const shareNote = `<p id="shared" role="status"></p><textarea id="result" rows="5" readonly hidden aria-label="Your result"></textarea>`;
 

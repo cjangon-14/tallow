@@ -10,6 +10,8 @@ const MONTHS = ["January", "February", "March", "April", "May", "June", "July", 
 export const dayNumber = (now = new Date()) => Math.max(1, Date.UTC(now.getFullYear(), now.getMonth(), now.getDate()) / DAY - FIRST + 1);
 /** The same count by the server's clock, which has no idea where anybody is. */
 export const utcDay = (now = Date.now()) => Math.floor(now / DAY) - FIRST + 1;
+/** Weeks run from Monday to Sunday. Gives the first of its days, which may be before the first daily night. */
+export const weekStart = (day) => day - ((((day + 1) % 7) + 7) % 7);
 export const dateOf = (day) => { const d = new Date((FIRST + day - 1) * DAY); return `${d.getUTCDate()} ${MONTHS[d.getUTCMonth()]} ${d.getUTCFullYear()}`; };
 export const hoursLeft = (now = new Date()) => (new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1) - now) / 36e5;
 

@@ -11,7 +11,7 @@ const whole = (n) => (Number.isInteger(n) && n >= 0 ? n : 0);
 /** Only what the page expects, whatever came back. */
 export const cleanBoard = (raw) => ({
   total: whole(raw?.total), place: whole(raw?.place), you: isName(raw?.you?.name) ? { name: raw.you.name, tag: tagOf(raw.you.tag) } : null,
-  rows: (Array.isArray(raw?.rows) ? raw.rows : []).filter((r) => r && isName(r.name)).slice(0, 20).map((r) => ({ name: r.name, tag: tagOf(r.tag), score: whole(r.score), t: whole(r.t), kills: whole(r.kills), won: !!r.won, me: !!r.me })),
+  rows: (Array.isArray(raw?.rows) ? raw.rows : []).filter((r) => r && isName(r.name)).slice(0, 20).map((r) => ({ name: r.name, tag: tagOf(r.tag), score: whole(r.score), t: whole(r.t), kills: whole(r.kills), nights: whole(r.nights), dawns: whole(r.dawns), won: !!r.won, me: !!r.me })),
 });
 
 async function ask(path, options) {
@@ -23,6 +23,7 @@ export const readBoard = (day) => ask(`/board?day=${day}`);
 /** Sending the same night twice changes nothing. It only says where you stand now. */
 export const sendScore = (who, { day, score, t, kills, bosses, won }) => ask("/score", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ id: who.id, name: who.name, day, score, t, kills, bosses, won }) });
 
+export const readWeek = (day, id) => ask("/week", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ day, id }) });
 export const leaveBoard = (id) => ask("/leave", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ id }) });
 
 export function newId() {

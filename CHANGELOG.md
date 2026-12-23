@@ -3,6 +3,14 @@
 To release a version: add a section here, then change the number in `js/version.js` and `package.json`.
 Fixes raise the last number (1.0.1), new content the middle one (1.1.0), and a big overhaul the first (2.0.0).
 
+## 2.12.0 (23 December 2026)
+
+Somewhere to come back to.
+
+- A weekly leaderboard that adds up your daily nights from Monday to Sunday
+- Put Tallow on your home screen, where it fills the whole screen
+- The game opens and plays without a connection, and tells you when a new version is ready
+
 ## 2.11.1 (23 December 2026)
 
 - The title screen says which night goes on the leaderboard, and has a way straight to it

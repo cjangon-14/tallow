@@ -2,11 +2,12 @@
  * The board for the daily night, and progress for those who want it kept, as a Cloudflare Worker with a D1 database.
  *   GET  /board?day=N   the best twenty
  *   POST /score         adds a first try, and says where it stands
+ *   POST /week          every score from Monday to Sunday, added up
  *   POST /leave         takes a player and everything they scored off the board
  *   POST /save, /load, /forget   one save for each set of six words
  */
 import { isName } from "../js/names.js";
-import { utcDay, scoreOf } from "../js/daily.js";
+import { utcDay, scoreOf, weekStart } from "../js/daily.js";
 
 const TOP = 20, KEEP = 30, FULL = 3000, YEAR = 365 * 864e5;
 const BIGGEST = 20000, SAVES = 10000;
@@ -38,6 +39,15 @@ async function board(db, day, id = null) {
     if (mine) out.place = 1 + (await db.prepare("SELECT COUNT(*) AS n FROM entries WHERE day = ?1 AND (score > ?2 OR (score = ?2 AND at < ?3))").bind(day, mine.score, mine.at).first()).n;
   }
   return out;
+}
+
+/** Read once, however many people are asking about their place. */
+async function week(db, day, id) {
+  const from = weekStart(day), { results } = await db.prepare(`WITH sums AS (SELECT id, MAX(name) AS name, SUM(score) AS score, COUNT(*) AS nights, SUM(won) AS dawns, MAX(at) AS last FROM entries WHERE day BETWEEN ?1 AND ?1 + 6 GROUP BY id),
+    placed AS (SELECT *, ROW_NUMBER() OVER (ORDER BY score DESC, last) AS place, COUNT(*) OVER () AS total FROM sums)
+    SELECT w.id, w.name, p.tag, w.score, w.nights, w.dawns, w.place, w.total FROM placed w LEFT JOIN players p ON p.id = w.id WHERE w.place <= ?2 OR w.id = ?3 ORDER BY w.place`).bind(from, TOP, id).all();
+  const mine = results.find((r) => r.id === id);
+  return { day: from, total: results[0]?.total ?? 0, ...(mine ? { place: mine.place } : {}), rows: results.filter((r) => r.place <= TOP).map(({ id: who, total, place, ...r }) => ({ ...r, ...(who === id ? { me: true } : {}) })) };
 }
 
 /** The name and number that belong to this player, given out the first time they are seen. */
@@ -91,7 +101,7 @@ export default {
         return int(day, 1, 1e6) ? say(200, await board(env.DB, day), { "Cache-Control": "public, max-age=15" }) : say(400, { error: "bad day" });
       }
       const quiet = { "Cache-Control": "no-store" }, keeps = Object.hasOwn(saves, pathname);
-      if (request.method === "POST" && (keeps || pathname === "/score" || pathname === "/leave")) {
+      if (request.method === "POST" && (keeps || ["/score", "/leave", "/week"].includes(pathname))) {
         if (!ours) return say(403, { error: "not from here" });
         const text = await request.text(), today = utcDay();
         let e = null;
@@ -101,6 +111,7 @@ export default {
           const [status, body] = await saves[pathname](env.DB, e);
           return say(status, body, quiet);
         }
+        if (pathname === "/week") return int(e?.day, 1, 1e6) ? say(200, await week(env.DB, e.day, hex(e.id, 32) ? e.id : ""), quiet) : say(400, { error: "bad day" });
         if (pathname === "/leave") {
           if (!hex(e?.id, 32)) return say(400, { error: "nobody" });
           await env.DB.batch(["DELETE FROM entries WHERE id = ?", "DELETE FROM players WHERE id = ?"].map((sql) => env.DB.prepare(sql).bind(e.id)));
