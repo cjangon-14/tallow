@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { createRun, step, choose, reroll, closeReliquary, stubsEarned, STEP } from "../js/engine/world.js";
-import { weapons, evolutions, charms, enemies, keepers, omens, nights, chandlery, MAX_LEVEL, MAX_WEAPONS, MAX_CHARMS, MAX_ENEMIES, NIGHT_LENGTH } from "../js/engine/data.js";
+import { weapons, evolutions, charms, enemies, keepers, omens, nights, chandlery, MAX_LEVEL, MAX_WEAPONS, MAX_CHARMS, MAX_ENEMIES, NIGHT_LENGTH, BOSS_TIME } from "../js/engine/data.js";
 import { applyUpgrade, canEvolve, drawOffers, openReliquary, recalc, upgradePool, xpNeed } from "../js/engine/upgrades.js";
 import { spawnEnemy, hurtEnemy, dropTallow, enemyScale } from "../js/engine/combat.js";
 import { botInput, botChoice } from "../js/engine/bot.js";
@@ -170,7 +170,7 @@ test("damage respects the moment of mercy, relight works once, then the run ends
 });
 
 test("bosses arrive on time and killing Mother Render wins", () => {
-  const r = quietRun(); r.player.hp = r.player.maxHp = 1e6; r.t = NIGHT_LENGTH - 0.01; r.director.deacon = true; r.plan.elites = [];
+  const r = quietRun(); r.player.hp = r.player.maxHp = 1e6; r.t = NIGHT_LENGTH - 0.01; r.director.midBoss = true; r.plan.elites = [];
   step(r, STEP);
   const boss = r.bosses[0]; assert.equal(boss.type, "render");
   hurtEnemy(r, boss, 1e9); step(r, STEP);
@@ -296,4 +296,27 @@ test("the ones that belong to a place attack in their own way", () => {
     assert.ok(seen.has(sign) && seen.has("hurt"), type); assert.equal(held, type === "drowned");
     if (type === "melted") { r.zones.length = 0; hurtEnemy(r, e, 1e6); assert.ok(r.zones.some((z) => z.kind === "wax")); }
   }
+});
+
+test("each place sends its own boss half way, and it leaves a chest", () => {
+  for (const id of placeIds) {
+    const r = quietRun({ place: id }); r.player.hp = r.player.maxHp = 1e6; r.plan.elites = []; r.t = BOSS_TIME - 0.01; r.director.boxT = 1e9; step(r, STEP); step(r, STEP);
+    assert.deepEqual(r.bosses.map((b) => b.type), [places[id].boss]);
+    hurtEnemy(r, r.bosses[0], 1e9); assert.equal(r.drops.filter((d) => d.kind === "reliquary").length, 1);
+  }
+});
+
+test("the Ferryman ropes, dives and floods; the Overseer lights every grate at once", () => {
+  const watch = (place, type, secs, each) => {
+    const r = quietRun({ place }); r.weapons = []; r.player.hp = r.player.maxHp = 1e7; const e = spawnEnemy(r, type, 150, 0), seen = new Set();
+    for (let i = 0; i < secs / STEP; i++) { step(r, STEP); r.player.hp = 1e7; for (const x of r.events) seen.add(x.state ?? x.t); r.events.length = 0; each(r, e); }
+    return seen;
+  };
+  let hauled = false, wet = false, under = false, lit = false;
+  const f = watch("fen", "ferryman", 26, (r, e) => { hauled ||= !!r.pull; wet ||= r.floods.length > 0 && r.near.length > 0; if (e.hidden) { const hp = e.hp; hurtEnemy(r, e, 50); under ||= e.hp === hp; } });
+  for (const s of ["wind", "cast", "sink", "gone", "rise", "call", "flood", "net"]) assert.ok(f.has(s), s);
+  assert.ok(hauled && wet && under);
+  const o = watch("works", "overseer", 20, (r) => { const all = featuresIn(r, -700, -700, 700, 700), u = r.clock - r.stoke; if (u > 1.7 && u < 2.8) lit = all.length > 3 && all.every((v) => grate(v, r.clock).burn > 0); else if (u > 0.2 && u < 1.5) assert.ok(all.every((v) => grate(v, r.clock).glow > 0 && !grate(v, r.clock).burn)); });
+  for (const s of ["breath", "stamp", "slam", "stoke", "charge"]) assert.ok(o.has(s), s);
+  assert.ok(lit);
 });

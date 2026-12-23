@@ -6,9 +6,9 @@
 import { eachInCircle, hurtEnemy, enemyScale } from "./combat.js";
 
 export const places = {
-  yard: { name: "The Churchyard", text: "They were buried here once.", own: ["bearer", "under", "saint"] },
-  fen: { name: "The Sunken Fen", text: "Deep water slows you. The Drowned like it.", own: ["drowned", "stilt"], feature: "pool", chunk: 330, share: 0.72, r: [54, 98] },
-  works: { name: "The Rendering House", text: "Stay off the grates when they glow.", own: ["stoker", "melted"], feature: "vent", chunk: 350, share: 0.7, r: [42, 56] },
+  yard: { name: "The Churchyard", text: "They were buried here once.", boss: "deacon", own: ["bearer", "under", "saint"] },
+  fen: { name: "The Sunken Fen", text: "Deep water slows you. The Drowned like it.", boss: "ferryman", own: ["drowned", "stilt"], feature: "pool", chunk: 330, share: 0.72, r: [54, 98] },
+  works: { name: "The Rendering House", text: "Stay off the grates when they glow.", boss: "overseer", own: ["stoker", "melted"], feature: "vent", chunk: 350, share: 0.7, r: [42, 56] },
 };
 export const placeIds = Object.keys(places);
 
@@ -29,8 +29,10 @@ export function featuresIn(run, x0, y0, x1, y1) {
     const k = ((h >>> 24) & 255) / 256, r = at.r[0] + (at.r[1] - at.r[0]) * k;
     // Nobody starts the night standing in one.
     if (x < x0 || x > x1 || y < y0 || y > y1 || Math.hypot(x, y) < r + 70) continue;
-    out.push({ kind: at.feature, x, y, r, off: k * CYCLE, turn: h & 1 });
+    out.push({ kind: at.feature, x, y, r, off: k * CYCLE, turn: h & 1, stoke: run.stoke });
   }
+  // Water the Ferryman has let in. It rises, stays a while, and drains.
+  for (const f of run.floods) if (f.x > x0 && f.x < x1 && f.y > y0 && f.y < y1) out.push({ kind: "pool", ...f, r: f.R * Math.max(0.05, Math.min(1, (run.clock - f.born) / 0.9, (f.until - run.clock) / 0.9)) });
   return out;
 }
 
@@ -38,13 +40,15 @@ export const inPool = (f, x, y) => ((x - f.x) / f.r) ** 2 + ((y - f.y) / (f.r * 
 
 /** 0 while cold. `glow` climbs to 1 as a warning, then `burn` runs from 0 to 1. */
 export function grate(f, clock) {
-  const u = (clock + f.off) % CYCLE;
+  // Opening the dampers sends every grate through its warning and its fire at once.
+  const since = clock - (f.stoke ?? -99), u = since < CYCLE - GLOW ? GLOW + since : (clock + f.off) % CYCLE;
   return { glow: u < GLOW ? 0 : Math.min(1, (u - GLOW) / (BURN - GLOW)), burn: u < BURN ? 0 : (u - BURN) / (CYCLE - BURN), u };
 }
 
 export function stepPlace(run, dt) {
   const at = places[run.place], p = run.player;
   if (!at.feature) return;
+  if (run.floods.length) run.floods = run.floods.filter((f) => f.until > run.clock);
   if ((run.nearT -= dt) <= 0) { run.nearT = 0.4; run.near = featuresIn(run, p.x - 760, p.y - 760, p.x + 760, p.y + 760); }
   run.beat++;
   if (at.feature === "pool") {

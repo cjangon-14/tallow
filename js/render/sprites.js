@@ -88,19 +88,24 @@ export function buildSprites(scale) {
   }));
   // Each place is drawn the first time a night is spent there.
   const built = {};
-  const land = (id) => (built[id] ??= {
-    ...lands[id],
+  const enemies = {}, land = (id) => (built[id] ??= {
+    ...lands[id], own: Object.assign(enemies, keeps[id]?.()),
     props: map(lands[id].props ?? props, 150, 156, 24, 0.48, lands[id].shade), flats: map(lands[id].flats ?? flats, 116, 84, 42, 0.42, lands[id].shade),
     ground: groundTile(512, lands[id].look),
     pool: id === "fen" ? one(236, 170, 82, pool) : null, vent: id === "works" ? one(112, 82, 41, vent) : null,
   });
-  land("yard");
   const a = (w, h, foot, draw, o) => actor(scale, w, h, foot, draw, o);
   const beats = (n, q = {}) => Array.from({ length: n }, (_, i) => ({ p: (i / n) * TAU, ...q }));
+  // Bosses that only one place needs.
+  const keeps = {
+    fen: () => ({ ferryman: a(384, 250, 24, F.ferryman, { rough: 2, extra: { cast: [F.ferryman, [0.4, 0.8, 1].map((m) => ({ m }))], call: [F.ferryman, [0.5, 1, 1].map((m, i) => ({ m, p: i }))], sink: [F.ferryman, [0.2, 0.5, 0.85].map((s) => ({ s }))], rise: [F.ferryman, [0.7, 0.4, 0.12].map((s) => ({ s, a: 0.5 }))] } }) }),
+    works: () => ({ overseer: a(250, 276, 16, F.overseer, { rough: 2, extra: { stamp: [F.overseer, [1, 2.2, 3.6, 5].map((p) => ({ p, l: 0.35 }))], stoke: [F.overseer, [0.4, 0.85, 1].map((u, i) => ({ u, p: i }))], charge: [F.overseer, beats(6, { l: 1 })] } }) }),
+  };
+  land("yard");
   return {
     scale,
     keepers: Object.fromEntries(["maud", "crake", "isolde"].map((id) => { const s = a(72, 88, 7, keeper(id), { rough: 0.6, wind: false, extra: { idle: [keeper(id), beats(4, { idle: true })] } }); return [id, s]; })),
-    enemies: {
+    enemies: Object.assign(enemies, {
       kneeler: a(104, 96, 8, F.kneeler), chorister: a(92, 68, 8, F.chorister, { rough: 0.7 }), snuffer: a(118, 112, 8, F.snuffer), handmaid: a(130, 84, 10, F.handmaid),
       still: a(92, 100, 8, F.still, { wind: false, extra: { held: [F.still, [0, 1, 2, 3].map((held) => ({ held }))] } }),
       weeper: a(76, 90, 10, F.weeper), tub: a(158, 140, 10, F.tub, { rough: 1.6 }),
@@ -109,7 +114,7 @@ export function buildSprites(scale) {
       saint: a(124, 134, 8, F.saint, { rough: 1.2 }), drowned: a(150, 100, 10, F.drowned), stilt: a(178, 140, 8, F.stilt), stoker: a(140, 108, 8, F.stoker), melted: a(112, 122, 10, F.melted),
       deacon: a(300, 236, 20, F.deacon("walk"), { rough: 2, wind: false, extra: { reach: [F.deacon("reach"), WIND.map((w) => ({ w }))], lunge: [F.deacon("reach"), HIT.map((k) => ({ a: k }))], spent: [F.deacon("spent"), beats(4)], sermon: [F.deacon("sermon"), beats(4)] } }),
       render: a(272, 220, 16, F.render(false), { rough: 2.4, walk: 6, wind: false, extra: { open: [F.render(true), [0.3, 0.7, 1, 0.85].map((w, i) => ({ w, p: i * 1.5 }))] } }),
-    },
+    }),
     land,
     items: map(items, 50, 68, 20),
     light: soft(256, [[0, "rgba(0,0,0,1)"], [0.42, "rgba(0,0,0,0.98)"], [0.66, "rgba(0,0,0,0.72)"], [0.84, "rgba(0,0,0,0.25)"], [1, "rgba(0,0,0,0)"]]),

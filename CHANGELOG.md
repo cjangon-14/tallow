@@ -3,6 +3,14 @@
 To release a version: add a section here, then change the number in `js/version.js` and `package.json`.
 Fixes raise the last number (1.0.1), new content the middle one (1.1.0), and a big overhaul the first (2.0.0).
 
+## 2.4.0 (23 December 2026)
+
+Every place has its own boss, half way through the night.
+
+- The Ferryman, in the Sunken Fen: he ropes you in, goes under and comes up beneath you, and floods the ground so the Drowned can swim to you
+- The Overseer, in the Rendering House: he breathes fire, stamps, and lights every grate in the house before he charges
+- The Long Deacon now keeps to the Churchyard. Mother Render still ends the night everywhere
+
 ## 2.3.0 (23 December 2026)
 
 Three places to spend the night, chosen at random and never the same one twice in a row.

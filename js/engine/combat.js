@@ -77,7 +77,7 @@ function killEnemy(run, e) {
   const def = DEFS[e.type];
   run.events.push({ t: "die", type: e.type, x: e.x, y: e.y, r: e.r, face: e.face, elite: !!e.elite, boss: e.boss });
   if (def.xp) dropTallow(run, e.x, e.y, def.xp * (e.elite ? 6 : 1));
-  if (e.elite || e.type === "deacon") run.drops.push(drop("reliquary", e.x, e.y, e.boss ? 1 : 0));
+  if (e.elite || (e.boss && e.type !== "render")) run.drops.push(drop("reliquary", e.x, e.y, e.boss ? 1 : 0));
   relicDeaths(run, e);
   if (e.type === "tub") {
     for (let i = 0; i < 4; i++) {

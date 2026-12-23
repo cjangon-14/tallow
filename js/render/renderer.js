@@ -18,10 +18,11 @@ const EYES = {
   still: [[18, -74, 7, 1], [18, -67, 7, 1]], weeper: [[2.7, -55, 6, 0.75], [7, -55, 6, 0.75]], tub: [[7, -91, 7, 0.8], [14, -91, 7, 0.8]],
   deacon: [[-1.5, -167, 14, 1], [9.5, -167, 14, 1]], chorister: [[1, -32, 6, 0.24]],
   bearer: [[18, -66, 6, 0.8], [23, -65, 6, 0.8]], wife: [[2, -86, 9, 1], [8.5, -86, 9, 1], [0, -30, 26, 0.32]], blister: [[0, -28, 20, 0.35]],
+  ferryman: [[37, -157, 9, 1], [48, -155, 9, 1]], overseer: [[19, -170, 8, 1], [29, -169, 8, 1], [16, -80, 44, 0.45]],
   saint: [[3, -76, 6, 0.8], [8, -76, 6, 0.8]], drowned: [[18, -65, 6, 0.8], [23, -64, 6, 0.8]], stilt: [[33, -98, 7, 1]], stoker: [[8, -69, 8, 1], [14, -68, 8, 1], [4, -34, 18, 0.5]], melted: [[4, -72, 13, 0.8]],
 };
 const TOP = { kneeler: 74, chorister: 38, snuffer: 86, handmaid: 42, still: 82, weeper: 70, tub: 102, bearer: 98, wife: 98, saint: 100, drowned: 78, stilt: 112, stoker: 82, melted: 76 };
-const GAIT = { chorister: 18, snuffer: 9, handmaid: 15, weeper: 7, tub: 6, deacon: 9, render: 4, bearer: 9, wife: 6, blister: 15, saint: 4, drowned: 9, stilt: 8, stoker: 8, melted: 7 }; // frames a second
+const GAIT = { chorister: 18, snuffer: 9, handmaid: 15, weeper: 7, tub: 6, deacon: 9, render: 4, bearer: 9, wife: 6, blister: 15, saint: 4, drowned: 9, stilt: 8, stoker: 8, melted: 7, ferryman: 6, overseer: 8 }; // frames a second
 const at = (list, k) => list[clamp(Math.floor(k * list.length), 0, list.length - 1)];
 
 /** Which drawing something is, right now. */
@@ -33,6 +34,7 @@ function pose(e, s, time, frozen) {
     if (e.state === "lunge") return at(S.lunge, 1 - e.st / 0.5);
     if (S[e.state]) return S[e.state][Math.floor(time * 7) % S[e.state].length];
   }
+  if ((e.type === "ferryman" || e.type === "overseer") && S[e.state] && !/walk|wind|hit/.test(e.state)) return e.state === "charge" ? S.charge[Math.floor(time * 13) % 6] : at(S[e.state], k);
   if (e.type === "under") {
     // Up through the ground, a while in the open, and down again.
     const out = Math.min(e.max - e.st, e.st) / 0.24;
@@ -97,7 +99,8 @@ export function createRenderer(canvas, sprites, settings) {
     else if (e.t === "slam") { fx.push({ k: "slam", x: e.x, y: e.y, r: e.r, t: 0, life: 0.5 }); puff(e.x, e.y, 14, "#6b5a40", 190, 3.2, 0.55); shake = Math.max(shake, 8); }
     else if (e.t === "pop") { fx.push({ k: "slam", x: e.x, y: e.y, r: e.r, t: 0, life: 0.4 }); fx.push({ k: "burst", x: e.x, y: e.y - 14, r: e.r, t: 0, life: 0.3 }); puff(e.x, e.y, 9, "#8c2416", 170, 3.6, 0.6, 30); puff(e.x, e.y, 5, "#e8a04a", 150, 3, 0.5, 30); shake = Math.max(shake, 4); }
     else if (e.t === "splat") puff(e.x, e.y, 9, "#d8c48a", 110, 3, 0.5, 30);
-    else if (e.t === "grab" || e.t === "stab") fx.push({ k: "strike", x: e.x, y: e.y, a: e.a, len: e.len, t: 0, life: 0.22 });
+    else if (e.t === "grab" || e.t === "stab" || e.t === "net") fx.push({ k: "strike", x: e.x, y: e.y, a: e.a, len: e.len, t: 0, life: 0.22 });
+    else if (e.t === "stoke" || e.t === "flood" || e.t === "rage") shake = Math.max(shake, 10);
     else if (e.t === "vent") { puff(e.x, e.y, 14, "#f0913a", 130, 3, 0.7, 110); if (Math.hypot(e.x - p.x, e.y - p.y) < 260) shake = Math.max(shake, 3); }
     else if (e.t === "wade") puff(e.x, e.y + 8, 8, "#5d7566", 90, 2.6, 0.5, 40);
     else if (e.t === "thorns") { fx.push({ k: "thorns", x: e.x, y: e.y, r: e.r, t: 0, life: 0.38, q: Math.random() * TAU }); puff(e.x, e.y, 10, "#96200f", 190, 3, 0.45, 30); }
@@ -223,7 +226,7 @@ export function createRenderer(canvas, sprites, settings) {
       if (v.e?.hidden) continue;
       const dx = v.x - px, dy = (v.py ?? v.y) - py, dist = Math.hypot(dx, dy);
       if (dist > L * 1.15 || (v.e && dawn > 0)) continue;
-      const r = v.e ? v.e.r : 11, len = (r * 1.6 + dist * 0.42) * (v.e?.type === "deacon" ? 2.2 : 1), wide = r * 1.5;
+      const r = v.e ? v.e.r : 11, len = (r * 1.6 + dist * 0.42) * (v.e?.type === "deacon" ? 2.2 : v.e?.boss ? 1.4 : 1), wide = r * 1.5;
       g.save(); g.translate(toX(v.x), toY(v.py ?? v.y)); g.rotate(Math.atan2(dy, dx));
       g.globalAlpha = clamp(1.15 - dist / (L * 1.2), 0, 0.85);
       g.drawImage(sprites.shadow, -r * 0.5 * zoom, (-wide / 2) * zoom, len * zoom, wide * zoom);
@@ -340,7 +343,7 @@ export function createRenderer(canvas, sprites, settings) {
       return;
     }
     const e = v.e, k = e.elite ? 1.5 : 1;
-    if (e.hidden) return mound(e, v.x, v.y);
+    if (e.hidden) return e.type === "ferryman" ? wake(e, v.x, v.y) : mound(e, v.x, v.y);
     const s = sprites.enemies[e.type], img = pose(e, s, time, run.hush > 1.6 && !e.boss);
     if (dawn > 0) {
       // One by one, they lie down.
@@ -353,8 +356,22 @@ export function createRenderer(canvas, sprites, settings) {
     const breathe = e.boss ? 1 + Math.sin(time * 2.2) * 0.014 : 1;
     // Struck things flinch; things about to strike shake.
     const jolt = e.flash > 0 ? (Math.random() - 0.5) * 3 : e.state === "wind" ? Math.sin(time * 60) * 0.9 : 0;
+    // Nothing this big may hide you.
+    const over = e.boss && v.y > cam.y && v.y - cam.y < s.h * 0.75 && Math.abs(v.x - cam.x) < e.r + 45;
+    if (over) g.globalAlpha = 0.5;
     sprite(e.flash > 0.06 && settings.flashes ? struck(img) : img, s, v.x + jolt, v.y + e.r * 0.6, e.face, k * (0.7 + 0.3 * born), breathe);
+    g.globalAlpha = 1;
     if (e.elite) crown(e, v.x, v.y);
+  }
+
+  /** Something very big going past under a film of water. */
+  function wake(e, x, y) {
+    if (dawn > 0) return;
+    const up = e.state === "under" ? 1.4 : 1, r = 46 * up * zoom, X = toX(x), Y = toY(y + 10);
+    g.fillStyle = "rgba(7,13,11,.86)"; g.beginPath(); g.ellipse(X, Y, r, r * 0.55, 0, 0, TAU); g.fill();
+    g.strokeStyle = "#8fa898"; g.lineWidth = 1.6 * zoom;
+    for (let i = 0; i < 3; i++) { const k = (time * 1.1 * up + i / 3) % 1; g.globalAlpha = (1 - k) * 0.6; g.beginPath(); g.ellipse(X, Y, r * (0.4 + k * 1.1), r * (0.22 + k * 0.6), 0, 0, TAU); g.stroke(); }
+    g.globalAlpha = 1; if (Math.random() < 0.3) puff(x, y, 1, "#8fa898", 70, 2.4, 0.5, 50);
   }
 
   /** Something going past underneath: earth heaped up and turning over. */
@@ -394,6 +411,8 @@ export function createRenderer(canvas, sprites, settings) {
 
   function air(run, px, py, a, dt) {
     for (const f of features) if (f.kind === "vent") { const { burn } = grate(f, run.clock); if (burn) blaze(f, burn); }
+    // The rope, while you are on it.
+    if (run.pull) for (const [col, w] of [["#120c08", 5], ["#a8977a", 2.4]]) { g.strokeStyle = col; g.lineWidth = w * zoom; g.beginPath(); g.moveTo(toX(run.pull.x), toY(run.pull.y - 60)); g.quadraticCurveTo(toX((run.pull.x + px) / 2), toY((run.pull.y + py) / 2 - 10), toX(px), toY(py - 16)); g.stroke(); }
     weather(px, py, run.light);
     for (const w of run.weapons) if (w.id === "candles") {
       const s = weaponStats(w), R = s.radius * run.stats.area, im = sprites.items.candle;
@@ -494,7 +513,11 @@ export function createRenderer(canvas, sprites, settings) {
     for (const q of fx) if (q.k === "burst") hole(q.x, q.y, q.r * 1.9, 1 - q.t / q.life);
     for (const it of run.drops) if (it.kind !== "tallow") hole(it.x, it.y - 6, 40 + Math.sin(time * 4 + it.x) * 5, 0.85);
     for (const e of run.enemies) if (e.elite) hole(e.x, e.y - e.r * 2.4, 74, 0.65);
-    for (const b of run.bosses) if (b.type === "render") hole(b.x, b.y - 60, 190, 0.6);
+    for (const b of run.bosses) {
+      if (b.type === "render") hole(b.x, b.y - 60, 190, 0.6);
+      if (b.type === "overseer") hole(b.x + b.face * 14, b.y - 50, b.state === "hit" || b.state === "stoke" ? 200 : 130, 0.75);
+      if (b.type === "ferryman" && !b.hidden) hole(b.x + b.face * 52, b.y - 145, 95, 0.6);
+    }
     for (const c of corpseLights) { c.t -= dt; hole(c.x, c.y, c.r, clamp(c.t, 0, 1)); }
     corpseLights = corpseLights.filter((c) => c.t > 0);
     if (dawn > 0) { d.globalAlpha = dawn; d.fillRect(0, 0, dark.width, dark.height); }

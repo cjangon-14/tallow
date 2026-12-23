@@ -5,7 +5,7 @@
  */
 
 export const NIGHT_LENGTH = 480;     // Mother Render rises at this time
-export const DEACON_TIME = 210;      // mid-run boss
+export const BOSS_TIME = 210;        // the place's own boss, half way through
 export const MAX_WEAPONS = 5;
 export const MAX_CHARMS = 5;
 export const MAX_LEVEL = 5;
@@ -205,6 +205,8 @@ export const enemies = {
   stoker: { name: "Stoker", hp: 74, speed: 46, dmg: 12, r: 15, xp: 4, mass: 2 },
   melted: { name: "Half-Rendered", hp: 54, speed: 50, dmg: 10, r: 15, xp: 3, mass: 1.6 },
   deacon: { name: "The Long Deacon", hp: 5000, speed: 96, dmg: 22, r: 26, xp: 60, mass: 60, boss: true },
+  ferryman: { name: "The Ferryman", hp: 5200, speed: 50, dmg: 22, r: 34, xp: 60, mass: 90, boss: true },
+  overseer: { name: "The Overseer", hp: 6000, speed: 46, dmg: 22, r: 40, xp: 60, mass: 120, boss: true },
   render: { name: "Mother Render", hp: 40000, speed: 34, dmg: 26, r: 62, xp: 0, mass: 900, boss: true },
 };
 

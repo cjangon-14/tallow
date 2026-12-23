@@ -24,8 +24,11 @@ export const arrivals = {
   melted: ["The Half-Rendered", "Mind what they leave on the floor."],
 };
 
+export const rages = { ferryman: "The others in the boat have started to row", overseer: "He has stopped shouting. The pipes are doing it for him" };
 export const bossCards = {
   deacon: ["The Long Deacon", "He would like a word with you."],
+  ferryman: ["The Ferryman", "There is room for one more."],
+  overseer: ["The Overseer", "He would like to know why the fires are low."],
   render: ["Mother Render", "Every candle in this parish was somebody."],
 };
 
@@ -60,6 +63,8 @@ const killers = {
   melted: "You were poured in with the rest.",
   vent: "The floor opened its mouth, and you were standing on it.",
   deacon: "The Long Deacon reached you.",
+  ferryman: "The Ferryman took you across.",
+  overseer: "The Overseer found a use for you.",
   render: "Mother Render has put you with the others.",
   fever: "The fever finished what the dark began.",
 };

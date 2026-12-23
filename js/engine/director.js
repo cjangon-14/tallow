@@ -2,7 +2,7 @@
  * The director paces the night. It decides who comes out of the dark and when,
  * and it spends fear carefully: quiet, a cue, the thing itself, then room to breathe.
  */
-import { DEACON_TIME, NIGHT_LENGTH } from "./data.js";
+import { BOSS_TIME, NIGHT_LENGTH } from "./data.js";
 import { places } from "./places.js";
 import { spawnEnemy, drop } from "./combat.js";
 
@@ -25,7 +25,7 @@ export function planNight(rng, place = "yard") {
 export function createDirector() {
   return {
     spawnT: 0, nextScare: 34, last: null, faces: 0, lastFace: -999, giftT: 14, boxT: 38, calm: 0,
-    pending: [], tension: 0, deacon: false, render: false, seen: {},
+    pending: [], tension: 0, midBoss: false, render: false, seen: {},
   };
 }
 
@@ -126,7 +126,7 @@ export function stepDirector(run, dt) {
   const hour = Math.floor(run.t / 60);
   if (hour > run.plan.hour && hour < 8) { run.plan.hour = hour; run.events.push({ t: "hour", n: hour }); }
 
-  if (!d.deacon && run.t >= DEACON_TIME) { d.deacon = true; bossIn(run, "deacon"); }
+  if (!d.midBoss && run.t >= BOSS_TIME) { d.midBoss = true; bossIn(run, places[run.place].boss); }
   if (!d.render && run.t >= NIGHT_LENGTH) { d.render = true; bossIn(run, "render"); }
   while (run.plan.elites.length && run.t >= run.plan.elites[0]) {
     run.plan.elites.shift();

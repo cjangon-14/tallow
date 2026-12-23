@@ -168,6 +168,7 @@ function present(e) {
   else if (e.t === "guards") ui.caption(text.guards[run.kills % text.guards.length], 3000);
   else if (e.t === "elite") ui.caption("One of them is wearing a crown of candles", 3400);
   else if (e.t === "boss") ui.card(text.bossCards[e.type], 4200);
+  else if (e.t === "rage") ui.caption(text.rages[e.type], 3400);
   else if (e.t === "phase2") ui.caption("She has started to sing with you", 3400);
   else if (e.t === "relight") ui.card(["Relight", "Not yet."]);
   else if (e.t === "dead" || e.t === "won") { mode = "ending"; endT = e.t === "won" ? 5 : 2.6; ui.quiet(); }

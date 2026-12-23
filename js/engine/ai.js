@@ -237,6 +237,16 @@ function separate(run) {
 /* Bosses ----------------------------------------------------------------- */
 const next = (run, e, state, st) => { e.state = state; e.st = st; run.events.push({ t: "bossstate", boss: e.type, state, x: e.x, y: e.y }); };
 
+/** As next, but remembers how long the beat is, so that the drawing can follow it. */
+const beat = (run, e, state, st) => { e.max = st; next(run, e, state, st); };
+function raging(run, e) {
+  // Long enough to read the name before the first blow.
+  if (e.half === undefined) { e.half = false; e.st = 2.2; }
+  const on = e.hp < e.maxHp * 0.5;
+  if (on && !e.half) { e.half = true; run.events.push({ t: "rage", type: e.type, x: e.x, y: e.y }); }
+  return on;
+}
+
 const bosses = {
   /** Circles at the edge of the light, reaches in, tires, then leaves through the dark. */
   deacon(run, e, ux, uy, d, dt) {
@@ -284,6 +294,85 @@ const bosses = {
       }
       next(run, e, "spent", 2.4);
     }
+  },
+
+  /** Stabs with the pole, ropes you in, goes under, and lets the water in behind him. */
+  ferryman(run, e, ux, uy, d, dt) {
+    const p = run.player, rage = raging(run, e), a = Math.atan2(uy, ux);
+    e.st -= dt;
+    if (e.state === "walk") {
+      walk(e, ux, uy, e.speed * (rage ? 1.3 : 1) * (d > 380 ? 4 : d < 80 ? 0.3 : 1), dt);
+      if (e.st > 0 || d > 420) return;
+      e.n = (e.n ?? -1) + 1; e.does = ["pole", "net", "dive", "flood"][e.n % 4];
+      if (e.does === "pole") {
+        for (const o of rage ? [-0.34, 0, 0.34] : [0]) run.strikes.push({ x: e.x, y: e.y, a: a + o, len: 340, w: 19, t: 0.85, max: 0.85, dmg: e.dmg, by: e.type });
+        beat(run, e, "wind", 0.85);
+      } else if (e.does === "net") {
+        run.strikes.push({ x: e.x, y: e.y, a, len: 330, w: 26, t: 0.95, max: 0.95, dmg: e.dmg * 0.4, by: e.type, ev: "net", pull: true });
+        beat(run, e, "cast", 0.95);
+      } else beat(run, e, e.does === "dive" ? "sink" : "call", e.does === "dive" ? 0.6 : 0.9);
+      return;
+    }
+    if (e.state === "gone") {
+      // Under the ground, water or no water, and right behind you.
+      walk(e, ux, uy, Math.min(d * 4, 330), dt);
+      if (e.st > 0) return;
+      run.strikes.push({ x: e.x, y: e.y, r: 84, t: 0.8, max: 0.8, dmg: e.dmg, by: e.type, ev: "erupt" });
+      return beat(run, e, "under", 0.8);
+    }
+    if (e.st > 0) return;
+    const rest = () => beat(run, e, "walk", rage ? 0.9 : 1.6);
+    if (e.state === "wind" || e.state === "cast") return beat(run, e, "hit", 0.4);
+    // Whoever is still on the rope gets a second one.
+    if (e.state === "hit" && e.does === "net" && d < 150) { run.strikes.push({ x: e.x, y: e.y, r: 105, t: 0.9, max: 0.9, dmg: e.dmg, by: e.type, ev: "slam" }); e.does = "slam"; return beat(run, e, "wind", 0.9); }
+    if (e.state === "sink") { e.hidden = true; return beat(run, e, "gone", 1.5); }
+    if (e.state === "under") {
+      e.hidden = false;
+      const n = 16, gap = run.rng.int(n);
+      for (let i = 0; i < n; i++) if ((i - gap + n) % n > 3) { const q = (i / n) * TAU; run.hostile.push({ x: e.x, y: e.y, px: e.x, py: e.y, vx: Math.cos(q) * 118, vy: Math.sin(q) * 118, r: 7, dmg: 11 * run.night.dmg, life: 3, by: e.type }); }
+      return beat(run, e, "rise", 0.5);
+    }
+    if (e.state === "call") {
+      const q = run.rng.next() * TAU;
+      for (let i = 0; i < (rage ? 4 : 3); i++) {
+        const b = q + (i / (rage ? 4 : 3)) * TAU, x = p.x + Math.cos(b) * 125, y = p.y + Math.sin(b) * 105;
+        run.floods.push({ x, y, R: run.rng.range(62, 84), off: i, turn: i & 1, born: run.clock, until: run.clock + 9 });
+        for (let j = 0; j < 2; j++) spawnEnemy(run, "drowned", x + j * 20 - 10, y);
+      }
+      run.nearT = 0; run.events.push({ t: "flood", x: p.x, y: p.y });
+    }
+    rest();
+  },
+
+  /** Breathes, stamps, then opens every damper in the house and comes through the middle. */
+  overseer(run, e, ux, uy, d, dt) {
+    const rage = raging(run, e), a = Math.atan2(uy, ux);
+    e.st -= dt;
+    if (e.state === "walk") {
+      walk(e, ux, uy, e.speed * (rage ? 1.35 : 1) * (d > 380 ? 4 : d < 90 ? 0.3 : 1), dt);
+      if (e.st > 0 || d > 420) return;
+      e.n = (e.n ?? -1) + 1; e.does = ["breath", "stamp", "stoke"][e.n % 3];
+      if (e.does === "breath") {
+        const n = rage ? 3 : 2;
+        for (let i = -n; i <= n; i++) run.strikes.push({ x: e.x, y: e.y, a: a + i * 0.27, len: 262, w: 15, t: 0.95, max: 0.95, dmg: e.dmg * 0.8, by: e.type, ev: "breath" });
+        beat(run, e, "wind", 0.95);
+      } else if (e.does === "stamp") {
+        // Each foot lands further out than the one before.
+        const arms = rage ? 6 : 4;
+        for (let k = 0; k < arms; k++) for (let i = 0; i < 5; i++) { const q = a + (k / arms) * TAU, r = 66 + i * 58, t = 0.75 + i * 0.17; run.strikes.push({ x: e.x + Math.cos(q) * r, y: e.y + Math.sin(q) * r, r: 29, t, max: t, dmg: e.dmg * 0.75, by: e.type, ev: "slam" }); }
+        beat(run, e, "stamp", 0.9);
+      } else beat(run, e, "stoke", 1);
+      return;
+    }
+    if (e.state === "charge") walk(e, Math.cos(e.aim), Math.sin(e.aim), 440, dt);
+    if (e.st > 0) return;
+    if (e.state === "stoke") {
+      run.stoke = run.clock; run.nearT = 0; run.events.push({ t: "stoke", x: e.x, y: e.y });
+      e.aim = a; run.strikes.push({ x: e.x, y: e.y, a, len: 400, w: 40, t: 1, max: 1, dmg: 0, by: e.type });
+      return beat(run, e, "wind", 1);
+    }
+    if (e.state === "wind") return e.does === "stoke" ? beat(run, e, "charge", 0.85) : beat(run, e, "hit", 0.5);
+    beat(run, e, "walk", rage ? 0.9 : 1.6);
   },
 
   /** Crawls, pours, sings, drags. Below half health she starts pinching the wick. */

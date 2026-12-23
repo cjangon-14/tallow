@@ -19,7 +19,7 @@ export const STEP = 1 / 60;
 export function createRun({ seed = 1, keeper = "maud", night = 0, meta = {}, omen = null, place = placeIds[(seed >>> 0) % placeIds.length] } = {}) {
   const rng = createRng(seed);
   const run = {
-    seed, rng, keeper, place, near: [], nearT: 0, beat: 0, wading: false, snag: 0, nightIndex: night, night: nights[night], meta, omen,
+    seed, rng, keeper, place, near: [], nearT: 0, beat: 0, wading: false, snag: 0, pull: null, floods: [], stoke: -99, nightIndex: night, night: nights[night], meta, omen,
     status: "play", t: 0, clock: 0, kills: 0, level: 1, xp: 0, need: xpNeed(1), nextId: 0,
     player: { x: 0, y: 0, px: 0, py: 0, r: 11, fx: 1, fy: 0, mx: 0, my: 0, hurtT: 0, hp: undefined, maxHp: undefined, moving: false },
     weapons: [], charms: [], relics: [], chain: 0, opened: null, enemies: [], bosses: [], shots: [], hostile: [], zones: [], strikes: [], drops: [],
@@ -80,6 +80,12 @@ function movePlayer(run, dt, input) {
     if (run.wading) { x *= WADE; y *= WADE; }
     p.x += x * s.speed * dt; p.y += y * s.speed * dt;
     p.fx = x / Math.min(1, l); p.fy = y / Math.min(1, l);
+  }
+  // On the end of his rope: it stops short of him, which leaves a moment to get clear.
+  if (run.pull) {
+    const dx = run.pull.x - p.x, dy = run.pull.y - p.y, l = Math.hypot(dx, dy);
+    if (l > 95) { const v = Math.min(l - 95, 340 * dt); p.x += (dx / l) * v; p.y += (dy / l) * v; }
+    if (l <= 95 || (run.pull.t -= dt) <= 0) run.pull = null;
   }
   if (run.snag > 0) run.snag -= dt;
   if (p.hurtT > 0) p.hurtT -= dt;
@@ -150,7 +156,7 @@ function stepHostile(run, dt) {
     const dx = p.x - s.x, dy = p.y - s.y;
     const along = dx * Math.cos(s.a) + dy * Math.sin(s.a), side = Math.abs(-dx * Math.sin(s.a) + dy * Math.cos(s.a));
     const struck = s.r ? Math.hypot(dx, dy) < s.r + p.r - 6 : along > 0 && along < s.len && side < s.w + p.r - 4;
-    if (struck) { hurtPlayer(run, s.dmg, s.by); if (s.by === "snuffer") snuffed(run, s.src); else if (s.by === "drowned") run.snag = 1.1; }
+    if (struck) { hurtPlayer(run, s.dmg, s.by); if (s.by === "snuffer") snuffed(run, s.src); else if (s.by === "drowned") run.snag = 1.1; if (s.pull) run.pull = { x: s.x, y: s.y, t: 0.55 }; }
     run.events.push({ t: s.ev ?? "strike", x: s.x, y: s.y, a: s.a, len: s.len, r: s.r });
   }
   run.strikes = run.strikes.filter((s) => s.t > 0);

@@ -14,11 +14,11 @@
 | **Choose an upgrade** | Click, tap, or 1 / 2 / 3. R redraws |
 | **Pause** | Esc, P or the button. It also pauses when you look away |
 
-A night lasts eight minutes, with one boss in the middle and one at the end. You will probably not finish the first one.
+A night lasts eight minutes, with the place's own boss in the middle and the same one always at the end. You will probably not finish the first one.
 
 - **11 weapons**, each with five levels and an "anointed" form unlocked by carrying the right charm
 - **25 relics** in four rarities, from common to legendary, found in chests out in the dark, and a map to find them by
-- **16 kinds of enemy, crowned elites and 2 bosses**. Seven of them belong to a single place, and the order they come in changes each night
+- **16 kinds of enemy, crowned elites and 4 bosses**. Seven of them belong to a single place, and the order they come in changes each night
 - **3 places**, picked at random: the Churchyard, the Sunken Fen and its deep water, and the Rendering House, where the floor burns
 - **3 keepers**, 8 omens that bend the rules of a run, 3 nights of rising difficulty, and permanent upgrades bought between runs
 - Every enemy winds up before it attacks, and stopping it in time calls the blow off

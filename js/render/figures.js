@@ -364,3 +364,57 @@ export function melted(g, { p, w, a }) {
   const arm = (d, o) => { const e = [d > 0 ? mix(24, 38, a) - up * 6 : -20, d > 0 ? mix(-20, -8, a) - up * 40 : -13 + s * 3]; limb(g, d > 0 ? M : D, [[d * 9, -37], [d * 19, -31 - (d > 0 ? up * 16 : 0)], e], 8, 5.5); hand(g, d > 0 ? L : M, ...e, d > 0 ? 0.9 - up * 2.2 : 1.9, 11, 4, 0.8, 2.4); limb(g, L, [e, [e[0], e[1] + 9 + o]], 3, 1.4); }; arm(-1, 2); arm(1, c * 2);
   g.save(); g.translate(3, -51); g.rotate(0.25 + s * 0.08); blob(g, D, [[-9, 8], [-10, -7], [0, -15], [10, -10], [12, 4], [8, 14], [-2, 11]]); blob(g, L, [[-3, 6], [-5, -6], [3, -12], [9, -7], [10, 5], [5, 12]]); oval(g, C.hole, 0, -3, 2.5, 3.4, 0.2); oval(g, C.hole, 7.4, 1, 2.3, 4, -0.1); oval(g, "#f0a050", 0.3, -2, 0.9); oval(g, "#f0a050", 7.6, 2.4, 0.9); oval(g, C.hole, 4, 9, 2.4, 2 + up * 3 + a * 3); flame(g, 1, -13, 9 + up * 5, s * 2); g.restore(); g.restore();
 }
+
+/* The two that run the other places --------------------------------------- */
+/** He carries the boat now. o.s sinks him, o.m raises the free hand. */
+export function ferryman(g, { p, w, a, s: sunk = 0, m = 0 }) {
+  const s = Math.sin(p), c = Math.cos(p), thrust = a, back = w * (1 - a), D = "#252d27", M = "#4b584d", P = "#7d8c79";
+  if (sunk) { oval(g, "#0a0f0d", 0, 2, 96, 17); oval(g, "#26332b", -6, 1, 84, 12); oval(g, "#0a0f0d", 0, 2, 72, 9); g.beginPath(); g.rect(-200, -400, 400, 403); g.clip(); g.translate(0, sunk * 175); }
+  for (const d of [-1, 1]) { const x = d * 17 + s * d * 13, y = -Math.max(0, c * d) * 7; flesh(g, [[d * 13 - 6, -66], [d * 23 + s * d * 8 - 2, -34], [x, y]], 15, 10, D, d > 0 ? M : "#3a453c"); hand(g, d > 0 ? M : "#3a453c", x, y, 0.1, 17, 5, 0.9, 3.4, 0); for (let i = 0; i < 3; i++) curve(g, "#2c3722", 2.4, [x - 7 + i * 6, y - 22], [x - 10 + i * 7, y - 11], [x - 8 + i * 7 + s * 2, y - 2]); }
+  g.save(); g.translate(-4, -62); g.rotate(thrust * 0.24 - back * 0.16 - m * 0.1 + s * 0.02);
+  // The boat, worn like a shell, and everyone who paid to be in it.
+  blob(g, "#120c08", [[-22, 24], [-62, 4], [-90, -46], [-82, -102], [-44, -138], [8, -152], [28, -146], [-10, -118], [-32, -70], [-22, -14]]); blob(g, C.woodDark, [[-24, 20], [-58, 0], [-84, -46], [-77, -98], [-42, -132], [4, -146], [-22, -118], [-46, -72], [-38, -16]]);
+  for (let i = 0; i < 4; i++) { const k = i / 4; curve(g, i % 2 ? C.wood : "#4a3220", 3.6, [-32 - k * 22, 10 - k * 8], [-58 - k * 40, -54], [-24 - k * 16, -126 - k * 4]); } for (let i = 0; i < 7; i++) oval(g, "#8a8a70", -72 + ((i * 13) % 30), -100 + i * 15, 3.4, 2.8);
+  for (const [x, y, r, o] of [[-27, -102, 0.5, 1.2], [-41, -76, 0.2, 1.5], [-40, -47, -0.1, 1.4], [-32, -20, -0.4, 1.1]]) { oval(g, "#0c0806", x, y, 11, 12); pressedFace(g, x + 2, y + Math.sin(p + y) * 1.5, o, r, 1); }
+  for (const [x, y, q] of [[-14, -118, -0.5], [-30, -60, 0.2], [-24, -30, 0.5]]) hand(g, "#6c7a68", x, y, q + s * 0.08, 12, 5, 1, 2);
+  // Him: all water and rope.
+  blob(g, D, [[-26, 20], [-32, -20], [-24, -66], [2, -92], [30, -78], [40, -40], [34, 6], [10, 26]]); blob(g, M, [[-10, 18], [-14, -20], [-6, -62], [12, -82], [28, -66], [33, -34], [26, 6], [8, 20]]); blob(g, P, [[14, 2], [12, -34], [16, -62], [26, -54], [28, -26], [22, 0]]);
+  for (let i = 0; i < 5; i++) { curve(g, "#141a13", 4.6, [-28, -52 + i * 15], [4, -40 + i * 15], [37, -56 + i * 15]); curve(g, C.linenDark, 2, [-28, -53 + i * 15], [4, -41 + i * 15], [37, -57 + i * 15]); }
+  oval(g, C.hole, 15, -18, 8, 11); for (const o of [-3, 2, 6]) curve(g, "#1b2a22", 3, [14 + o, -16], [24 + o, -4 + s * 2], [18 + o * 1.6, 12]); teeth(g, 8, -27, 23, -26, 5, 5, 1);
+  const arm = (pts, dark, light, q, len) => { flesh(g, pts, 11, 6.5, dark, light); hand(g, light, ...pts[2], q, len, 5, 0.9, 2.8); };
+  // The free hand holds the rope.
+  const f = [mix(44, 94, m) + s * 3, mix(8, -92, m) - c * 3]; arm([[-4, -66], [mix(34, 62, m), mix(-34, -46, m)], f], D, "#5d6b5c", mix(1.4, -1.1, m), 20); curve(g, C.linenDark, 3.4, f, [f[0] + 12, f[1] + 22], [f[0] - 2 + s * 4, f[1] + 40]); line(g, C.iron, 3, [f[0] - 2 + s * 4, f[1] + 38], [f[0] + 5 + s * 4, f[1] + 48]);
+  // Head: he has pulled the lantern up under his own hood.
+  g.save(); g.translate(32 + thrust * 6, -88); g.rotate(0.2 - back * 0.25 - m * 0.3 + thrust * 0.1 + s * 0.03); const jaw = 5 + Math.max(back, thrust, m) * 13;
+  blob(g, "#141a15", [[-27, 22], [-30, -12], [-12, -36], [14, -34], [27, -14], [22, 6], [4, 20]]); blob(g, "#2b352b", [[-18, 14], [-20, -12], [-6, -30], [12, -28], [6, -14], [-8, 2]]);
+  blob(g, D, [[-8, 10], [-9, -14], [3, -26], [19, -20], [23, -4], [18, 8 + jaw * 0.6], [7, 12 + jaw], [-3, 10 + jaw * 0.5]]); blob(g, P, [[-1, 4], [-2, -14], [6, -22], [18, -16], [20, -4], [12, 4]]); oval(g, C.hole, 4, -10, 4.6, 5.4); oval(g, C.hole, 16, -9, 4, 5); oval(g, "#e6e3a8", 4.8, -9.5, 2); oval(g, "#e6e3a8", 16.6, -8.5, 1.8); blob(g, C.hole, [[0, 3], [9, 0], [18, 3], [16, 6 + jaw * 0.6], [8, 9 + jaw], [1, 6 + jaw * 0.6]]); teeth(g, 1, 3, 17, 3, 7, 6, 1.2); teeth(g, 14, 6 + jaw * 0.7, 3, 6 + jaw * 0.7, 5, 5, 1.1);
+  for (let i = 0; i < 9; i++) curve(g, i % 2 ? "#10160f" : "#2b3a26", 2.6, [-15 + i * 3.2, -27 + (i % 3) * 2], [-22 + i * 2, -2], [-18 + i * 2.2 + s * 3, 22 + (i % 4) * 6]); g.restore();
+  curve(g, C.ironDark, 4.4, [6, -146], [40, -164], [62, -146]); const l = [63 + s * 4, -130]; line(g, C.iron, 1.6, [62, -146], l); poly(g, C.ironDark, [[l[0] - 9, l[1]], [l[0] + 9, l[1]], [l[0] + 7, l[1] + 21], [l[0] - 7, l[1] + 21]]); poly(g, "#d9c77a", [[l[0] - 6, l[1] + 3], [l[0] + 6, l[1] + 3], [l[0] + 5, l[1] + 18], [l[0] - 5, l[1] + 18]]); oval(g, "#5c5a30", l[0], l[1] + 11, 3.2, 4.6); line(g, C.ironDark, 1.6, [l[0], l[1]], [l[0], l[1] + 20]);
+  // The pole.
+  const h = [mix(48, 78, thrust) - back * 34, mix(-22, -20, thrust) - back * 14], q = mix(-1.25, 0.06, Math.max(thrust, back * 0.86)); g.save(); g.translate(...h); g.rotate(q); line(g, "#120c08", 7.4, [-62, 0], [86, 0]); line(g, C.woodLight, 3.4, [-60, -0.6], [84, -0.6]); poly(g, C.ironDark, [[80, -6], [112, -1], [96, 3], [102, 14], [88, 7], [80, 6]]); poly(g, C.iron, [[84, -3], [106, -1], [90, 2]]); g.restore(); arm([[20, -62], [mix(44, 52, thrust) - back * 14, -36 - back * 14], h], D, P, 0.4 + q * 0.3, 19);
+  g.restore();
+}
+
+/** There was a man who ran the works. This is where he ended up. o.u opens the dampers, o.l leans into a run. */
+export function overseer(g, { p, w, a, u = 0, l: run = 0 }) {
+  const s = Math.sin(p), c = Math.cos(p), back = w * (1 - a), blow = a, open = Math.max(back * 0.8, blow, u * 0.6, run * 0.7), D = "#15100e", I = "#3b3330", L = "#665a52";
+  // Six people are still carrying it.
+  for (const [x, q, far] of [[-40, 0, 1], [6, 2, 1], [40, 4, 1], [-28, 3, 0], [14, 5, 0], [46, 1, 0]]) { const t = Math.sin(p + q), up = Math.max(0, Math.cos(p + q)) * (6 + run * 7), col = far ? "#5a4a3c" : C.skinMid; flesh(g, [[x * 0.8, -44], [x + 5 + t * 6, -24], [x + t * (10 + run * 8), -up]], 7.5, 5, C.skinDark, col); blob(g, far ? "#3d3027" : C.skinDark, [[x - 5 + t * (10 + run * 8), 1 - up], [x - 4 + t * (10 + run * 8), -5 - up], [x + 5 + t * (10 + run * 8), -4 - up], [x + 12 + t * (10 + run * 8), 1 - up]]); }
+  g.save(); g.translate(0, -40 - Math.abs(c) * 2); g.rotate(run * 0.17 + blow * 0.12 - back * 0.14 + s * 0.015);
+  // Pipes.
+  for (const [x, h, t] of [[-42, 82, -0.24], [-22, 104, -0.1]]) { g.save(); g.translate(x, -92); g.rotate(t); g.fillStyle = D; g.fillRect(-11, -h + 30, 22, h); g.fillStyle = I; g.fillRect(-3, -h + 32, 10, h); g.fillStyle = L; g.fillRect(3, -h + 32, 2.4, h); g.fillStyle = D; g.fillRect(-14, -h + 26, 28, 9); for (const y of [-h + 52, -h + 74]) g.fillRect(-13, y, 26, 5); flame(g, -3, -h + 27, 14 + open * 20, s * 3); flame(g, 5, -h + 27, 9 + open * 13, -s * 2); g.restore(); }
+  const arm = (far) => { const d = far ? -1 : 1, x0 = far ? -34 : 44, e = far ? [mix(-62, -58, u) + s * 3, mix(-14, -156, u)] : [mix(72, 66, u) + run * 14 - s * 3, mix(-10, -160, u) - run * 14]; flesh(g, [[x0, -72], [x0 + d * 30, mix(-46, -104, u)], e], 11, 6.5, far ? "#54463a" : C.skinDark, far ? C.skinMid : C.skin); hand(g, far ? C.skinMid : C.skin, ...e, mix(1.35, -1.57 + d * 0.2, u) - run * 0.8 * (far ? 0 : 1), 24, 5, 1, 3); line(g, C.ironDark, 6, [e[0] - 8, e[1] - mix(7, -9, u)], [e[0] + 8, e[1] - mix(7, -9, u)]); for (let i = 0; i < 4; i++) { g.strokeStyle = C.iron; g.lineWidth = 2; g.beginPath(); g.ellipse(e[0] - d * (6 + i * 7), e[1] - 4 + i * 5 + (i % 2) * 2, 4.5, 3, i, 0, TAU); g.stroke(); } };
+  arm(true);
+  // The boiler.
+  blob(g, D, [[-58, -4], [-72, -44], [-60, -92], [-22, -116], [28, -114], [62, -88], [72, -42], [58, -2], [0, 8]]); blob(g, I, [[-34, -4], [-46, -46], [-34, -90], [0, -109], [32, -106], [56, -80], [64, -42], [50, -6], [8, 2]]); blob(g, L, [[34, -100], [52, -80], [60, -46], [54, -26], [50, -56], [40, -84]]);
+  for (const y of [-92, -58, -16]) { const k = Math.sqrt(1 - ((y + 54) / 66) ** 2) * 68; curve(g, D, 5, [-k, y - 2], [0, y + 9], [k, y - 2]); for (let i = 0; i < 9; i++) { const v = i / 4 - 1; oval(g, L, v * k * 0.92, y + 3 + (1 - v * v) * 3, 2.1); } }
+  for (const [x, y, z, r] of [[-46, -76, 1.2, -0.3], [-54, -38, 1.3, 0.1], [-34, -28, 1, 0.3]]) { oval(g, "#0c0807", x, y, 9, 10); pressedFace(g, x, y, z, r, 0.6 + open * 0.6); }
+  // The fire door. It learned to use it.
+  const gy = -40, o = 17 + open * 15; blob(g, D, [[-24, gy - o], [18, gy - o - 6], [56, gy - o], [60, gy], [50, gy + o], [16, gy + o + 5], [-20, gy + o], [-28, gy]]); blob(g, "#4d1307", [[-17, gy - o + 6], [18, gy - o], [49, gy - o + 6], [52, gy], [43, gy + o - 6], [16, gy + o - 1], [-13, gy + o - 6], [-20, gy]]); blob(g, "#b9430f", [[-9, gy + 1], [2, gy - o * 0.5], [18, gy - o * 0.66], [36, gy - o * 0.45], [43, gy + 2], [32, gy + o * 0.62], [4, gy + o * 0.62]]); blob(g, open > 0.5 ? "#ffe09a" : "#f09a35", [[4, gy + 5], [12, gy - o * 0.25], [22, gy - o * 0.3], [31, gy + 4], [22, gy + o * 0.46], [10, gy + o * 0.46]]);
+  for (const x of [-4, 16, 36]) flame(g, x, gy + o * 0.7, 10 + open * 13, s * 2 + x * 0.04); teeth(g, -21, gy - o + 3, 53, gy - o + 3, 9, 9 + open * 3, 1.5); teeth(g, 47, gy + o - 3, -16, gy + o - 3, 8, 8 + open * 3, 1.5);
+  // What is left of him, looking out of the hatch, still in his hat.
+  g.save(); g.translate(18, -114); g.rotate(0.06 - back * 0.2 + blow * 0.22 + run * 0.2 - u * 0.16 + s * 0.04); oval(g, D, 0, 5, 27, 8); oval(g, L, 0, 2.6, 24, 5.6); oval(g, C.hole, 0, 3, 20, 4.4); blob(g, "#4d241a", [[-15, 4], [-16, -20], [-5, -33], [10, -32], [18, -16], [15, 2], [4, 7]]); blob(g, "#8a4a35", [[-5, 2], [-7, -18], [2, -30], [13, -25], [15, -10], [10, 2]]); for (const [x, y] of [[-10, -10], [-7, -22], [12, -4]]) oval(g, "#c08a5a", x, y, 2.6, 3.4);
+  for (const x of [0, 10]) { oval(g, C.hole, x, -16, 4, 4.6); oval(g, "#ffb95a", x + 0.6, -15.5, 1.9); } blob(g, C.hole, [[-2, -7], [5, -9], [13, -7], [11, -2 + open * 6], [5, open * 8], [0, -2 + open * 6]]); teeth(g, -1, -7, 12, -7, 6, 4, 0.9); curve(g, C.hair, 2.4, [-4, -9], [5, -12], [14, -9]);
+  blob(g, "#0c0908", [[-24, -27], [-4, -33], [14, -33], [27, -28], [12, -25], [-8, -24]]); poly(g, "#0c0908", [[-14, -29], [-15, -62], [15, -65], [17, -30]]); poly(g, "#2a2220", [[3, -30], [3, -62], [12, -63], [14, -31]]); line(g, C.brass, 4, [-14, -35], [16, -36]); g.restore();
+  arm(false); g.restore();
+}
