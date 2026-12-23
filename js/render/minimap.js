@@ -1,4 +1,5 @@
 /** A map on a scrap of skin. Whatever is walking shows up on it as blood; whatever is worth having, as gold. */
+import { grate } from "../engine/places.js";
 import { createRng } from "../engine/rng.js";
 
 const S = 140, C = S / 2, R = 58, RANGE = 640, TAU = Math.PI * 2;
@@ -53,6 +54,11 @@ export function createMinimap(canvas, sprites, settings) {
     // The reach of the lamp.
     g.fillStyle = "rgba(255,206,120,.26)"; g.strokeStyle = "rgba(60,26,8,.7)"; g.lineWidth = 1;
     g.beginPath(); g.arc(0, 0, (run.light * R) / RANGE, 0, TAU); g.fill(); g.stroke();
+    // Deep water, and grates.
+    for (const f of run.near) {
+      const q = plot(f.x - p.x, f.y - p.y); if (q.out) continue;
+      g.fillStyle = f.kind === "pool" ? "rgba(18,44,42,.55)" : grate(f, run.clock).glow ? "#e0601c" : "rgba(40,16,8,.6)"; g.beginPath(); g.ellipse(q.x, q.y, (f.r * R) / RANGE, (f.r * R * (f.kind === "pool" ? 0.62 : 0.8)) / RANGE, 0, 0, TAU); g.fill();
+    }
     // The crowd, in one stroke. What is under the ground is not on any map.
     g.globalAlpha = 0.9 * frail; g.fillStyle = "#6a0d07"; g.beginPath();
     for (const e of run.enemies) {

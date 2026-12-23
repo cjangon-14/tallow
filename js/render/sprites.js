@@ -5,6 +5,7 @@
 import { createRng } from "../engine/rng.js";
 import { TAU, C, canvas, blob, oval, line, finish, melt } from "./draw.js";
 import * as F from "./figures.js";
+import { lands, pool, vent } from "./places.js";
 import { keeper, props, flats, items, groundTile } from "./scenery.js";
 
 const WALK = 8, WIND = [0.35, 0.75, 1], HIT = [0.6, 1, 0.55], MELT = [0.18, 0.4, 0.62, 0.8, 0.92];
@@ -79,12 +80,21 @@ function drawFace() {
 
 export function buildSprites(scale) {
   const one = (w, h, foot, draw, front = 0) => ({ w, h, foot, img: frame(scale, w, h, foot, draw, rest, 0.6, front) });
-  const map = (set, w, h, foot, dim = 0) => Object.fromEntries(Object.entries(set).map(([k, d]) => {
+  const map = (set, w, h, foot, dim = 0, shade = "20,13,10") => Object.fromEntries(Object.entries(set).map(([k, d]) => {
     const s = one(w, h, foot, d);
     // The churchyard sits back, so what is moving in it stands out.
-    if (dim) { const g = s.img.getContext("2d"); g.globalCompositeOperation = "source-atop"; g.fillStyle = `rgba(20,13,10,${dim})`; g.fillRect(0, 0, s.img.width, s.img.height); }
+    if (dim) { const g = s.img.getContext("2d"); g.globalCompositeOperation = "source-atop"; g.fillStyle = `rgba(${shade},${dim})`; g.fillRect(0, 0, s.img.width, s.img.height); }
     return [k, s];
   }));
+  // Each place is drawn the first time a night is spent there.
+  const built = {};
+  const land = (id) => (built[id] ??= {
+    ...lands[id],
+    props: map(lands[id].props ?? props, 150, 156, 24, 0.48, lands[id].shade), flats: map(lands[id].flats ?? flats, 116, 84, 42, 0.42, lands[id].shade),
+    ground: groundTile(512, lands[id].look),
+    pool: id === "fen" ? one(236, 170, 82, pool) : null, vent: id === "works" ? one(112, 82, 41, vent) : null,
+  });
+  land("yard");
   const a = (w, h, foot, draw, o) => actor(scale, w, h, foot, draw, o);
   const beats = (n, q = {}) => Array.from({ length: n }, (_, i) => ({ p: (i / n) * TAU, ...q }));
   return {
@@ -96,19 +106,19 @@ export function buildSprites(scale) {
       weeper: a(76, 90, 10, F.weeper), tub: a(158, 140, 10, F.tub, { rough: 1.6 }),
       bearer: a(150, 128, 10, F.bearer, { rough: 1.3 }), wife: a(92, 128, 8, F.wife, { rough: 1.2 }), blister: a(96, 84, 10, F.blister, { rough: 0.8 }),
       under: a(124, 96, 14, F.under, { wind: false, extra: { rise: [F.under, [0.25, 0.55, 0.85].map((k, i) => ({ k, p: i }))] } }),
+      saint: a(124, 134, 8, F.saint, { rough: 1.2 }), drowned: a(150, 100, 10, F.drowned), stilt: a(178, 140, 8, F.stilt), stoker: a(140, 108, 8, F.stoker), melted: a(112, 122, 10, F.melted),
       deacon: a(300, 236, 20, F.deacon("walk"), { rough: 2, wind: false, extra: { reach: [F.deacon("reach"), WIND.map((w) => ({ w }))], lunge: [F.deacon("reach"), HIT.map((k) => ({ a: k }))], spent: [F.deacon("spent"), beats(4)], sermon: [F.deacon("sermon"), beats(4)] } }),
       render: a(272, 220, 16, F.render(false), { rough: 2.4, walk: 6, wind: false, extra: { open: [F.render(true), [0.3, 0.7, 1, 0.85].map((w, i) => ({ w, p: i * 1.5 }))] } }),
     },
-    props: map(props, 150, 156, 24, 0.48),
-    flats: map(flats, 116, 84, 42, 0.42),
+    land,
     items: map(items, 50, 68, 20),
     light: soft(256, [[0, "rgba(0,0,0,1)"], [0.42, "rgba(0,0,0,0.98)"], [0.66, "rgba(0,0,0,0.72)"], [0.84, "rgba(0,0,0,0.25)"], [1, "rgba(0,0,0,0)"]]),
+    mist: soft(128, [[0, "rgba(170,196,176,0.55)"], [0.5, "rgba(150,180,160,0.2)"], [1, "rgba(150,180,160,0)"]]),
     warm: soft(256, [[0, "rgba(255,176,84,0.42)"], [0.35, "rgba(224,130,52,0.17)"], [0.75, "rgba(150,70,24,0.05)"], [1, "rgba(0,0,0,0)"]]),
     spark: soft(64, [[0, "rgba(255,226,160,1)"], [0.3, "rgba(255,160,64,0.5)"], [1, "rgba(120,40,0,0)"]]),
     eye: soft(32, [[0, "rgba(255,240,196,1)"], [0.22, "rgba(236,196,120,0.9)"], [0.5, "rgba(170,90,40,0.25)"], [1, "rgba(0,0,0,0)"]]),
     shadow: soft(64, [[0, "rgba(0,0,0,0.72)"], [0.5, "rgba(0,0,0,0.42)"], [1, "rgba(0,0,0,0)"]]),
     stain: (() => { const c = canvas(96, 96), g = c.getContext("2d"), r = createRng(3); g.translate(48, 48); for (let i = 0; i < 16; i++) { const a = r.next() * TAU, d = r.range(0, 28); oval(g, "rgba(38,9,6,0.42)", Math.cos(a) * d, Math.sin(a) * d * 0.6, r.range(3, 15), r.range(2, 8), a); } return c; })(),
     face: drawFace(),
-    ground: groundTile(512),
   };
 }

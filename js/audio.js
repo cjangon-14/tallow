@@ -6,7 +6,7 @@ const rnd = (a, b) => a + Math.random() * (b - a);
 
 export function createAudio(settings) {
   let ctx = null, master, amb, sfx, wet, noiseBuf, drone, wind, dread, choirGain, ring;
-  let beat = 0, breath = 6, hymn = 14, hushT = 0, tension = 0, lastAt = {};
+  let beat = 0, breath = 6, hymn = 14, place = 5, hushT = 0, tension = 0, lastAt = {};
 
   /** Pass an OfflineAudioContext to measure the mix without speakers. */
   function start(context) {
@@ -153,6 +153,12 @@ export function createAudio(settings) {
     level: () => { bell(196, 0.1, 2.4); bell(233, 0.07, 2.4); },
     evolve: () => { bell(98, 0.2, 4); sing([233, 277, 349], 0.7, 0.07); },
     reliquary: () => { hiss({ f: 500, to: 180, q: 7, dur: 0.8, gain: 0.32, a: 0.2, send: 0.5 }); bell(147, 0.11, 3); },
+    vent: (e, pan) => { if (every("vent", 0.12)) { const far = Math.min(1, Math.abs(pan) / 2); hiss({ kind: "lowpass", f: 260, to: 1500, dur: 1.3, gain: 0.34 * (1 - far * 0.7), a: 0.12, pan, send: 0.3 }); tone({ f: 70, to: 44, dur: 0.7, gain: 0.24 * (1 - far * 0.7), pan }); } },
+    wade: () => every("wade", 0.4) && [0, 0.13].forEach((at) => hiss({ kind: "lowpass", f: 900, to: 260, dur: 0.24, gain: 0.26, a: 0.03, at })),
+    grind: (e, pan) => every("grind", 0.3) && hiss({ kind: "lowpass", f: 180, to: 420, dur: 1, gain: 0.42, a: 0.5, pan, send: 0.4 }),
+    grab: (e, pan) => every("grab", 0.12) && hiss({ kind: "lowpass", f: 1100, to: 240, dur: 0.28, gain: 0.3, a: 0.02, pan, send: 0.3 }),
+    stab: (e, pan) => { if (every("stab", 0.1)) { hiss({ f: 1800, to: 700, q: 3, dur: 0.1, gain: 0.35, pan }); tone({ type: "triangle", f: 1300, to: 500, dur: 0.07, gain: 0.07, pan }); } },
+    splat: (e, pan) => every("splat", 0.1) && hiss({ kind: "lowpass", f: 620, to: 130, dur: 0.3, gain: 0.32, pan }),
     // A box in the dark, with something loose in it.
     box: (e) => [0, 0.09, 0.2, 0.62, 0.7, 0.83].forEach((at) => { const pan = Math.cos(e.a) * 0.95; hiss({ f: rnd(700, 1500), q: 7, dur: 0.05, gain: 0.5, at, pan, send: 0.5 }); tone({ type: "triangle", f: rnd(1500, 2200), to: 1100, dur: 0.05, gain: 0.035, at, pan, send: 0.5 }); }),
     guards: () => { thud(0.5); sing([174.6, 164.8], 0.7, 0.06, 0.97); },
@@ -215,6 +221,13 @@ export function createAudio(settings) {
       let near = null, bd = 420;
       for (const e of run.enemies) { const d = Math.hypot(e.x - run.player.x, e.y - run.player.y); if (d > run.light && d < bd) { bd = d; near = e; } }
       if (near && !quiet) { const pan = (near.x - run.player.x) / 260; hiss({ f: 620, to: 400, q: 3, dur: 0.95, gain: 0.15, a: 0.4, pan, send: 0.4 }); hiss({ f: 430, to: 720, q: 3, dur: 0.8, gain: 0.1, a: 0.35, pan, send: 0.4, at: 1.1 }); }
+    }
+    // Dripping in the fen; chains and settling iron in the rendering house.
+    if ((place -= dt) <= 0) {
+      place = rnd(2.5, 7); const pan = rnd(-0.9, 0.9);
+      if (quiet) return;
+      if (run.place === "fen") [0, rnd(0.2, 0.5)].forEach((at) => tone({ f: rnd(700, 1100), to: rnd(1300, 1700), dur: 0.07, gain: 0.05, at, pan, send: 0.9 }));
+      else if (run.place === "works") [0, 0.11, 0.27].forEach((at) => tone({ type: "triangle", f: rnd(900, 1500), to: 700, dur: 0.12, gain: 0.03, at, pan, send: 0.9 }));
     }
     if ((hymn -= dt) <= 0) { hymn = rnd(26, 44); if (!quiet) sing([[196, 233, 220, 185], [174.6, 207.7, 196, 164.8], [220, 207.7, 174.6, 185]][Math.floor(Math.random() * 3)], 3, 0.028, 0.985); }
   }

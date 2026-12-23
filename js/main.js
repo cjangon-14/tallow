@@ -2,6 +2,7 @@
 import { relics, RANKS } from "./engine/relics.js";
 import { createRun, step, choose, reroll, closeReliquary, stubsEarned, STEP } from "./engine/world.js";
 import { omens, keepers, chandlery, upgradeCost, nights } from "./engine/data.js";
+import { places, placeIds } from "./engine/places.js";
 import { spawnEnemy } from "./engine/combat.js";
 import { buildSprites } from "./render/sprites.js";
 import { createRenderer } from "./render/renderer.js";
@@ -41,7 +42,7 @@ const input = createInput(canvas, document.getElementById("stick"), () => mode =
 
 /** The title screen is a real night, stopped at the moment they all look at you. */
 function attract() {
-  const r = createRun({ seed: 5, keeper: store.keeper });
+  const r = createRun({ seed: 5, keeper: store.keeper, place: "yard" });
   const kinds = ["still", "kneeler", "still", "handmaid", "weeper", "still", "tub", "kneeler"];
   for (let i = 0; i < 30; i++) {
     const a = i * 2.399, d = 214 + (i % 6) * 34;
@@ -59,12 +60,15 @@ function newOmens() {
   setup.omen = setup.omens[0] ?? null;
 }
 
-function begin(seed = (Math.random() * 2 ** 32) >>> 0) {
+function begin(seed = (Math.random() * 2 ** 32) >>> 0, where = null) {
   store.runs++; store.keeper = setup.keeper; save(store);
-  run = createRun({ seed, keeper: setup.keeper, night: setup.night, meta: store.meta, omen: setup.omen });
+  // Never the same place twice running.
+  setup.place = where ?? placeIds.filter((id) => id !== setup.place)[Math.floor(Math.random() * (setup.place ? placeIds.length - 1 : placeIds.length))];
+  run = createRun({ seed, place: setup.place, keeper: setup.keeper, night: setup.night, meta: store.meta, omen: setup.omen });
   view.reset(); input.clear(); ui.hide(); ui.quiet(); ui.showHud(true); ui.hud(run); vitals(run, 0, 0); minimap(run, 0, 1);
   mode = "play"; left = 0; botMove = null;
-  text.openings.forEach((l, i) => setTimeout(() => { if (run?.t < 16 && mode === "play") ui.caption(l, 3600); }, 700 + i * 4300));
+  ui.card([places[run.place].name, places[run.place].text], 4200);
+  text.openings[run.place].forEach((l, i) => setTimeout(() => { if (run?.t < 16 && mode === "play") ui.caption(l, 3600); }, 700 + i * 4300));
 }
 
 function finish() {
@@ -178,7 +182,7 @@ function frame(now) {
     let n = 0;
     while (left >= STEP && mode === "play" && n++ < 6 * speed) {
       left -= STEP;
-      if (bot && botN++ % 6 === 0) botMove = bot.botInput(run);
+      if (bot && (botN++ % 6 === 0 || !botMove)) botMove = bot.botInput(run);
       step(run, STEP, bot ? botMove : input.read());
       if (run.events.length) { for (const e of run.events) present(e); run.events.length = 0; }
       if (run.status === "levelup" || run.status === "reliquary") {

@@ -17,6 +17,11 @@ export const arrivals = {
   wife: ["Candlewives", "She calls the others. Put her down first."],
   blister: ["Blisters", "Do not let them reach you full."],
   under: ["Underfolk", "Watch the ground."],
+  saint: ["Weeping Saints", "When the wings go up, do not stay where you are."],
+  drowned: ["The Drowned", "Slow on land. Keep them out of the water."],
+  stilt: ["Stilters", "When the neck goes back, step aside."],
+  stoker: ["Stokers", "They throw wide. Get in close, or get away."],
+  melted: ["The Half-Rendered", "Mind what they leave on the floor."],
 };
 
 export const bossCards = {
@@ -26,11 +31,15 @@ export const bossCards = {
 
 export const guards = ["Somebody was waiting by it.", "It was left there for you to find.", "They let you open it first."];
 
-export const openings = [
+const every = [
   "The sun went down on the ninth of November. It has not come back up.",
   "Eight hours until dawn. There is one lamp left, and you are holding it.",
-  "The church doors are open. Nobody is inside. They are all out here.",
 ];
+export const openings = {
+  yard: [...every, "The church doors are open. Nobody is inside. They are all out here."],
+  fen: [...every, "They used the water when the churchyard was full. It was never deep enough."],
+  works: [...every, "This is where the candles were made. The fires were never put out."],
+};
 
 const killers = {
   kneeler: "The Kneelers had you. They were very gentle about it.",
@@ -44,6 +53,12 @@ const killers = {
   wife: "The Candlewife lit one for you.",
   blister: "It had been holding that in for a long time.",
   under: "The Underfolk wanted company.",
+  saint: "The Weeping Saint forgave you, all at once.",
+  drowned: "The Drowned pulled you down to look at something.",
+  stilt: "The Stilter had been standing very still, waiting for you to rise.",
+  stoker: "The Stoker found room for you in the fire.",
+  melted: "You were poured in with the rest.",
+  vent: "The floor opened its mouth, and you were standing on it.",
   deacon: "The Long Deacon reached you.",
   render: "Mother Render has put you with the others.",
   fever: "The fever finished what the dark began.",
@@ -64,10 +79,15 @@ export const bestiary = [
   ["still", "Stillfolk", "Frozen in your light. Running outside it."],
   ["weeper", "Weepers", "They keep their distance, uncover their faces, and spit hot wax."],
   ["tub", "Tubs", "Slow and enormous. Both fists come down all round them, and they open when they die."],
-  ["bearer", "Pallbearers", "They lower the coffin and run in a straight line."],
+  ["bearer", "Pallbearers", "They lower the coffin and run in a straight line.", "yard"],
   ["wife", "Candlewives", "They hang back and call Kneelers up out of the ground."],
   ["blister", "Blisters", "They swell and burst. Kill one early and it bursts on the others."],
-  ["under", "Underfolk", "They dig, and come up beneath you. Hit them while they are out."],
+  ["under", "Underfolk", "They dig, and come up beneath you. Hit them while they are out.", "yard"],
+  ["saint", "Weeping Saints", "Heavy. They raise their wings and bring three stones down around you.", "yard"],
+  ["drowned", "The Drowned", "They reach a long way and hold on, which slows you. In deep water they are fast.", "fen"],
+  ["stilt", "Stilters", "They circle out of reach, draw back, then stab in a long straight line.", "fen"],
+  ["stoker", "Stokers", "They throw a wide fan of burning coals. The grates do not hurt them.", "works"],
+  ["melted", "The Half-Rendered", "They drip hot wax as they come, and leave a pool when they fall.", "works"],
 ];
 
 const sides = ["to the right", "below, to the right", "below", "below, to the left", "to the left", "above, to the left", "above", "above, to the right"];

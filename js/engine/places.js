@@ -1,0 +1,67 @@
+/**
+ * Where the night happens. A place can put things in the ground that matter: deep water in
+ * the fen, fire grates in the rendering house. They are worked out from the seed and the
+ * position, so the ground goes on for ever without being stored.
+ */
+import { eachInCircle, hurtEnemy, enemyScale } from "./combat.js";
+
+export const places = {
+  yard: { name: "The Churchyard", text: "They were buried here once.", own: ["bearer", "under", "saint"] },
+  fen: { name: "The Sunken Fen", text: "Deep water slows you. The Drowned like it.", own: ["drowned", "stilt"], feature: "pool", chunk: 330, share: 0.72, r: [54, 98] },
+  works: { name: "The Rendering House", text: "Stay off the grates when they glow.", own: ["stoker", "melted"], feature: "vent", chunk: 350, share: 0.7, r: [42, 56] },
+};
+export const placeIds = Object.keys(places);
+
+const TAU = Math.PI * 2;
+export const WADE = 0.72;                    // how fast anything moves in deep water
+const FLAT = 0.62;                           // pools are drawn, and measured, lying down
+const CYCLE = 8, GLOW = 5, BURN = 6.6;       // a grate: cold, then glowing, then alight
+
+/** Every pool or grate with its middle inside the box. */
+export function featuresIn(run, x0, y0, x1, y1) {
+  const at = places[run.place], out = [];
+  if (!at.feature) return out;
+  for (let cy = Math.floor(y0 / at.chunk); cy <= Math.floor(y1 / at.chunk); cy++) for (let cx = Math.floor(x0 / at.chunk); cx <= Math.floor(x1 / at.chunk); cx++) {
+    let h = Math.imul(cx * 374761393 + cy * 668265263 + Math.imul(run.seed | 0, 2654435761), 1103515245) >>> 0;
+    h = Math.imul(h ^ (h >>> 15), 2246822519) >>> 0; h = (h ^ (h >>> 13)) >>> 0;
+    if ((h & 255) / 256 >= at.share) continue;
+    const x = (cx + 0.2 + (((h >>> 8) & 255) / 256) * 0.6) * at.chunk, y = (cy + 0.2 + (((h >>> 16) & 255) / 256) * 0.6) * at.chunk;
+    const k = ((h >>> 24) & 255) / 256, r = at.r[0] + (at.r[1] - at.r[0]) * k;
+    // Nobody starts the night standing in one.
+    if (x < x0 || x > x1 || y < y0 || y > y1 || Math.hypot(x, y) < r + 70) continue;
+    out.push({ kind: at.feature, x, y, r, off: k * CYCLE, turn: h & 1 });
+  }
+  return out;
+}
+
+export const inPool = (f, x, y) => ((x - f.x) / f.r) ** 2 + ((y - f.y) / (f.r * FLAT)) ** 2 < 1;
+
+/** 0 while cold. `glow` climbs to 1 as a warning, then `burn` runs from 0 to 1. */
+export function grate(f, clock) {
+  const u = (clock + f.off) % CYCLE;
+  return { glow: u < GLOW ? 0 : Math.min(1, (u - GLOW) / (BURN - GLOW)), burn: u < BURN ? 0 : (u - BURN) / (CYCLE - BURN), u };
+}
+
+export function stepPlace(run, dt) {
+  const at = places[run.place], p = run.player;
+  if (!at.feature) return;
+  if ((run.nearT -= dt) <= 0) { run.nearT = 0.4; run.near = featuresIn(run, p.x - 760, p.y - 760, p.x + 760, p.y + 760); }
+  run.beat++;
+  if (at.feature === "pool") {
+    const was = run.wading;
+    run.wading = run.near.some((f) => inPool(f, p.x, p.y));
+    if (run.wading && !was) run.events.push({ t: "wade", x: p.x, y: p.y });
+    // A sixth of them each step: nobody notices a tenth of a second.
+    for (let i = run.beat % 6; i < run.enemies.length; i += 6) { const e = run.enemies[i]; e.wet = !e.boss && e.type !== "under" && run.near.some((f) => inPool(f, e.x, e.y)); }
+    return;
+  }
+  const bite = run.beat % 15 === 0;
+  for (const f of run.near) {
+    const { burn, u } = grate(f, run.clock);
+    if (!burn) continue;
+    if (u - dt < BURN) run.events.push({ t: "vent", x: f.x, y: f.y, r: f.r });
+    if (!bite) continue;
+    eachInCircle(run, f.x, f.y, f.r * 0.9, (e, dx, dy) => { if (!at.own.includes(e.type)) hurtEnemy(run, e, 3.5 * enemyScale(run), dx, dy); });
+    if (Math.hypot(p.x - f.x, p.y - f.y) < f.r) run.hurtPlayer(13 * run.night.dmg, "vent");
+  }
+}

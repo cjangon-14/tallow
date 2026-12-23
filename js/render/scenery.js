@@ -39,8 +39,8 @@ export const keeper = (id) => {
 };
 
 /* The churchyard ---------------------------------------------------------- */
-const skull = (g, x, y, z, rot = 0, col = C.skinMid) => { g.save(); g.translate(x, y); g.rotate(rot); g.scale(z, z); blob(g, col, [[-6, 0], [-7, -8], [0, -13], [7, -8], [6, 0], [3, 2], [3, 5], [-3, 5], [-3, 2]]); blob(g, C.tooth, [[1, -2], [0, -10], [5, -8], [5, -1]]); oval(g, C.hole, -2.6, -3.5, 2, 2.2); oval(g, C.hole, 2.8, -3.5, 1.9, 2.2); poly(g, C.hole, [[0, -1], [-1, 1], [1.2, 1]]); for (let i = -2; i <= 2; i++) line(g, C.hole, 0.7, [i * 1.2, 2.5], [i * 1.2, 5]); g.restore(); };
-const bone = (g, x, y, a, l, w = 2.2) => { g.save(); g.translate(x, y); g.rotate(a); line(g, C.linenMid, w, [-l / 2, 0], [l / 2, 0]); for (const e of [-1, 1]) for (const f of [-1, 1]) oval(g, C.linenMid, (e * l) / 2, f * w * 0.55, w * 0.75); line(g, C.linen, w * 0.35, [-l / 2, -w * 0.25], [l / 2, -w * 0.25]); g.restore(); };
+export const skull = (g, x, y, z, rot = 0, col = C.skinMid) => { g.save(); g.translate(x, y); g.rotate(rot); g.scale(z, z); blob(g, col, [[-6, 0], [-7, -8], [0, -13], [7, -8], [6, 0], [3, 2], [3, 5], [-3, 5], [-3, 2]]); blob(g, C.tooth, [[1, -2], [0, -10], [5, -8], [5, -1]]); oval(g, C.hole, -2.6, -3.5, 2, 2.2); oval(g, C.hole, 2.8, -3.5, 1.9, 2.2); poly(g, C.hole, [[0, -1], [-1, 1], [1.2, 1]]); for (let i = -2; i <= 2; i++) line(g, C.hole, 0.7, [i * 1.2, 2.5], [i * 1.2, 5]); g.restore(); };
+export const bone = (g, x, y, a, l, w = 2.2) => { g.save(); g.translate(x, y); g.rotate(a); line(g, C.linenMid, w, [-l / 2, 0], [l / 2, 0]); for (const e of [-1, 1]) for (const f of [-1, 1]) oval(g, C.linenMid, (e * l) / 2, f * w * 0.55, w * 0.75); line(g, C.linen, w * 0.35, [-l / 2, -w * 0.25], [l / 2, -w * 0.25]); g.restore(); };
 const dirt = (g, w, h = 5) => { oval(g, "#1d150f", 0, 2, w, h); for (let i = 0; i < 9; i++) oval(g, i % 2 ? "#33271b" : "#271c13", -w * 0.8 + i * w * 0.2, 1 + ((i * 3) % 4) - 1, w * 0.17, h * 0.5); };
 const slab = (g, pts, lit) => { poly(g, C.stoneDark, pts.map(([x, y]) => [x - 3, y + 1])); poly(g, C.stone, pts); poly(g, C.stoneLight, lit); };
 const moss = (g, r, n, x, y, w, h) => { for (let i = 0; i < n; i++) oval(g, i % 3 ? "#39402a" : "#59603a", x + r.next() * w, y + r.next() * h, r.range(1, 3.4), r.range(0.8, 2)); };
@@ -120,18 +120,21 @@ export const items = {
 
 /* The ground -------------------------------------------------------------- */
 /** Trodden earth from tiled value noise: no two square feet alike, and no seam. */
-export function groundTile(size) {
-  const c = canvas(size, size), g = c.getContext("2d"), r = createRng(4), img = g.createImageData(size, size), d = img.data;
+/** A tile of ground that repeats without a seam. `look` recolours it and can lay a floor over the top. */
+export function groundTile(size, look = {}) {
+  const { seed = 4, rgb = [92, 78, 56], blood: gore = 1, blades = 1500, grass = ["rgba(15,11,7,0.6)", "rgba(118,102,66,0.3)", "rgba(52,52,32,0.55)", "rgba(142,122,80,0.2)"], stones = 80, leaves = 26, cracks = 26, floor } = look;
+  const c = canvas(size, size), g = c.getContext("2d"), r = createRng(seed), img = g.createImageData(size, size), d = img.data;
   const layers = [[4, 0.42], [9, 0.26], [23, 0.18], [64, 0.14]].map(([n, a]) => ({ n, a, v: Float32Array.from({ length: n * n }, () => r.next()) })), ease = (t) => t * t * (3 - 2 * t);
   const wet = { n: 6, v: Float32Array.from({ length: 36 }, () => r.next()) };
   const at = ({ n, v }, x, y) => { const fx = (x / size) * n, fy = (y / size) * n, ix = Math.floor(fx), iy = Math.floor(fy), tx = ease(fx - ix), ty = ease(fy - iy), a = v[(iy % n) * n + (ix % n)], b = v[(iy % n) * n + ((ix + 1) % n)], e = v[((iy + 1) % n) * n + (ix % n)], f = v[((iy + 1) % n) * n + ((ix + 1) % n)]; return a + (b - a) * tx + (e - a) * ty + (a - b - e + f) * tx * ty; };
-  for (let y = 0; y < size; y++) for (let x = 0; x < size; x++) { let v = 0; for (const l of layers) v += at(l, x, y) * l.a; const m = at(wet, x, y), k = 0.42 + v * 0.95 + (r.next() - 0.5) * 0.09, blood = Math.max(0, m - 0.74) * 1.2, i = (y * size + x) * 4; d[i] = 92 * k * (1 - blood * 0.1); d[i + 1] = 78 * k * (1 - blood * 1.6); d[i + 2] = 56 * k * (1 - blood * 1.4); d[i + 3] = 255; }
+  for (let y = 0; y < size; y++) for (let x = 0; x < size; x++) { let v = 0; for (const l of layers) v += at(l, x, y) * l.a; const m = at(wet, x, y), k = 0.42 + v * 0.95 + (r.next() - 0.5) * 0.09, blood = Math.max(0, m - 0.74) * 1.2 * gore, i = (y * size + x) * 4; d[i] = rgb[0] * k * (1 - blood * 0.1); d[i + 1] = rgb[1] * k * Math.max(0.2, 1 - blood * 1.6); d[i + 2] = rgb[2] * k * Math.max(0.2, 1 - blood * 1.4); d[i + 3] = 255; }
   g.putImageData(img, 0, 0);
   const wrap = (x, y, m, fn) => { for (const ox of [0, x < m ? size : x > size - m ? -size : null]) for (const oy of [0, y < m ? size : y > size - m ? -size : null]) if (ox !== null && oy !== null) fn(x + ox, y + oy); };
-  for (let i = 0; i < 26; i++) { const x = r.next() * size, y = r.next() * size, pts = [[0, 0]]; let a = r.next() * TAU; for (let k = 0; k < 6; k++) { a += r.range(-0.8, 0.8); pts.push([pts[k][0] + Math.cos(a) * 11, pts[k][1] + Math.sin(a) * 8]); } wrap(x, y, 70, (u, v) => { line(g, "rgba(12,7,4,0.55)", 1.3, ...pts.map(([p, q]) => [u + p, v + q])); line(g, "rgba(160,136,92,0.13)", 0.8, ...pts.map(([p, q]) => [u + p + 1, v + q + 1.2])); }); }
-  for (let i = 0; i < 1500; i++) { const x = r.next() * size, y = r.next() * size, h = r.range(3, 10), l = r.range(-5, 5), col = r.pick(["rgba(15,11,7,0.6)", "rgba(118,102,66,0.3)", "rgba(52,52,32,0.55)", "rgba(142,122,80,0.2)"]); wrap(x, y, 14, (u, v) => curve(g, col, 1, [u, v], [u + l * 0.2, v - h * 0.7], [u + l, v - h])); }
-  for (let i = 0; i < 80; i++) { const x = r.next() * size, y = r.next() * size, a = r.range(1.4, 4.4); wrap(x, y, 8, (u, v) => { oval(g, "rgba(8,5,4,0.7)", u - 0.8, v + 1.3, a * 1.1, a * 0.75); oval(g, "#5a5142", u, v, a, a * 0.66); oval(g, "#7b705a", u + a * 0.25, v - a * 0.2, a * 0.4, a * 0.22); }); }
-  for (let i = 0; i < 26; i++) { const x = r.next() * size, y = r.next() * size, a = r.next() * TAU; wrap(x, y, 10, (u, v) => { oval(g, r.chance(0.5) ? "#3b2415" : "#4a2f18", u, v, 4, 1.8, a); line(g, "#1d120b", 0.6, [u - Math.cos(a) * 4, v - Math.sin(a) * 4], [u + Math.cos(a) * 4, v + Math.sin(a) * 4]); }); }
+  floor?.(g, r, size, wrap);
+  for (let i = 0; i < cracks; i++) { const x = r.next() * size, y = r.next() * size, pts = [[0, 0]]; let a = r.next() * TAU; for (let k = 0; k < 6; k++) { a += r.range(-0.8, 0.8); pts.push([pts[k][0] + Math.cos(a) * 11, pts[k][1] + Math.sin(a) * 8]); } wrap(x, y, 70, (u, v) => { line(g, "rgba(12,7,4,0.55)", 1.3, ...pts.map(([p, q]) => [u + p, v + q])); line(g, "rgba(160,136,92,0.13)", 0.8, ...pts.map(([p, q]) => [u + p + 1, v + q + 1.2])); }); }
+  for (let i = 0; i < blades; i++) { const x = r.next() * size, y = r.next() * size, h = r.range(3, 10), l = r.range(-5, 5), col = r.pick(grass); wrap(x, y, 14, (u, v) => curve(g, col, 1, [u, v], [u + l * 0.2, v - h * 0.7], [u + l, v - h])); }
+  for (let i = 0; i < stones; i++) { const x = r.next() * size, y = r.next() * size, a = r.range(1.4, 4.4); wrap(x, y, 8, (u, v) => { oval(g, "rgba(8,5,4,0.7)", u - 0.8, v + 1.3, a * 1.1, a * 0.75); oval(g, "#5a5142", u, v, a, a * 0.66); oval(g, "#7b705a", u + a * 0.25, v - a * 0.2, a * 0.4, a * 0.22); }); }
+  for (let i = 0; i < leaves; i++) { const x = r.next() * size, y = r.next() * size, a = r.next() * TAU; wrap(x, y, 10, (u, v) => { oval(g, r.chance(0.5) ? "#3b2415" : "#4a2f18", u, v, 4, 1.8, a); line(g, "#1d120b", 0.6, [u - Math.cos(a) * 4, v - Math.sin(a) * 4], [u + Math.cos(a) * 4, v + Math.sin(a) * 4]); }); }
   for (let i = 0; i < 7; i++) { const x = r.next() * size, y = r.next() * size, a = r.next() * 3; wrap(x, y, 14, (u, v) => bone(g, u, v, a, 11, 1.7)); }
   return c;
 }

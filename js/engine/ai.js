@@ -1,5 +1,6 @@
 /** How each thing moves. Everything reads run.light, so the lamp is always part of the fight. */
-import { spawnEnemy, dropTallow, hurtEnemy } from "./combat.js";
+import { spawnEnemy, dropTallow, hurtEnemy, spillWax } from "./combat.js";
+import { WADE } from "./places.js";
 
 const TAU = Math.PI * 2;
 const walk = (e, ux, uy, v, dt) => { e.x += ux * v * dt; e.y += uy * v * dt; };
@@ -18,6 +19,11 @@ export const blows = {
   bearer: { near: 230, wind: 0.85, hit: 0.7, rest: [2.8, 4.2], free: true },  // lowers the coffin and runs
   wife: { near: 330, wind: 1.3, hit: 0.5, rest: [5.5, 7.5], free: true },     // calls three more up out of the ground
   blister: { near: 52, wind: 0.8, hit: 0.2, rest: [1, 1], free: true },       // swells, then does not stop
+  saint: { near: 290, wind: 1.05, hit: 0.5, rest: [3.4, 4.8], free: true },   // three stones, on and around you
+  drowned: { near: 122, wind: 0.62, hit: 0.35, rest: [2.6, 3.8] },            // takes hold, and you slow
+  stilt: { near: 205, wind: 0.75, hit: 0.3, rest: [2.4, 3.6], free: true },   // one long stab
+  stoker: { near: 130, wind: 0.8, hit: 0.4, rest: [3, 4.4], free: true },     // a shovel of coals, in a fan
+  melted: { near: 78, wind: 0.6, hit: 0.35, rest: [2.6, 3.8] },               // slaps down, and leaves some behind
 };
 const CROWD = 4; // how many of the small ones may wind up at once
 
@@ -33,8 +39,18 @@ const windUp = {
   bearer(run, e) { strike(run, e, { a: Math.atan2(e.ay, e.ax), len: 285, w: 20, dmg: 0 }); run.events.push({ t: "heave", x: e.x, y: e.y }); },
   wife(run, e) { run.events.push({ t: "beckon", x: e.x, y: e.y }); },
   blister(run, e) { strike(run, e, { r: 66, dmg: e.dmg, ev: "pop" }); run.events.push({ t: "swell", x: e.x, y: e.y }); },
+  saint(run, e, d) {
+    const q = run.rng.next() * TAU;
+    for (const [o, k] of [[0, 0], [q, 74], [q + 2.6, 82]]) strike(run, e, { ox: e.ax * d + Math.cos(o) * k, oy: e.ay * d + Math.sin(o) * k, r: 38, dmg: e.dmg, ev: "slam" });
+    run.events.push({ t: "grind", x: e.x, y: e.y });
+  },
+  drowned(run, e) { strike(run, e, { a: Math.atan2(e.ay, e.ax), len: 136, w: 13, dmg: e.dmg, ev: "grab" }); },
+  stilt(run, e) { strike(run, e, { a: Math.atan2(e.ay, e.ax), len: 222, w: 9, dmg: e.dmg, ev: "stab" }); run.events.push({ t: "crouch", x: e.x, y: e.y }); },
+  stoker(run, e) { for (const o of [-0.45, 0, 0.45]) strike(run, e, { a: Math.atan2(e.ay, e.ax) + o, len: 142, w: 11, dmg: e.dmg, ev: "breath" }); },
+  melted(run, e) { strike(run, e, { ox: e.ax * 44, oy: e.ay * 44, r: 34, dmg: e.dmg, ev: "splat" }); },
 };
 const letGo = {
+  melted(run, e) { spillWax(run, e, e.x + e.ax * 44, e.y + e.ay * 44, 26, 2.6); },
   weeper(run, e) {
     e.n = (e.n ?? 0) + 1;
     // Every third time, a spread of three.
@@ -93,6 +109,15 @@ const mind = {
   chorister(run, e, ux, uy, d, v, dt) {
     const w = Math.sin(e.age * 3 + e.phase) * 0.55;
     walk(e, ux - uy * w, uy + ux * w, v, dt);
+  },
+  saint(run, e, ux, uy, d, v, dt) { walk(e, ux, uy, d < 120 ? v * 0.4 : v, dt); },
+  // Slow on land. In the water it is home.
+  drowned(run, e, ux, uy, d, v, dt) { walk(e, ux, uy, e.wet ? (v / WADE) * 2 : v, dt); },
+  stilt(run, e, ux, uy, d, v, dt) { const dir = d > 185 ? 1 : d < 130 ? -1 : 0; walk(e, ux * dir - uy * 0.5, uy * dir + ux * 0.5, v, dt); },
+  stoker(run, e, ux, uy, d, v, dt) { walk(e, ux, uy, v, dt); },
+  melted(run, e, ux, uy, d, v, dt) {
+    walk(e, ux, uy, v, dt);
+    if ((e.drip = (e.drip ?? run.rng.range(0.5, 2.5)) - dt) <= 0) { e.drip = 2.3; if (d < 400) spillWax(run, e, e.x, e.y, 15, 2.6); }
   },
   tub(run, e, ux, uy, d, v, dt) { walk(e, ux, uy, v, dt); },
   snuffer(run, e, ux, uy, d, v, dt) {
@@ -169,7 +194,7 @@ export function stepEnemies(run, dt) {
       continue;
     }
     if (hushed) continue;
-    const v = e.speed * frenzy * (e.slow > 0 ? 0.5 : 1) * (e.lit ? 1 : 1.2) * (e.rush ? 1.3 : 1);
+    const v = e.speed * frenzy * (e.slow > 0 ? 0.5 : 1) * (e.wet ? WADE : 1) * (e.lit ? 1 : 1.2) * (e.rush ? 1.3 : 1);
     if (!attack(run, e, ux, uy, d, dt)) mind[e.type](run, e, ux, uy, d, v, dt);
     touch(run, e, d);
     // Left behind: slip around and come back out of the dark somewhere else.

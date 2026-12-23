@@ -1,6 +1,7 @@
 /** A plain autopilot, used by the balance simulator and the ?dev test hook. Not part of the game. */
 import { weapons, evolutions } from "./data.js";
 import { canEvolve } from "./upgrades.js";
+import { grate, inPool } from "./places.js";
 
 export function botInput(run, skill = 1) {
   const p = run.player;
@@ -21,6 +22,9 @@ export function botInput(run, skill = 1) {
         if (d < 34) score -= 6 * skill;
       }
       for (const z of run.zones) if (z.kind === "wax" && Math.hypot(z.x - x, z.y - y) < z.r + 14) score -= 7 * skill;
+      for (const f of run.near) {
+        if (f.kind === "pool") { if (inPool(f, x, y)) score -= 1.5 * skill; } else if (Math.hypot(f.x - x, f.y - y) < f.r + 12 && grate(f, run.clock).glow > 0.2) score -= 9 * skill;
+      }
       for (const s of run.strikes) {
         const dx = x - s.x, dy = y - s.y;
         if (s.r) { if (Math.hypot(dx, dy) < s.r + 14) score -= 9 * skill; continue; }

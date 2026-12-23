@@ -1,6 +1,7 @@
 /** Menus and heads-up display. Plain DOM; the game itself never waits on it. */
 import { weapons, evolutions, charms, keepers, omens, nights, chandlery, upgradeCost, NIGHT_LENGTH, MAX_LEVEL } from "./engine/data.js";
 import { relics, rarities, RANKS } from "./engine/relics.js";
+import { places } from "./engine/places.js";
 import { stubsEarned } from "./engine/world.js";
 import { icon } from "./icons.js";
 import { dress, drawWordmark } from "./render/materials.js";
@@ -101,13 +102,13 @@ export function createUi({ store, sprites, act }) {
       show(`<div data-mat="leather" class="sheet level"><h1>${run.opened === "poorbox" ? "The poor box opens" : "The reliquary opens"}</h1><div class="picks" style="grid-template-columns:1fr">${run.reward.map((o) => { const d = describe(o, run); return `<div data-mat="skin" data-nails="4" class="pick find ${d.gold ? "gold" : ""}" ${d.rarity ? `data-rarity="${d.rarity}"` : ""}>${icon(d.icon)}<b>${d.name}</b><small>${d.step}</small><span>${d.body}</span></div>`; }).join("")}</div><div class="row"><button data-mat="skin" class="btn main" type="button" data-first data-do="close">Take it</button></div></div>`);
     },
     pause(run) {
-      show(`<div data-mat="leather" class="sheet"><h1>Paused</h1><p class="soft">${nights[run.nightIndex].name}. Level ${run.level}, ${run.kills} put down.${run.omen ? ` Omen: ${omens[run.omen].name}.` : ""}</p>${build(run)}
+      show(`<div data-mat="leather" class="sheet"><h1>Paused</h1><p class="soft">${places[run.place].name}, ${nights[run.nightIndex].name.toLowerCase()}. Level ${run.level}, ${run.kills} put down.${run.omen ? ` Omen: ${omens[run.omen].name}.` : ""}</p>${build(run)}
         <div class="row"><button data-mat="skin" class="btn main" type="button" data-first data-do="resume">Keep going</button><button data-mat="leather" class="btn" type="button" data-do="abandon">Give up the night</button></div>
         <h2>Settings</h2>${settingRows()}</div>`);
     },
     end(run, extra) {
       const won = run.status === "won";
-      show(`<div data-mat="leather" class="sheet"><h1>${won ? "Dawn" : "The light went out"}</h1>${won ? text.dawns.map((l) => `<p>${l}</p>`).join("") : `<p>${text.deathLine(run.by)}</p>`}
+      show(`<div data-mat="leather" class="sheet"><h1>${won ? "Dawn" : "The light went out"}</h1>${won ? text.dawns.map((l) => `<p>${l}</p>`).join("") : `<p>${text.deathLine(run.by)}</p>`}<p class="soft">${places[run.place].name}, ${nights[run.nightIndex].name.toLowerCase()}.</p>
         <dl class="facts"><div><dt>${won ? "Finished in" : "Held for"}</dt><dd>${num(clock(run.t))}</dd></div><div><dt>Put down</dt><dd>${num(run.kills)}</dd></div><div><dt>Level</dt><dd>${num(run.level)}</dd></div><div><dt>Stubs earned</dt><dd>${num(stubsEarned(run))}</dd></div></dl>
         ${extra.rank === 0 ? `<p>Your best night so far.</p>` : ""}${extra.unlocked ? `<p>${extra.unlocked} is now open to you.</p>` : ""}
         <div class="row"><button data-mat="skin" class="btn main" type="button" data-first data-do="setup">Go again</button><button data-mat="leather" class="btn" type="button" data-do="shop">Chandlery (${num(store.stubs)} stubs)</button><button class="btn bare" type="button" data-do="title">Title</button></div><h2>What you carried</h2>${build(run)}</div>`, { mode: won ? "veil" : "solid" });
@@ -141,7 +142,8 @@ export function createUi({ store, sprites, act }) {
         <p>Take a weapon to level 5 while carrying the charm it names, and it can be <strong>anointed</strong> into something much worse. Anything crowned with candles carries a reliquary.</p>
         <p>Rattling means a <strong>poor box</strong> is out there in the dark, and the map shows which way. Each one holds a <strong>relic</strong>: common, rare, epic or legendary. Relics stack and last until the night ends. Some boxes are watched.</p>
         <p>Listen. Three knocks mean something is coming from that side. Whispers mean the lamp is about to gutter. If everything goes quiet, move.</p>
-        <h2>The congregation</h2><div class="cast">${text.bestiary.map(([id, name, line]) => `<div><canvas data-fig="enemies:${id}"></canvas><p><b>${name}</b>${line}</p></div>`).join("")}</div>
+        <p>Each night is spent in one of three places. Deep water in the <strong>Sunken Fen</strong> slows everyone except the Drowned. Grates in the <strong>Rendering House</strong> glow before they burn, and they burn anyone.</p>
+        <h2>The congregation</h2><div class="cast">${text.bestiary.map(([id, name, line, where]) => `<div><canvas data-fig="enemies:${id}"></canvas><p><b>${name}</b>${line}${where ? ` <em>Only in ${places[where].name.replace("The", "the")}.</em>` : ""}</p></div>`).join("")}</div>
         <div class="row"><button data-mat="skin" class="btn main" type="button" data-first data-do="title">Back</button></div></div>`, { mode: "solid" });
     },
   };

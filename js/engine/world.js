@@ -12,17 +12,19 @@ import { stepWeapons, stepShots, stepZones, hurtEnemy, eachInCircle, enemyScale 
 import { stepEnemies, snuffed } from "./ai.js";
 import { planNight, createDirector, stepDirector, wakeGuards } from "./director.js";
 
+import { stepPlace, placeIds, WADE } from "./places.js";
+
 export const STEP = 1 / 60;
 
-export function createRun({ seed = 1, keeper = "maud", night = 0, meta = {}, omen = null } = {}) {
+export function createRun({ seed = 1, keeper = "maud", night = 0, meta = {}, omen = null, place = placeIds[(seed >>> 0) % placeIds.length] } = {}) {
   const rng = createRng(seed);
   const run = {
-    seed, rng, keeper, nightIndex: night, night: nights[night], meta, omen,
+    seed, rng, keeper, place, near: [], nearT: 0, beat: 0, wading: false, snag: 0, nightIndex: night, night: nights[night], meta, omen,
     status: "play", t: 0, clock: 0, kills: 0, level: 1, xp: 0, need: xpNeed(1), nextId: 0,
     player: { x: 0, y: 0, px: 0, py: 0, r: 11, fx: 1, fy: 0, mx: 0, my: 0, hurtT: 0, hp: undefined, maxHp: undefined, moving: false },
     weapons: [], charms: [], relics: [], chain: 0, opened: null, enemies: [], bosses: [], shots: [], hostile: [], zones: [], strikes: [], drops: [],
     bossKills: [], events: [], offers: [], reward: [], oil: 100, light: 205, gutter: 0, hush: 0, frenzy: 0,
-    bonusStubs: 0, by: null, grid: createGrid(), plan: planNight(rng), director: createDirector(),
+    bonusStubs: 0, by: null, grid: createGrid(), plan: planNight(rng, place), director: createDirector(),
   };
   run.hurtPlayer = (amount, by) => hurtPlayer(run, amount, by);
   applyUpgrade(run, { kind: "weapon", id: keepers[keeper].weapon });
@@ -42,6 +44,7 @@ export function step(run, dt, input = { x: 0, y: 0 }) {
   movePlayer(run, dt, input);
   stepLamp(run, dt);
   run.grid.rebuild(run.enemies);
+  stepPlace(run, dt);
   stepDirector(run, dt);
   stepEnemies(run, dt);
   run.grid.rebuild(run.enemies);
@@ -73,9 +76,12 @@ function movePlayer(run, dt, input) {
   p.moving = l > 0.08;
   p.mx = p.moving ? x : 0; p.my = p.moving ? y : 0;
   if (p.moving) {
+    if (run.snag > 0) { x *= 0.5; y *= 0.5; }
+    if (run.wading) { x *= WADE; y *= WADE; }
     p.x += x * s.speed * dt; p.y += y * s.speed * dt;
     p.fx = x / Math.min(1, l); p.fy = y / Math.min(1, l);
   }
+  if (run.snag > 0) run.snag -= dt;
   if (p.hurtT > 0) p.hurtT -= dt;
   p.hp = Math.min(p.maxHp, p.hp + s.regen * dt);
   if (s.fever && p.hp > p.maxHp / 2) p.hp -= s.fever * dt;
@@ -144,7 +150,7 @@ function stepHostile(run, dt) {
     const dx = p.x - s.x, dy = p.y - s.y;
     const along = dx * Math.cos(s.a) + dy * Math.sin(s.a), side = Math.abs(-dx * Math.sin(s.a) + dy * Math.cos(s.a));
     const struck = s.r ? Math.hypot(dx, dy) < s.r + p.r - 6 : along > 0 && along < s.len && side < s.w + p.r - 4;
-    if (struck) { hurtPlayer(run, s.dmg, s.by); if (s.by === "snuffer") snuffed(run, s.src); }
+    if (struck) { hurtPlayer(run, s.dmg, s.by); if (s.by === "snuffer") snuffed(run, s.src); else if (s.by === "drowned") run.snag = 1.1; }
     run.events.push({ t: s.ev ?? "strike", x: s.x, y: s.y, a: s.a, len: s.len, r: s.r });
   }
   run.strikes = run.strikes.filter((s) => s.t > 0);

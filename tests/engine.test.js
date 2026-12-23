@@ -6,13 +6,15 @@ import { applyUpgrade, canEvolve, drawOffers, openReliquary, recalc, upgradePool
 import { spawnEnemy, hurtEnemy, dropTallow, enemyScale } from "../js/engine/combat.js";
 import { botInput, botChoice } from "../js/engine/bot.js";
 import { relics, rarities, RANKS, rollRelic } from "../js/engine/relics.js";
+import { places, placeIds, featuresIn, inPool, grate, WADE } from "../js/engine/places.js";
+import { lands } from "../js/render/places.js";
 import { iconIds } from "../js/icons.js";
 import { plot, MAP_RANGE } from "../js/render/minimap.js";
 import { createRng } from "../js/engine/rng.js";
 import { createGrid } from "../js/engine/grid.js";
 
 const still = { x: 0, y: 0 };
-const quietRun = (opts) => { const r = createRun(opts); r.director.spawnT = r.director.nextScare = r.director.giftT = 1e9; return r; };
+const quietRun = (opts) => { const r = createRun({ place: "yard", ...opts }); r.director.spawnT = r.director.nextScare = r.director.giftT = 1e9; return r; };
 const run = (r, seconds, input = still) => { for (let i = 0; i < seconds / STEP; i++) step(r, STEP, input); return r; };
 function play(r, until) {
   let input = still, n = 0;
@@ -252,4 +254,46 @@ test("the relics that change the rules do what they say", () => {
 test("the map keeps what is near in place and holds what is far at the edge", () => {
   const near = plot(100, -50), far = plot(5000, 0), rim = plot(MAP_RANGE, 0);
   assert.ok(!near.out && near.x > 0 && near.y < 0); assert.ok(far.out && Math.abs(far.x - rim.x) < 1e-9);
+});
+
+test("every place can come up, is drawn, and never starts you in trouble", () => {
+  assert.deepEqual([...new Set([0, 1, 2, 3, 4, 5].map((seed) => createRun({ seed }).place))].sort(), [...placeIds].sort());
+  for (const id of placeIds) {
+    assert.ok(lands[id] && places[id].text);
+    if (lands[id].props) for (const k of lands[id].kinds) assert.ok(!k || k === "effigy" || lands[id].props[k], k);
+    if (lands[id].flats) for (const k of lands[id].flat) assert.ok(!k || lands[id].flats[k], k);
+    for (let seed = 0; seed < 60; seed++) {
+      const r = createRun({ seed, place: id }), all = featuresIn(r, -900, -900, 900, 900);
+      assert.equal(all.length > 4, id !== "yard"); assert.ok(all.every((f) => Math.hypot(f.x, f.y) > f.r + 60));
+      assert.deepEqual(featuresIn(r, -900, -900, 900, 900), all);
+    }
+  }
+});
+
+test("deep water slows you and them; a grate warns, then burns both", () => {
+  let r = quietRun({ place: "fen" }); r.weapons = []; const f = featuresIn(r, -900, -900, 900, 900)[0], p = r.player, go = { x: 1, y: 0 };
+  step(r, STEP, go); const dry = p.x - p.px; p.x = f.x; p.y = f.y; r.nearT = 0; step(r, STEP, go); step(r, STEP, go);
+  assert.ok(r.wading && Math.abs((p.x - p.px) / dry - WADE) < 0.01);
+  const e = spawnEnemy(r, "kneeler", f.x + 5, f.y), u = spawnEnemy(r, "under", f.x - 5, f.y); run(r, 0.2); assert.ok(e.wet && !u.wet && !inPool(f, f.x + f.r + 1, f.y));
+  r = quietRun({ place: "works" }); r.weapons = []; const v = featuresIn(r, -900, -900, 900, 900)[0]; r.player.x = v.x; r.player.y = v.y; r.player.hp = r.player.maxHp = 1e5; const t = spawnEnemy(r, "tub", v.x + 8, v.y); t.stun = 99;
+  let hurt = 0, warned = false; for (let i = 0; i < 9 / STEP; i++) { const { glow, burn } = grate(v, r.clock); if (glow > 0.5 && !burn) warned = true; r.events.length = 0; step(r, STEP); if (r.events.some((x) => x.t === "hurt" && x.by === "vent")) { hurt++; assert.ok(grate(v, r.clock).burn > 0); } }
+  assert.ok(warned && hurt > 0 && t.hp < t.maxHp);
+});
+
+test("each place always brings its own, and nobody else's", () => {
+  for (const id of placeIds) for (let seed = 0; seed < 80; seed++) {
+    const types = createRun({ seed, place: id }).plan.joins.map((j) => j.type);
+    assert.equal(new Set(types).size, 6); assert.ok(types.every((t) => enemies[t]));
+    for (const other of placeIds) for (const t of places[other].own) assert.equal(types.includes(t), other === id, t);
+    assert.ok(places[id].own.includes(types[1]));
+  }
+});
+
+test("the ones that belong to a place attack in their own way", () => {
+  for (const [type, dist, sign] of [["saint", 150, "slam"], ["drowned", 90, "grab"], ["stilt", 160, "stab"], ["stoker", 90, "breath"], ["melted", 50, "splat"]]) {
+    const r = quietRun({ seed: 5 }); r.weapons = []; r.player.hp = r.player.maxHp = 1e6; const e = spawnEnemy(r, type, dist, 0); e.cd = 0; const seen = new Set(); let held = false;
+    for (let i = 0; i < 2 / STEP; i++) { step(r, STEP); for (const x of r.events) seen.add(x.t); r.events.length = 0; held ||= r.snag > 0; }
+    assert.ok(seen.has(sign) && seen.has("hurt"), type); assert.equal(held, type === "drowned");
+    if (type === "melted") { r.zones.length = 0; hurtEnemy(r, e, 1e6); assert.ok(r.zones.some((z) => z.kind === "wax")); }
+  }
 });

@@ -86,6 +86,8 @@ function killEnemy(run, e) {
       if (c) { c.kx = Math.cos(a) * 160; c.ky = Math.sin(a) * 160; }
     }
   }
+  // What is left of it is still hot.
+  if (e.type === "melted") spillWax(run, e, e.x, e.y, 34 * (e.elite ? 1.5 : 1), 3.4);
   if (e.type === "blister") {
     // It goes off either way. Put down early, it goes off among its own.
     if (!e.popped) run.events.push({ t: "pop", x: e.x, y: e.y, r: 66 });
@@ -112,6 +114,11 @@ function relicDeaths(run, e) {
     eachInCircle(run, p.x, p.y, 240, (o, dx, dy) => { const d = Math.hypot(dx, dy) || 1; hurtEnemy(run, o, hurt, (dx / d) * 150, (dy / d) * 150); });
   }
   run.chain--;
+}
+
+export function spillWax(run, e, x, y, r, life) {
+  if (run.zones.length > 90) return;
+  run.zones.push({ kind: "wax", x, y, r, life, max: life, delay: 0.35, delayMax: 0.35, dmg: e.dmg * 0.7, by: e.type, tick: 0 });
 }
 
 export const drop = (kind, x, y, v = 0) => ({ kind, x, y, px: x, py: y, v, age: 0, pull: 0 });

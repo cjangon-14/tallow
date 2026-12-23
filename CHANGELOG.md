@@ -3,6 +3,16 @@
 To release a version: add a section here, then change the number in `js/version.js` and `package.json`.
 Fixes raise the last number (1.0.1), new content the middle one (1.1.0), and a big overhaul the first (2.0.0).
 
+## 2.3.0 (23 December 2026)
+
+Three places to spend the night, chosen at random and never the same one twice in a row.
+
+- The Sunken Fen: deep water slows you and most of the dead, but not the Drowned
+- The Rendering House: grates in the floor glow, then burn anyone standing on them, so lead the crowd over them
+- 5 new enemies, and every place now has some you meet nowhere else. Weeping Saints join Pallbearers and Underfolk in the Churchyard, the Drowned and Stilters keep to the Fen, and Stokers and the Half-Rendered work in the Rendering House
+- Each place has its own ground, scenery, weather, sounds and opening line, and the map shows its water or grates
+- The pause and end screens say where you were
+
 ## 2.2.0 (23 December 2026)
 
 Chests, and what is in them.

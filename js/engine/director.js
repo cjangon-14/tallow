@@ -3,17 +3,20 @@
  * and it spends fear carefully: quiet, a cue, the thing itself, then room to breathe.
  */
 import { DEACON_TIME, NIGHT_LENGTH } from "./data.js";
+import { places } from "./places.js";
 import { spawnEnemy, drop } from "./combat.js";
 
 const TAU = Math.PI * 2;
 
-export function planNight(rng) {
+export function planNight(rng, place = "yard") {
   // Who joins, and in what order, changes from night to night.
-  const order = rng.shuffle(["snuffer", "handmaid", "weeper", "still", "tub", "bearer", "wife", "blister", "under"]);
-  // Some are rough on a fresh keeper, so only the simpler ones open the night. Six of the nine come.
-  while (!["snuffer", "handmaid", "blister"].includes(order[0]) || order[1] === "still") order.push(order.shift());
+  const common = rng.shuffle(["snuffer", "handmaid", "weeper", "still", "tub", "wife", "blister"]), own = rng.shuffle([...places[place].own]);
+  // Some are rough on a fresh keeper, so only the simpler ones open the night.
+  while (!["snuffer", "handmaid", "blister"].includes(common[0])) common.push(common.shift());
+  // Six kinds come. Whatever belongs to this place always does, and one of them comes second.
+  const first = common.shift(), order = [first, own.shift(), ...rng.shuffle([...own, ...common.slice(0, 4 - own.length)])];
   return {
-    joins: order.slice(0, 6).map((type, i) => ({ type, at: [65, 110, 160, 262, 315, 370][i] })),
+    joins: order.map((type, i) => ({ type, at: [65, 110, 160, 262, 315, 370][i] })),
     elites: [90, 170, 290, 355, 425].map((t) => t + rng.range(-8, 8)),
     hour: 0,
   };
@@ -33,7 +36,7 @@ export const swarmTarget = (run) => {
 
 function pickType(run) {
   const bag = [["kneeler", 10], ["chorister", run.t > 32 ? 6 + run.t / 60 : 0]];
-  const weight = { snuffer: 2.2, handmaid: 2.4, weeper: 1.6, still: 1.8, tub: 0.8, bearer: 1.2, wife: 0.6, blister: 2, under: 1.5 };
+  const weight = { snuffer: 2.2, handmaid: 2.4, weeper: 1.6, still: 1.8, tub: 0.8, bearer: 1.2, wife: 0.6, blister: 2, under: 1, saint: 0.7, drowned: 1.9, stilt: 1.4, stoker: 1.9, melted: 2.1 };
   for (const j of run.plan.joins) if (run.t >= j.at) bag.push([j.type, weight[j.type]]);
   let r = run.rng.next() * bag.reduce((a, b) => a + b[1], 0);
   for (const [type, w] of bag) if ((r -= w) <= 0) return type;

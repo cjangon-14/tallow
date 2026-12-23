@@ -15,7 +15,7 @@ for (const keeper of args.keeper ? [args.keeper] : Object.keys(keepers)) {
   const out = [];
   let worst = 0, peak = 0;
   for (let i = 0; i < RUNS; i++) {
-    const run = createRun({ seed: 1000 + i * 7919, keeper, night, meta, omen: args.omen || null });
+    const run = createRun({ seed: Number(args.seed ?? 1000) + i * 7919, keeper, night, meta, omen: args.omen || null, ...(args.place && { place: args.place }) });
     let input = { x: 0, y: 0 }, n = 0, deaconAt = null, oil = 0, low = 0;
     const levels = [];
     while (run.status !== "dead" && run.status !== "won" && run.t < 900) {
