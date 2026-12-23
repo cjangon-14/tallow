@@ -31,14 +31,14 @@ const EYES = {
   deacon: [[-1.5, -167, 14, 1], [9.5, -167, 14, 1]], chorister: [[1, -32, 6, 0.24]],
   bearer: [[18, -66, 6, 0.8], [23, -65, 6, 0.8]], wife: [[2, -86, 9, 1], [8.5, -86, 9, 1], [0, -30, 26, 0.32]], blister: [[0, -28, 20, 0.35]],
   ferryman: [[37, -157, 9, 1], [48, -155, 9, 1]], overseer: [[19, -170, 8, 1], [29, -169, 8, 1], [16, -80, 44, 0.45]],
-  saint: [[3, -76, 6, 0.8], [8, -76, 6, 0.8]], drowned: [[18, -65, 6, 0.8], [23, -64, 6, 0.8]], stilt: [[33, -98, 7, 1]], stoker: [[8, -69, 8, 1], [14, -68, 8, 1], [4, -34, 18, 0.5]], melted: [[4, -72, 13, 0.8]],
+  saint: [[3, -76, 6, 0.8], [8, -76, 6, 0.8]], drowned: [[18, -65, 6, 0.8], [23, -64, 6, 0.8]], stilt: [[33, -98, 7, 1]], stoker: [[8, -69, 8, 1], [14, -68, 8, 1], [4, -34, 18, 0.5]], melted: [[18, -82, 13, 0.8], [-3, -42, 6, 0.75], [7.5, -43, 6, 0.75]],
   sweep: [[8, -44, 6, 1], [15, -44, 6, 1]], taper: [[3, -92, 24, 0.7]], dipped: [[2, -62, 6, 0.8], [8, -62, 6, 0.8]], morning: [[-12, -203, 13, 0.8], [26, -203, 13, 0.8]],
   barker: [[3, -80, 6, 0.8]], galloper: [[35, -72, 7, 1]], juggler: [[0, -82, 6, 0.8], [7, -82, 6, 0.8]], showman: [[4, -146, 10, 1], [18, -146, 10, 1], [8, -202, 34, 0.4]],
   before: [[45, -62, 26, 0.5]],
   verger: [[16, -117, 7, 1], [23, -116, 7, 1]], digger: [[-13, -22, 22, 0.6]], mute: [[6, -92, 5, 0.7], [14, -92, 5, 0.7]],
   usher: [[9, -86, 6, 0.8], [14, -86, 6, 0.8]], cloak: [[-3, -60, 6, 1], [4, -60, 6, 1]], headmaster: [[7, -170, 10, 1], [19, -170, 10, 1]],
 };
-const TOP = { verger: 146, digger: 96, mute: 132, kneeler: 74, chorister: 38, snuffer: 86, handmaid: 42, still: 82, weeper: 70, tub: 102, bearer: 98, wife: 98, saint: 100, drowned: 78, stilt: 112, stoker: 82, melted: 76, sweep: 60, taper: 106, dipped: 92, usher: 100, dunce: 114, cloak: 82, barker: 98, galloper: 92, juggler: 100 };
+const TOP = { verger: 146, digger: 96, mute: 132, kneeler: 74, chorister: 38, snuffer: 86, handmaid: 42, still: 82, weeper: 70, tub: 102, bearer: 98, wife: 98, saint: 100, drowned: 78, stilt: 112, stoker: 82, melted: 84, sweep: 60, taper: 106, dipped: 92, usher: 100, dunce: 114, cloak: 82, barker: 98, galloper: 92, juggler: 100 };
 const GAIT = { verger: 5, digger: 8, mute: 5, chorister: 18, snuffer: 9, handmaid: 15, weeper: 7, tub: 6, deacon: 9, render: 4, bearer: 9, wife: 6, blister: 15, saint: 4, drowned: 9, stilt: 8, stoker: 8, melted: 7, ferryman: 6, overseer: 8, sweep: 13, taper: 9, dipped: 6, morning: 4, usher: 8, dunce: 6, cloak: 6, headmaster: 6, before: 6, barker: 8, galloper: 13, juggler: 9, showman: 6 }; // frames a second
 const at = (list, k) => list[clamp(Math.floor(k * list.length), 0, list.length - 1)];
 

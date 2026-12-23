@@ -394,15 +394,42 @@ export function stoker(g, { p, w, a }) {
 }
 
 // Rendering house. It was let out before it had finished.
+/* Rendered: old wax, dirtier than a candle. */
+const WD = "#5e4a28", WM = "#9c824f", WL = "#cdb67c";
+const puddle = (g, s) => { blob(g, WD, [[-28, 1], [-21, -6], [0, -9], [22, -6], [29 + s * 2, 1], [9, 6], [-13, 6]]); blob(g, WM, [[-19, 0], [-10, -5], [6, -6], [20, -2], [10, 3], [-8, 3]]); };
+const drip = (g, x, y, l, w, col = WL) => { limb(g, col, [[x, y], [x + 0.4, y + l]], w, w * 0.6); oval(g, col, x + 0.4, y + l, w * 0.62, w * 0.9); };
+// Everything below the ribs has gone soft: a spine, and wax hanging down to the floor in ropes.
+const softened = (g, s, top = -22) => {
+  for (const [x, w] of [[-9, 6], [-4, 4], [9, 6.5], [13, 3.6]]) limb(g, WD, [[x * 0.7, top], [x + s, top * 0.45], [x * 1.35, 1]], w, w * 1.5);
+  blob(g, "#1c0d09", [[-4, top + 3], [6, top + 3], [7, -8], [3, -3], [-4, -8]]);
+  for (let i = 0; i < 6; i++) { oval(g, "#7f7050", 1.6 + s * 0.4, top + 1 + i * 3.4, 3, 1.7); oval(g, C.tooth, 2.2 + s * 0.4, top + 0.6 + i * 3.4, 1.9, 1); }
+  for (const [x, w] of [[-8, 2.6], [10, 3], [14, 1.5]]) limb(g, WL, [[x * 0.7 + 1, top + 1], [x + 1 + s, top * 0.45], [x * 1.3, -1]], w, w * 1.3);
+};
+const meltArm = (g, s, c, w, a, d) => {
+  const up = w * (1 - a);
+  const e = d > 0 ? [mix(24, 40, a) - up * 5, mix(-14, -6, a) - up * 46] : [-23 - s, -10 + s * 2], k = [d * 20, -33 - (d > 0 ? up * 14 : 0)];
+  flesh(g, [[d * 11, -45], k, e], 5.6, 3, WD, d > 0 ? WL : WM); hand(g, d > 0 ? WL : WM, ...e, d > 0 ? 1 - up * 2.4 - a * 0.3 : 1.8, 17, 5, 0.75, 1.9, 0.4);
+  for (const q of [0.35, 0.75]) drip(g, mix(k[0], e[0], q), mix(k[1], e[1], q) + 1, 7 + c * d * 1.5, 1.6, WM);
+};
+/** The face has slid down off the head and onto the chest, and is still using it. */
 export function melted(g, { p, w, a }) {
-  const s = Math.sin(p), c = Math.cos(p), up = w * (1 - a), D = C.waxDark, M = C.waxMid, L = C.wax;
-  blob(g, D, [[-26, 1], [-20, -7], [0, -10], [21, -7], [27 + s * 2, 1], [8, 6], [-12, 6]]); blob(g, M, [[-18, 0], [-10, -6], [6, -7], [19, -3], [10, 3], [-8, 3]]);
-  g.save(); g.translate(0, -5); g.scale(1 - up * 0.08 + a * 0.12, 1 + up * 0.16 - a * 0.2); g.rotate(s * 0.07 + a * 0.4 - up * 0.2);
-  blob(g, D, [[-17, 4], [-14, -18], [-14, -38], [-3, -50], [11, -42], [13, -20], [18, 4]]); blob(g, M, [[-8, 3], [-6, -18], [-6, -38], [4, -46], [10, -36], [9, -18], [13, 3]]); blob(g, L, [[4, 0], [4, -20], [4, -36], [8, -34], [8, -18], [10, 0]]);
-  // Ribs, coming up through it.
-  for (let i = 0; i < 4; i++) curve(g, C.tooth, 1.9, [-5, -33 + i * 6], [3, -36 + i * 6], [9, -30 + i * 6]); for (const [x, y, l] of [[-10, -30, 14], [-3, -14, 12], [7, -12, 10], [12, -24, 13]]) { limb(g, L, [[x, y], [x + s, y + l]], 3.6, 5); oval(g, L, x + s, y + l + 1, 2.9, 3.6); }
-  const arm = (d, o) => { const e = [d > 0 ? mix(24, 38, a) - up * 6 : -20, d > 0 ? mix(-20, -8, a) - up * 40 : -13 + s * 3]; limb(g, d > 0 ? M : D, [[d * 9, -37], [d * 19, -31 - (d > 0 ? up * 16 : 0)], e], 8, 5.5); hand(g, d > 0 ? L : M, ...e, d > 0 ? 0.9 - up * 2.2 : 1.9, 11, 4, 0.8, 2.4); limb(g, L, [e, [e[0], e[1] + 9 + o]], 3, 1.4); }; arm(-1, 2); arm(1, c * 2);
-  g.save(); g.translate(3, -51); g.rotate(0.25 + s * 0.08); blob(g, D, [[-9, 8], [-10, -7], [0, -15], [10, -10], [12, 4], [8, 14], [-2, 11]]); blob(g, L, [[-3, 6], [-5, -6], [3, -12], [9, -7], [10, 5], [5, 12]]); gaunt(g, [[0, -3, 2.3], [7.4, 1, 2.2]], { cheeks: [[-1.4, 5, 2]] }); oval(g, C.hole, 0, -3, 2.5, 3.4, 0.2); oval(g, C.hole, 7.4, 1, 2.3, 4, -0.1); oval(g, "#f0a050", 0.3, -2, 0.9); oval(g, "#f0a050", 7.6, 2.4, 0.9); oval(g, C.hole, 4, 9, 2.4, 2 + up * 3 + a * 3); flame(g, 1, -13, 9 + up * 5, s * 2); g.restore(); g.restore();
+  const s = Math.sin(p), c = Math.cos(p), up = w * (1 - a), j = up * 6 + a * 7;
+  puddle(g, s); g.save(); g.translate(0, -4); g.scale(1, 1 + up * 0.1 - a * 0.12); softened(g, s); g.rotate(s * 0.05 + a * 0.34 - up * 0.16); meltArm(g, s, c, w, a, -1);
+  blob(g, WD, [[-14, -18], [-17, -36], [-13, -48], [-2, -53], [12, -50], [15, -46], [17, -35], [14, -18], [1, -14]]); blob(g, WM, [[-5, -18], [-9, -36], [-6, -47], [4, -50], [12, -46], [14, -34], [11, -19], [3, -16]]);
+  // Where it used to be.
+  limb(g, WD, [[2, -46], [6, -57]], 8, 7); g.save(); g.translate(9, -64); g.rotate(0.5 + s * 0.09 - up * 0.45);
+  blob(g, WD, [[-10, 6], [-12, -5], [-6, -15], [5, -16], [12, -8], [12, 4], [6, 11], [-4, 11]]); blob(g, WM, [[-4, 6], [-6, -5], [0, -13], [7, -11], [10, -2], [7, 8], [1, 9]]);
+  for (const [x, y, r] of [[-1, -3, 3.4], [7, -2, 3]]) { oval(g, "#241208", x, y, r, r * 1.15); curve(g, WL, 1.2, [x - r, y - r * 0.6], [x, y - r * 1.4], [x + r, y - r * 0.5]); }
+  blob(g, "#241208", [[-3, 4], [3, 2], [9, 4], [10, 14], [2, 16], [-4, 13]]); for (const x of [-2, 1, 4, 7.4]) limb(g, WL, [[x, 3], [x - 1.6, 11], [x - 4, 19]], 1.5, 1);
+  for (let k = 0; k < 7; k++) curve(g, C.hair, 1.5, [-6 + k * 1.6, -14 + Math.abs(k - 3) * 0.6], [-13 + k * 0.8, -4], [-13 + k + s * 2, 9 + (k % 3) * 5]);
+  flame(g, 3, -14, 8 + up * 5, s * 2); g.restore();
+  meltArm(g, s, c, w, a, 1);
+  // Long eyes, long mouth.
+  blob(g, WL, [[-9, -24], [-9, -42], [-2, -49], [7, -48], [13, -40], [12, -22], [6, -10 + j * 0.3], [-1, -9 + j * 0.3], [-7, -15]]); gaunt(g, [[-3.4, -39, 2.8], [7, -40, 2.6]], { cheeks: [[-6, -24, 3], [10.4, -25, 2.4, -0.3]] });
+  for (const [x, y, l] of [[-3.4, -39, 6], [7, -40, 5]]) { limb(g, C.hole, [[x, y], [x + 0.6, y + l]], 5, 2.6); oval(g, "#cfd0c0", x + 0.3, y + 1.4, 1.5); oval(g, C.hole, x + 0.6, y + 1.6, 0.6); curve(g, "#7a4a2a", 1, [x + 0.6, y + l], [x + 1.4, y + l + 6], [x, y + l + 11]); }
+  poly(g, C.hole, [[1, -32], [0.4, -28.6], [2.8, -28.8]]); blob(g, C.hole, [[-3, -26], [2, -28], [8, -26], [7, -14 + j * 0.5], [2.4, -11 + j], [-2, -14 + j * 0.5]]); teeth(g, -2.6, -26, 7.6, -26, 6, 3.4, 0.9); teeth(g, 6, -13 + j * 0.6, -1, -13 + j * 0.6, 4, 3, 0.9);
+  for (const [x, y, l] of [[-8, -22, 13], [11, -21, 14], [4, -9 + j * 0.3, 6]]) drip(g, x, y, l, 2.8);
+  g.restore();
 }
 
 /* The two that run the other places --------------------------------------- */

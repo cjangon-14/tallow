@@ -144,7 +144,7 @@ export function buildSprites(scale) {
       bearer: a(150, 128, 10, F.bearer, { rough: 1.3 }), wife: a(92, 128, 8, F.wife, { rough: 1.2 }), blister: a(96, 84, 10, F.blister, { rough: 0.8 }),
       under: a(124, 96, 14, F.under, { wind: false, extra: { rise: [F.under, [0.25, 0.55, 0.85].map((k, i) => ({ k, p: i }))] } }),
       verger: a(236, 192, 14, L.verger, { rough: 1.5 }), digger: a(170, 132, 10, L.digger, { rough: 1.2 }), mute: a(194, 160, 8, L.mute, { rough: 1.1 }),
-      saint: a(124, 134, 8, F.saint, { rough: 1.2 }), drowned: a(150, 100, 10, F.drowned), stilt: a(178, 140, 8, F.stilt), stoker: a(140, 108, 8, F.stoker), melted: a(112, 134, 22, F.melted),
+      saint: a(124, 134, 8, F.saint, { rough: 1.2 }), drowned: a(150, 100, 10, F.drowned), stilt: a(178, 140, 8, F.stilt), stoker: a(140, 108, 8, F.stoker), melted: a(128, 140, 22, F.melted),
       deacon: a(330, 240, 24, F.deacon("walk"), { rough: 2, wind: false, extra: { reach: [F.deacon("reach"), WIND.map((w) => ({ w }))], lunge: [F.deacon("reach"), HIT.map((k) => ({ a: k }))], spent: [F.deacon("spent"), beats(4)], sermon: [F.deacon("sermon"), beats(4)] } }),
       render: a(272, 220, 16, F.render(false), { rough: 2.4, walk: 6, wind: false, extra: { open: [F.render(true), [0.3, 0.7, 1, 0.85].map((w, i) => ({ w, p: i * 1.5 }))] } }),
     }),
