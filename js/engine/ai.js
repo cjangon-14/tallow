@@ -336,7 +336,7 @@ const bosses = {
       const q = run.rng.next() * TAU;
       for (let i = 0; i < (rage ? 4 : 3); i++) {
         const b = q + (i / (rage ? 4 : 3)) * TAU, x = p.x + Math.cos(b) * 125, y = p.y + Math.sin(b) * 105;
-        run.floods.push({ x, y, R: run.rng.range(62, 84), off: i, turn: i & 1, born: run.clock, until: run.clock + 9 });
+        if (run.place === "fen") run.floods.push({ x, y, R: run.rng.range(62, 84), off: i, turn: i & 1, born: run.clock, until: run.clock + 9 });
         for (let j = 0; j < 2; j++) spawnEnemy(run, "drowned", x + j * 20 - 10, y);
       }
       run.nearT = 0; run.events.push({ t: "flood", x: p.x, y: p.y });

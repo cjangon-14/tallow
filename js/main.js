@@ -1,6 +1,6 @@
 /** Ties the pure engine to the canvas, the speakers, the menus and the clock. */
 import { relics, RANKS } from "./engine/relics.js";
-import { createRun, step, choose, reroll, closeReliquary, stubsEarned, STEP } from "./engine/world.js";
+import { createRun, step, choose, reroll, closeReliquary, answer, stayOut, stubsEarned, STEP } from "./engine/world.js";
 import { omens, keepers, chandlery, upgradeCost, nights } from "./engine/data.js";
 import { places, placeIds } from "./engine/places.js";
 import { spawnEnemy } from "./engine/combat.js";
@@ -15,6 +15,7 @@ import { publishTextures } from "./render/materials.js";
 import { load, save, wipe, addBest, toCode, fromCode } from "./store.js";
 import { dayNumber, dailyNight, resultOf, keepDaily, settleDaily, playedDaily, shareText } from "./daily.js";
 import { record, REWARD } from "./register.js";
+import { reach, unlocked } from "./goals.js";
 import * as text from "./text.js";
 
 const store = load();
@@ -66,8 +67,8 @@ function begin(seed = (Math.random() * 2 ** 32) >>> 0, where = null, daily = nul
   store.runs++; if (!daily) store.keeper = setup.keeper; save(store);
   // Never the same place twice running.
   setup.place = where ?? placeIds.filter((id) => id !== setup.place)[Math.floor(Math.random() * (setup.place ? placeIds.length - 1 : placeIds.length))];
-  // Nothing from the Chandlery comes along on a daily night, so that everyone starts level.
-  run = createRun(daily ? { ...daily, night: 0, meta: {} } : { seed, place: setup.place, keeper: setup.keeper, night: setup.night, meta: store.meta, omen: setup.omen });
+  // Nothing bought or unlocked comes along on a daily night, so that everyone starts level.
+  run = createRun(daily ? { ...daily, night: 0, meta: {} } : { seed, place: setup.place, keeper: setup.keeper, night: setup.night, meta: store.meta, omen: setup.omen, unlocked: unlocked(store.goals) });
   run.daily = daily?.day ?? 0;
   // The try is spent at the door, or closing the page would be a way to have another.
   run.counts = !!daily && keepDaily(store, resultOf(run, run.daily));
@@ -78,24 +79,57 @@ function begin(seed = (Math.random() * 2 ** 32) >>> 0, where = null, daily = nul
   text.openings[run.place].forEach((l, i) => setTimeout(() => { if (run?.t < 16 && mode === "play") ui.caption(l, 3600); }, 700 + i * 4300));
 }
 
-function finish() {
-  const won = run.status === "won";
-  store.stubs += stubsEarned(run);
-  let unlocked = null;
-  if (won) { store.wins++; if (run.nightIndex === store.nights && store.nights < nights.length - 1) { store.nights++; unlocked = nights[store.nights].name; setup.night = store.nights; } }
-  const fresh = record(store.seen, run); store.stubs += fresh.length * REWARD;
-  const daily = run.daily ? { result: resultOf(run, run.daily) } : null;
-  if (daily) { daily.counted = run.counts; if (run.counts) settleDaily(store, daily.result); run.counts = false; }
-  const rank = addBest(store, { t: run.t, kills: run.kills, level: run.level, won, night: run.nightIndex, keeper: run.keeper });
+/**
+ * Writes the night down: stubs, the register, goals and records. It can be called as often as anyone
+ * likes and only ever pays the difference, so nothing earned is lost if the page closes after dawn.
+ */
+function settle() {
+  const won = run.status === "won" || run.endless;
+  const paid = (run.paid ??= { stubs: 0, noted: {}, fresh: [], goals: [], opened: null, rank: -1, listed: false });
+  const earned = stubsEarned(run);
+  store.stubs += Math.max(0, earned - paid.stubs); paid.stubs = Math.max(paid.stubs, earned);
+  if (won && !paid.won) {
+    paid.won = true; store.wins++;
+    if (run.nightIndex === store.nights && store.nights < nights.length - 1) { store.nights++; paid.opened = nights[store.nights].name; setup.night = store.nights; }
+  }
+  const fresh = record(store.seen, run, paid.noted); store.stubs += fresh.length * REWARD; paid.fresh.push(...fresh);
+  paid.goals.push(...reach(store, run));
+  if (run.endless && run.t - run.dawnAt > store.endless.t) { paid.further = true; store.endless = { t: Math.floor(run.t - run.dawnAt), kills: run.kills }; }
+  if (run.counts) settleDaily(store, resultOf(run, run.daily));
+  if (run.status !== "play" && !paid.listed) { paid.listed = true; paid.rank = addBest(store, { t: run.t, kills: run.kills, level: run.level, won, night: run.nightIndex, keeper: run.keeper }); }
   save(store);
-  ui.showHud(false); ui.quiet();
-  mode = "menu"; shownAt = performance.now();
-  ui.screens.end(run, { rank, unlocked, fresh, daily });
+  return paid;
 }
 
-/** If the page goes away in the middle of a scored night, the score so far stands. */
-addEventListener("pagehide", () => { if (run?.counts) { settleDaily(store, resultOf(run, run.daily)); save(store); } });
-document.addEventListener("visibilitychange", () => { if (document.hidden && run?.counts) { settleDaily(store, resultOf(run, run.daily)); save(store); } });
+function finish() {
+  const paid = settle();
+  const daily = run.daily ? { result: resultOf(run, run.daily), counted: run.counts } : null;
+  run.counts = false;
+  ui.showHud(false); ui.quiet();
+  mode = "menu"; shownAt = performance.now();
+  ui.screens.end(run, { ...paid, daily });
+}
+
+/** The sun is up. Go in, or do not. A daily night always ends here, so that every score means the same thing. */
+function atDawn() {
+  if (run.daily) return finish();
+  settle();
+  ui.showHud(false); ui.quiet();
+  mode = "menu"; shownAt = performance.now();
+  ui.screens.dawn(run);
+}
+function stay() {
+  if (!stayOut(run)) return;
+  // Everything in the parish comes out now, so all of it has to be drawn.
+  for (const id of placeIds) sprites.land(id);
+  view.nightfall(); input.clear(); ui.hide(); ui.showHud(true); ui.card(text.beyond, 4200);
+  mode = "play"; left = 0; last = performance.now();
+}
+
+/** If the page goes away in the middle of a scored night, or after dawn, what is done so far stands. */
+const keep = () => { if (run?.counts || (run?.endless && run.status === "play")) settle(); };
+addEventListener("pagehide", keep);
+document.addEventListener("visibilitychange", () => { if (document.hidden) keep(); });
 
 function pause() { if (mode !== "play") return; mode = "paused"; input.clear(); ui.screens.pause(run); audio.play({ t: "ui" }); }
 function resume() { ui.hide(); mode = "play"; left = 0; input.clear(); }
@@ -107,13 +141,16 @@ function act(name, value, el) {
   if (name === "accept") ui.screens.title();
   else if (name === "title") { scene = attract(); run = null; view.reset(); ui.screens.title(); }
   else if (name === "setup") { newOmens(); ui.screens.setup(setup); }
-  else if (["shop", "best", "settings", "help", "register", "daily"].includes(name)) ui.screens[name]();
+  else if (["shop", "best", "settings", "help", "register", "daily", "goals"].includes(name)) ui.screens[name]();
   else if (name === "keeper") {
     if (!store.keepers.includes(value)) { if (store.stubs < keepers[value].cost) return; store.stubs -= keepers[value].cost; store.keepers.push(value); save(store); }
     setup.keeper = value; ui.screens.setup(setup); refocus(`keeper:${value}`);
   } else if (name === "night") { setup.night = Number(value); ui.screens.setup(setup); refocus(`night:${value}`); }
   else if (name === "omen") { setup.omen = value; ui.screens.setup(setup); refocus(`omen:${value}`); }
   else if (name === "start") begin();
+  else if (name === "home") finish();
+  else if (name === "stay") { if (performance.now() - shownAt > 500) stay(); }
+  else if (name === "answer") { if (performance.now() - shownAt < 400) return; if (answer(run, value === "yes")) { flush(); after(); } }
   else if (name === "startdaily") { const n = dailyNight(dayNumber()); begin(n.seed, n.place, n); }
   else if (name === "share") share(Number(value));
   else if (name === "buy") { const n = store.meta[value] ?? 0, cost = upgradeCost(value, n); if (n < chandlery[value].max && store.stubs >= cost) { store.stubs -= cost; store.meta[value] = n + 1; save(store); ui.screens.shop(); refocus(`buy:${value}`); } }
@@ -173,10 +210,11 @@ function after() {
 }
 function open() {
   mode = "choosing"; shownAt = performance.now(); input.clear(); ui.quiet();
-  if (run.status === "levelup") ui.screens.levelup(run); else ui.screens.chest(run);
+  ui.screens[{ levelup: "levelup", bargain: "bargain" }[run.status] ?? "chest"](run);
 }
 
 /* Turning what the engine reports into sight, sound and words -------------- */
+const flush = () => { for (const e of run.events) present(e); run.events.length = 0; };
 function present(e) {
   view.handle(e, run);
   if (e.t === "face" && !store.settings.scares) return audio.play({ t: "scream" }, run);
@@ -192,6 +230,9 @@ function present(e) {
   else if (e.t === "snuff") say("It took some of the light");
   else if (e.t === "arrive") ui.card(text.arrivals[e.type]);
   else if (e.t === "box") say(`Something rattles in a box, ${text.side(e.a)}`, 3400);
+  else if (e.t === "cursed") say(`Something is scratching at a lid, ${text.side(e.a)}`, 3400);
+  else if (e.t === "site") ui.caption(text.siteLines[e.kind], 3000);
+  else if (e.t === "called" || e.t === "occupied" || e.t === "refused") ui.caption(text[e.t], 3000);
   else if (e.t === "guards") ui.caption(text.guards[run.kills % text.guards.length], 3000);
   else if (e.t === "elite") ui.caption("One of them is wearing a crown of candles", 3400);
   else if (e.t === "boss") ui.card(text.bossCards[e.type], 4200);
@@ -212,15 +253,13 @@ function frame(now) {
       left -= STEP;
       if (bot && (botN++ % 6 === 0 || !botMove)) botMove = bot.botInput(run);
       step(run, STEP, bot ? botMove : input.read());
-      if (run.events.length) { for (const e of run.events) present(e); run.events.length = 0; }
-      if (run.status === "levelup" || run.status === "reliquary") {
-        if (bot) { if (run.status === "levelup") while (run.status === "levelup") choose(run, bot.botChoice(run)); else closeReliquary(run); } else open();
-      }
+      if (run.events.length) flush();
+      if (["levelup", "reliquary", "bargain"].includes(run.status)) { if (bot) while (bot.botAnswer(run)); else open(); }
     }
     if (left > STEP * 6) left = 0; // a stall is not paid back as a burst
     ui.hud(run); vitals(run, now / 1000, dt); minimap(run, now / 1000, dt);
     view.pace(raw);
-  } else if (mode === "ending" && (endT -= dt) <= 0) finish();
+  } else if (mode === "ending" && (endT -= dt) <= 0) run.status === "won" ? atDawn() : finish();
   const shown = run && mode !== "menu" ? run : run ?? scene;
   view.draw(shown, left / STEP, dt);
   audio.update(run, dt, mode === "play" || mode === "choosing");
@@ -253,6 +292,6 @@ if (dev) import("./engine/bot.js").then((b) => {
     store, view, audio, setup, get run() { return run; }, get mode() { return mode; }, begin,
     bot: (on = true) => { bot = on ? b : null; }, speed: (n) => { speed = n; }, scare: () => view.showFace(), present,
     /** Runs the night forward to t seconds without drawing it. */
-    skip(t) { while (run.status !== "dead" && run.status !== "won" && run.t < t) { if (run.status === "levelup") choose(run, b.botChoice(run)); else if (run.status === "reliquary") closeReliquary(run); else step(run, STEP, b.botInput(run)); run.events.length = 0; } if (run.status === "dead" || run.status === "won") { mode = "ending"; endT = 1; } return [run.status, run.t]; },
+    skip(t) { while (run.status !== "dead" && run.status !== "won" && run.t < t) { if (run.status !== "play") b.botAnswer(run); else step(run, STEP, b.botInput(run)); run.events.length = 0; } if (run.status === "dead" || run.status === "won") { mode = "ending"; endT = 1; } return [run.status, run.t]; },
   };
 });

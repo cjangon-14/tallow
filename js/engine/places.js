@@ -61,6 +61,7 @@ export function stepPlace(run, dt) {
   }
   const bite = run.beat % 15 === 0;
   for (const f of run.near) {
+    if (f.kind === "pool") continue;
     const { burn, u } = grate(f, run.clock);
     if (!burn) continue;
     if (u - dt < BURN) run.events.push({ t: "vent", x: f.x, y: f.y, r: f.r });

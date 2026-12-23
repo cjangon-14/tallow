@@ -1,6 +1,7 @@
 /** A plain autopilot, used by the balance simulator and the ?dev test hook. Not part of the game. */
 import { weapons, evolutions } from "./data.js";
 import { canEvolve } from "./upgrades.js";
+import { choose, closeReliquary, answer } from "./world.js";
 import { grate, inPool } from "./places.js";
 
 export function botInput(run, skill = 1) {
@@ -34,9 +35,14 @@ export function botInput(run, skill = 1) {
     }
     for (const d of run.drops) {
       const dx = d.x - p.x, dy = d.y - p.y, l = Math.hypot(dx, dy) || 1;
-      if (l > (d.kind === "poorbox" ? 900 : 420)) continue;
+      if (l > (d.kind === "poorbox" || d.kind === "cursebox" ? 900 : 420)) continue;
       const worth = d.kind === "poorbox" ? 60 : d.kind === "tallow" ? 1 + d.v * 0.3 : d.kind === "broth" ? (p.hp < p.maxHp * 0.75 ? 40 : 2) : 26;
       score += ((dx * ux + dy * uy) / l) * worth * (18 / (l + 40));
+    }
+    for (const s of run.sites) {
+      if (s.used || (s.kind === "shrine" && p.hp < p.maxHp * 0.75)) continue;
+      const dx = s.x - p.x, dy = s.y - p.y, l = Math.hypot(dx, dy) || 1;
+      if (l < 40) { if (still) score += 3; } else if (l < 700) score += ((dx * ux + dy * uy) / l) * 60 * (18 / (l + 40));
     }
     if (score > bs) { bs = score; best = { x: ux, y: uy }; }
   }
@@ -55,6 +61,14 @@ export function botChoice(run) {
   let bi = 0;
   run.offers.forEach((o, i) => { if (value(o) > value(run.offers[bi])) bi = i; });
   return bi;
+}
+
+/** Answers whatever has stopped the night. Returns false if nothing has. */
+export function botAnswer(run) {
+  if (run.status === "levelup") return choose(run, botChoice(run));
+  if (run.status === "reliquary") return closeReliquary(run), true;
+  if (run.status === "bargain") return answer(run, ["oath", "veil", "hunger"].includes(run.bargain));
+  return false;
 }
 
 export const describeBuild = (run) =>

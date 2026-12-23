@@ -1,0 +1,35 @@
+/** Things worth doing on purpose. Each is done once, and some of them add something new to every night after. */
+import { relics } from "./engine/relics.js";
+import { charms } from "./engine/data.js";
+import { placeIds } from "./engine/places.js";
+
+const dawn = (r) => r.status === "won" || !!r.endless;
+export const goals = {
+  hands: { name: "Empty Hands", text: "See the dawn without opening a poor box", gives: { relic: "wick" }, done: (r) => dawn(r) && !r.deeds.boxes },
+  paid: { name: "Paid in Full", text: "Put down the Ferryman with Tobias Crake", gives: { relic: "coin" }, done: (r) => r.keeper === "crake" && r.bossKills.includes("ferryman") },
+  word: { name: "The Last Word", text: "Put down the Long Deacon with Isolde Penn", gives: { relic: "clapper" }, done: (r) => r.keeper === "isolde" && r.bossKills.includes("deacon") },
+  fires: { name: "Let the Fires Go Out", text: "Put down the Overseer with Maud Harrow", gives: { relic: "ledger" }, done: (r) => r.keeper === "maud" && r.bossKills.includes("overseer") },
+  sworn: { name: "Sworn", text: "See the dawn carrying something cursed", gives: { relic: "mirror" }, done: (r) => dawn(r) && r.relics.some((x) => relics[x.id].rarity === "cursed") },
+  rounds: { name: "The Rounds", text: "Dig a grave, ring a bell and pay a shrine in one night", gives: { charm: "penny" }, done: (r) => r.deeds.grave > 0 && r.deeds.bell > 0 && r.deeds.shrine > 0 },
+  shift: { name: "The Long Shift", text: "Stay out for 3 minutes after dawn", gives: { charm: "knife" }, done: (r) => !!r.endless && r.t - r.dawnAt >= 180 },
+  parishes: { name: "Three Parishes", text: "See the dawn in all three places", gives: { stubs: 100 }, done: (r, s) => placeIds.every((p) => s.dawns.includes(p)) },
+  crowd: { name: "A Full House", text: "Put down 5,000 in one night", gives: { stubs: 60 }, done: (r) => r.kills >= 5000 },
+  untouched: { name: "Untouched", text: "Go 2 minutes without being hurt", gives: { stubs: 60 }, done: (r) => r.deeds.unhurt >= 120 },
+  oils: { name: "Holy Orders", text: "Carry three anointed weapons at once", gives: { stubs: 60 }, done: (r) => r.weapons.filter((w) => w.evolved).length >= 3 },
+  third: { name: "Nobody Left to Tell", text: "See the dawn on the third night", gives: { stubs: 150 }, done: (r) => dawn(r) && r.nightIndex === 2 },
+};
+export const goalIds = Object.keys(goals);
+
+/** What a save has added to the chests and the level-ups. */
+export const unlocked = (done) => done.map((id) => goals[id].gives.relic ?? goals[id].gives.charm).filter(Boolean);
+/** The goal that hides a relic or charm, if one does. */
+export const goalFor = (id) => goalIds.find((g) => goals[g].gives.relic === id || goals[g].gives.charm === id);
+
+/** Marks off whatever this night has finished, pays for it, and returns the ids that are new. */
+export function reach(store, run) {
+  if (dawn(run) && !store.dawns.includes(run.place)) store.dawns.push(run.place);
+  const fresh = goalIds.filter((id) => !store.goals.includes(id) && goals[id].done(run, store));
+  for (const id of fresh) { store.goals.push(id); store.stubs += goals[id].gives.stubs ?? 0; }
+  return fresh;
+}
+export const giftName = ({ relic, charm, stubs }) => (relic ? `${relics[relic].name}, a relic` : charm ? `${charms[charm].name}, a charm` : `${stubs} stubs`);

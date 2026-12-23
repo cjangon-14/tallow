@@ -3,6 +3,16 @@
 To release a version: add a section here, then change the number in `js/version.js` and `package.json`.
 Fixes raise the last number (1.0.1), new content the middle one (1.1.0), and a big overhaul the first (2.0.0).
 
+## 2.7.0 (23 December 2026)
+
+Reasons to walk into the dark, and a reason not to go home.
+
+- Three things to find on every map: a grave to dig, a bell that calls them, and a shrine that trades health for a level. Stand still beside one to use it
+- Cursed chests: six new relics that give a lot and take something back. You can refuse
+- Twelve goals. Seven of them unlock a new relic or charm, and the rest pay stubs
+- Levels take a little longer, and blows get harder as the night goes on, to balance what can now be found
+- Stay out after dawn: an endless night with every enemy and the bosses of all three maps, and your longest time kept
+
 ## 2.6.0 (23 December 2026)
 
 A skill for every keeper, a night that everyone shares, and a book to fill.

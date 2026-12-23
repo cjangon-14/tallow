@@ -38,7 +38,7 @@ export function createMinimap(canvas, sprites, settings) {
   let wait = 0;
 
   function item(kind, p, h, time) {
-    const s = sprites.items[kind], n = h / s.h;
+    const s = sprites.items[kind] ?? sprites.sites[kind], n = h / s.h;
     g.globalAlpha = 0.55 + Math.sin(time * 4) * 0.2; g.fillStyle = "#ffd98a"; g.beginPath(); g.arc(p.x, p.y, h * 0.44, 0, TAU); g.fill();
     g.globalAlpha = 1; g.drawImage(s.img, p.x - (s.w / 2) * n, p.y - h * 0.62, s.w * n, h);
   }
@@ -70,10 +70,11 @@ export function createMinimap(canvas, sprites, settings) {
     g.fill(); g.globalAlpha = 1;
     for (const d of run.drops) {
       if (d.kind === "tallow") continue;
-      const q = plot(d.x - p.x, d.y - p.y), chest = d.kind === "poorbox" || d.kind === "reliquary";
+      const q = plot(d.x - p.x, d.y - p.y), chest = d.kind === "poorbox" || d.kind === "reliquary" || d.kind === "cursebox";
       if (chest) item(d.kind, q, q.out ? 18 : 25, time);
       else if (!q.out) { g.fillStyle = "#1a0b04"; g.fillRect(q.x - 3.2, q.y - 3.2, 6.4, 6.4); g.fillStyle = "#f3cf7a"; g.fillRect(q.x - 2, q.y - 2, 4, 4); }
     }
+    for (const s of run.sites) if (!s.used) { const q = plot(s.x - p.x, s.y - p.y); item(s.kind, q, q.out ? 19 : 27, time); }
     for (const e of run.enemies) {
       if (e.dead || !(e.boss || e.elite)) continue;
       const q = plot(e.x - p.x, e.y - p.y), r = e.boss ? 6.5 : 4;

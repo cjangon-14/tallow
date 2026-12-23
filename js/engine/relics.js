@@ -8,8 +8,10 @@ export const rarities = {
   rare: { name: "Rare", weight: 28 },
   epic: { name: "Epic", weight: 10 },
   legendary: { name: "Legendary", weight: 2 },
+  // Never in an ordinary chest. These are offered, and can be refused.
+  cursed: { name: "Cursed", weight: 0 },
 };
-export const RANKS = Object.keys(rarities);
+export const RANKS = ["common", "rare", "epic", "legendary"];
 
 // Share of each rarity by where the chest came from.
 const ODDS = {
@@ -47,6 +49,21 @@ export const relics = {
   choir: { name: "Choir of One", rarity: "legendary", one: true, text: "Every 40 put down, the great bell rings for them", mods: { choir: 1 } },
   thumb: { name: "Render's Thumb", rarity: "legendary", one: true, text: "What you put down sometimes bursts, and harms the rest", mods: { thumb: 0.18 } },
   robber: { name: "Grave Robber's Hands", rarity: "legendary", one: true, text: "From now on you find two of every relic", mods: { twofold: 1 } },
+
+  // Out there only once their goal is done. See goals.js.
+  ledger: { name: "Sexton's Ledger", rarity: "rare", lock: true, text: "Weapons fire 5% faster and areas are 5% larger", mods: { haste: 0.05, area: 0.05 } },
+  coin: { name: "The Ferryman's Coin", rarity: "epic", lock: true, text: "25 more health, and you take 8% less damage", mods: { hp: 25, taken: 0.92 } },
+  clapper: { name: "Bell Clapper", rarity: "epic", lock: true, text: "Your skill is ready 20% sooner", mods: { quick: 0.2 } },
+  wick: { name: "The Last Wick", rarity: "legendary", one: true, lock: true, text: "Your lamp never falls below half", mods: { keep: 0.5 } },
+  mirror: { name: "Drowned Mirror", rarity: "legendary", one: true, lock: true, text: "30% chance for a weapon to strike twice", mods: { echo: 0.3 } },
+
+  // `text` is what it gives, `cost` is what it takes.
+  oath: { name: "The Oath", rarity: "cursed", one: true, text: "40% more damage", cost: "Your lamp burns twice as fast", mods: { damage: 0.4, oilMult: 2 } },
+  caul: { name: "The Caul", rarity: "cursed", one: true, text: "Weapons fire 30% faster", cost: "You have a third less health", mods: { haste: 0.3, hpMult: 0.67 } },
+  veil: { name: "Widow's Veil", rarity: "cursed", one: true, text: "Areas are 40% larger", cost: "Your light reaches a third less far", mods: { area: 0.4, lightMult: 0.67 } },
+  debt: { name: "The Debt", rarity: "cursed", one: true, text: "Twice the candle stubs at the end of the night", cost: "A third more of them come for you", mods: { stubs: 1, swarm: 1.33 } },
+  jaw: { name: "The Hinged Jaw", rarity: "cursed", one: true, text: "30% chance to do double damage", cost: "You take 35% more damage", mods: { crit: 0.3, taken: 1.35 } },
+  hunger: { name: "The Hunger", rarity: "cursed", one: true, text: "50% more experience", cost: "Your health drains until it reaches half", mods: { xp: 0.5, fever: 1.2 } },
 };
 
 export const relicCount = (run, id) => run.relics.find((r) => r.id === id)?.n ?? 0;
@@ -54,13 +71,19 @@ export const relicCount = (run, id) => run.relics.find((r) => r.id === id)?.n ??
 /** Picks a relic for a chest from `source`: "poorbox", "crowned" or "boss". */
 export function rollRelic(run, source = "poorbox") {
   const luck = 1 + run.stats.luck;
-  const open = (id) => !relics[id].one || !relicCount(run, id);
+  const open = (id) => (!relics[id].one || !relicCount(run, id)) && (!relics[id].lock || run.unlocked.includes(id));
   const odds = ODDS[source].map((w, i) => w * [1 / luck, 1, luck, luck][i]);
   let r = run.rng.next() * odds.reduce((a, b) => a + b, 0), i = 0;
   while (i < odds.length - 1 && (r -= odds[i]) > 0) i++;
   let pool = Object.keys(relics).filter((id) => relics[id].rarity === RANKS[i] && open(id));
   // Every legendary found already: the next best thing.
-  if (!pool.length) pool = Object.keys(relics).filter((id) => relics[id].rarity === "epic");
+  if (!pool.length) pool = Object.keys(relics).filter((id) => relics[id].rarity === "epic" && open(id));
   const id = run.rng.pick(pool);
   return { kind: "relic", id, n: run.stats.twofold && !relics[id].one ? 2 : 1 };
+}
+
+/** One cursed thing nobody has taken yet, or null when they have all been taken. */
+export function rollCurse(run) {
+  const left = Object.keys(relics).filter((id) => relics[id].rarity === "cursed" && !relicCount(run, id));
+  return left.length ? run.rng.pick(left) : null;
 }

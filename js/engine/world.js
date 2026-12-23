@@ -2,25 +2,27 @@
  * One run of Tallow. Pure rules: no DOM, no audio, no wall-clock time.
  * Call step() with a fixed dt and read run.events for anything worth showing.
  *
- *   run.status: "play" | "levelup" | "reliquary" | "dead" | "won"
+ *   run.status: "play" | "levelup" | "reliquary" | "bargain" | "dead" | "won"
  */
 import { createRng } from "./rng.js";
 import { createGrid } from "./grid.js";
 import { keepers, nights, omens, weapons } from "./data.js";
-import { recalc, drawOffers, applyUpgrade, openReliquary, openPoorBox, xpNeed } from "./upgrades.js";
+import { recalc, drawOffers, applyUpgrade, openReliquary, openPoorBox, offerCurse, answer, xpNeed } from "./upgrades.js";
 import { stepWeapons, stepShots, stepZones, hurtEnemy, eachInCircle, enemyScale } from "./combat.js";
 import { stepEnemies, snuffed } from "./ai.js";
-import { planNight, createDirector, stepDirector, wakeGuards } from "./director.js";
-
+import { planNight, createDirector, stepDirector, wakeGuards, stayOut } from "./director.js";
+import { stepSites } from "./sites.js";
 import { useSkill, stepDash, stepWard, sheltered } from "./skills.js";
 import { stepPlace, placeIds, WADE } from "./places.js";
 
+export { answer, stayOut };
 export const STEP = 1 / 60;
 
-export function createRun({ seed = 1, keeper = "maud", night = 0, meta = {}, omen = null, place = placeIds[(seed >>> 0) % placeIds.length] } = {}) {
+export function createRun({ seed = 1, keeper = "maud", night = 0, meta = {}, omen = null, unlocked = [], place = placeIds[(seed >>> 0) % placeIds.length] } = {}) {
   const rng = createRng(seed);
   const run = {
-    seed, rng, keeper, place, near: [], nearT: 0, beat: 0, wading: false, snag: 0, pull: null, skillT: 0, dash: null, ward: null, tally: {}, floods: [], stoke: -99, nightIndex: night, night: nights[night], meta, omen,
+    seed, rng, keeper, place, near: [], nearT: 0, beat: 0, wading: false, snag: 0, pull: null, skillT: 0, skillMax: 1, unlocked, sites: [], bargain: null, endless: false, dawnAt: 0, hurtAt: 0,
+    deeds: { boxes: 0, curses: 0, grave: 0, bell: 0, shrine: 0, unhurt: 0 }, dash: null, ward: null, tally: {}, floods: [], stoke: -99, nightIndex: night, night: nights[night], meta, omen,
     status: "play", t: 0, clock: 0, kills: 0, level: 1, xp: 0, need: xpNeed(1), nextId: 0,
     player: { x: 0, y: 0, px: 0, py: 0, r: 11, fx: 1, fy: 0, mx: 0, my: 0, hurtT: 0, hp: undefined, maxHp: undefined, moving: false },
     weapons: [], charms: [], relics: [], chain: 0, opened: null, enemies: [], bosses: [], shots: [], hostile: [], zones: [], strikes: [], drops: [],
@@ -59,9 +61,11 @@ export function step(run, dt, input = { x: 0, y: 0 }) {
   run.enemies = run.enemies.filter((e) => !e.dead);
   if (run.bosses.some((b) => b.dead)) run.bosses = run.bosses.filter((b) => !b.dead);
   stepDrops(run, dt);
+  if (run.status === "play") stepSites(run, dt);
+  run.deeds.unhurt = Math.max(run.deeds.unhurt, run.t - run.hurtAt);
 
   if (run.player.hp <= 0) return fall(run);
-  if (run.bossKills.includes("render")) {
+  if (!run.endless && run.bossKills.includes("render")) {
     run.status = "won";
     run.events.push({ t: "won" });
     return;
@@ -100,7 +104,7 @@ function movePlayer(run, dt, input) {
 
 function stepLamp(run, dt) {
   const s = run.stats;
-  run.oil = Math.max(0, run.oil - s.oilDrain * dt);
+  run.oil = Math.max(s.keep * s.oilMax, run.oil - s.oilDrain * dt);
   run.gutter = Math.max(0, run.gutter - dt);
   run.hush = Math.max(0, run.hush - dt);
   run.frenzy = Math.max(0, run.frenzy - dt);
@@ -114,7 +118,7 @@ function hurtPlayer(run, amount, by) {
   if (p.hurtT > 0 || amount <= 0 || run.status !== "play" || sheltered(run, by)) return;
   p.hp -= amount * run.stats.taken;
   p.hurtT = 0.5;
-  run.by = by;
+  run.by = by; run.hurtAt = run.t;
   run.events.push({ t: "hurt", amount, by });
   const { thorns, stopped } = run.stats;
   if (thorns) {
@@ -206,13 +210,14 @@ function take(run, d) {
     run.status = "reliquary";
     run.events.push({ t: "reliquary" });
   } else if (d.kind === "poorbox") {
+    run.deeds.boxes++;
     run.reward = openPoorBox(run);
     run.opened = "poorbox";
     run.status = "reliquary";
     run.events.push({ t: "reliquary" });
     // Some of them were left there to be found.
     if (d.v) wakeGuards(run, d.x, d.y);
-  }
+  } else if (d.kind === "cursebox") offerCurse(run);
 }
 
 function levelCheck(run) {
@@ -250,6 +255,6 @@ export function closeReliquary(run) {
 
 /** Candle stubs: what a run is worth in the Chandlery. */
 export function stubsEarned(run) {
-  const base = run.t / 9 + run.kills / 45 + run.bossKills.length * 20 + (run.status === "won" ? 40 : 0);
+  const base = run.t / 9 + run.kills / 45 + run.bossKills.length * 20 + (run.status === "won" || run.endless ? 40 : 0);
   return Math.floor(base * run.night.stubs * (1 + run.stats.stubs)) + run.bonusStubs;
 }

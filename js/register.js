@@ -35,6 +35,8 @@ const found = {
   hook: "Stamped with the number of a stall in the market. You used to buy from him.", thorns: "It was made to fit a child.", tongue: "It knows a different version of events.",
   stomach: "Whoever left it here was not hungry any more.", watch: "It stopped at the moment you picked it up.", heart: "It beats a little faster when you are near.",
   drinker: "It has never once been filled.", choir: "One mouth, nine voices, and none of them hers.", thumb: "She has not noticed yet. She will.", robber: "He could not bear to leave anything behind.",
+  ledger: "Paid by the grave. The last page has your handwriting on it.", coin: "He gives it back. He has nowhere to spend it.", clapper: "The bell still rings without it.", wick: "Plaited from hair. Somebody kept a lock of yours.", mirror: "It shows the room as it was before you came in.",
+  oath: "You do not remember saying it.", caul: "You were born with it on. They told your mother it was lucky.", veil: "It is easier not to see them.", debt: "It was your father's. Now it is yours.", jaw: "It works by itself, at night.", hunger: "It was never about food.",
 };
 const ground = {
   yard: "Three hundred and twelve graves. The sexton's book says there should be ninety.",
@@ -53,9 +55,9 @@ export const TOTAL = pages.reduce((n, p) => n + Object.keys(p.lines).length, 0);
 export const foundIn = (seen, page) => Object.keys(page.lines).filter((id) => seen[id] > 0).length;
 export const foundAll = (seen) => pages.reduce((n, p) => n + foundIn(seen, p), 0);
 
-/** Writes a finished night into the register. Returns the ids that are new. */
-export function record(seen, run) {
-  const fresh = [], add = (id, n = 1) => { if (!seen[id]) fresh.push(id); seen[id] = (seen[id] ?? 0) + n; };
+/** Writes a night into the register and returns the ids that are new. `noted` is what this night already wrote, so it can be told twice. */
+export function record(seen, run, noted = {}) {
+  const fresh = [], add = (id, n = 1) => { const more = n - (noted[id] ?? 0); if (more <= 0) return; noted[id] = n; if (!seen[id]) fresh.push(id); seen[id] = (seen[id] ?? 0) + more; };
   add(run.place);
   for (const [id, n] of Object.entries(run.tally)) if (dead[id] || great[id]) add(id, n);
   for (const r of run.relics) add(r.id, r.n);

@@ -1,10 +1,11 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { createRun, step, choose, reroll, closeReliquary, stubsEarned, STEP } from "../js/engine/world.js";
+import { goals, reach, unlocked, goalFor } from "../js/goals.js";
+import { createRun, step, choose, reroll, closeReliquary, stubsEarned, answer, stayOut, STEP } from "../js/engine/world.js";
 import { weapons, evolutions, charms, enemies, keepers, omens, nights, chandlery, MAX_LEVEL, MAX_WEAPONS, MAX_CHARMS, MAX_ENEMIES, NIGHT_LENGTH, BOSS_TIME } from "../js/engine/data.js";
 import { applyUpgrade, canEvolve, drawOffers, openReliquary, recalc, upgradePool, xpNeed } from "../js/engine/upgrades.js";
-import { spawnEnemy, hurtEnemy, dropTallow, enemyScale } from "../js/engine/combat.js";
-import { botInput, botChoice } from "../js/engine/bot.js";
+import { spawnEnemy, hurtEnemy, dropTallow, enemyScale, drop } from "../js/engine/combat.js";
+import { botInput, botChoice, botAnswer } from "../js/engine/bot.js";
 import { relics, rarities, RANKS, rollRelic } from "../js/engine/relics.js";
 import { places, placeIds, featuresIn, inPool, grate, WADE } from "../js/engine/places.js";
 import { useSkill } from "../js/engine/skills.js";
@@ -23,8 +24,7 @@ const run = (r, seconds, input = still) => { for (let i = 0; i < seconds / STEP;
 function play(r, until) {
   let input = still, n = 0;
   while (r.status !== "dead" && r.status !== "won" && r.t < until) {
-    if (r.status === "levelup") choose(r, botChoice(r));
-    else if (r.status === "reliquary") closeReliquary(r);
+    if (r.status !== "play") botAnswer(r);
     else { if (n++ % 8 === 0) input = botInput(r); step(r, STEP, input); }
     r.events.length = 0;
   }
@@ -42,7 +42,7 @@ test("content tables refer to things that exist", () => {
     assert.equal(w.levels.length, MAX_LEVEL, id); assert.equal(w.up.length, MAX_LEVEL, id);
     assert.ok(charms[w.charm], id); assert.equal(evolutions[w.evo].from, id);
   }
-  assert.equal(new Set(Object.values(weapons).map((w) => w.charm)).size, Object.keys(charms).length);
+  assert.equal(new Set(Object.values(weapons).map((w) => w.charm)).size, Object.values(charms).filter((c) => !c.lock).length);
   for (const k of Object.values(keepers)) assert.ok(weapons[k.weapon]);
 });
 
@@ -362,4 +362,39 @@ test("the register holds everything there is, and pays for each new entry once",
   const seen = {}, r = quietRun({ place: "fen" }); r.weapons[0].evolved = "cinderchoir"; r.relics.push({ id: "toe", n: 2 }); hurtEnemy(r, spawnEnemy(r, "drowned", 50, 0), 1e6);
   assert.deepEqual(record(seen, r).sort(), ["cinderchoir", "drowned", "fen", "toe"]); assert.deepEqual(record(seen, r), []); assert.equal(seen.toe, 4); assert.equal(foundAll(seen), 4);
   assert.deepEqual(cleanSeen({ ...seen, nonsense: 4, molar: -1, kneeler: "many" }), seen);
+});
+
+test("a grave, a bell and a shrine each give something and take something", () => {
+  const at = (kind, opts) => { const r = quietRun(opts); step(r, STEP); r.weapons = []; assert.deepEqual(r.sites.map((s) => s.kind).sort(), ["bell", "grave", "shrine"]); assert.ok(r.sites.every((s) => Math.hypot(s.x, s.y) > 400)); const s = r.sites.find((x) => x.kind === kind); r.player.x = s.x; r.player.y = s.y + 10; r.enemies = []; return [r, s]; };
+  let [r, s] = at("shrine"); run(r, 1); assert.ok(!s.used && s.k > 0.4); run(r, 1.2);
+  assert.equal(r.status, "levelup"); assert.equal(r.level, 2); assert.ok(r.player.hp < r.player.maxHp * 0.7); assert.equal(r.deeds.shrine, 1);
+  [r, s] = at("shrine"); r.player.hp = 20; run(r, 4); assert.ok(!s.used && r.player.hp > 0, "it never kills you");
+  [r, s] = at("bell"); r.oil = 10; const e = spawnEnemy(r, "tub", s.x + 200, s.y); run(r, 2.45); assert.ok(s.used && e.stun > 2 && r.oil > 95); const n = r.enemies.length; run(r, 4.2); assert.ok(r.enemies.length > n + 10, "then they come");
+  const got = new Set(); for (let seed = 1; seed < 14; seed++) { [r, s] = at("grave", { seed }); run(r, 3.05); assert.ok(s.used); if (r.status === "reliquary") { got.add("relic"); assert.equal(r.relics.length, 1); } else { got.add("fight"); assert.ok(r.enemies.some((x) => x.elite)); } } assert.equal(got.size, 2);
+  r.status = "play"; r.enemies = []; r.player.hp = r.player.maxHp = 1e9; s.used = 130; r.player.x += 900; step(r, STEP); assert.equal(r.sites.length, 3); assert.ok(r.sites.filter((x) => x.kind === "grave").every((x) => !x.used), "another one turns up elsewhere");
+});
+
+test("a cursed chest shows both sides, can be refused, and never offers the same thing twice", () => {
+  const r = quietRun(), curse = () => { r.drops.push(drop("cursebox", r.player.x, r.player.y, 0)); step(r, STEP); };
+  curse(); assert.equal(r.status, "bargain"); assert.ok(relics[r.bargain].cost); assert.equal(r.relics.length, 0); answer(r, false); assert.equal(r.status, "play"); assert.equal(r.relics.length, 0);
+  const cursed = Object.keys(relics).filter((id) => relics[id].rarity === "cursed"), base = { ...r.stats };
+  for (let i = 0; i < cursed.length; i++) { curse(); assert.ok(answer(r, true)); }
+  assert.deepEqual(r.relics.map((x) => x.id).sort(), cursed.sort()); assert.equal(r.deeds.curses, cursed.length);
+  assert.ok(r.stats.damage > base.damage && r.stats.oilDrain > base.oilDrain * 1.9 && r.stats.hp < base.hp && r.stats.light < base.light && r.stats.taken > 1.3 && r.stats.swarm > 1.3 && r.stats.fever > 1);
+  curse(); assert.equal(r.status, "play", "nothing left to offer");
+  for (let s = 0; s < 3000; s++) assert.notEqual(relics[rollRelic(r, ["poorbox", "crowned", "boss"][s % 3]).id].rarity, "cursed");
+});
+
+test("goals are reached once, and what they unlock only then turns up", () => {
+  for (const [id, g] of Object.entries(goals)) assert.ok(g.gives.stubs || relics[g.gives.relic]?.lock || charms[g.gives.charm]?.lock, id);
+  for (const [id, x] of [...Object.entries(relics), ...Object.entries(charms)]) if (x.lock) assert.ok(goalFor(id), id);
+  const store = mergeSave({}), r = quietRun({ keeper: "crake", place: "fen" }); assert.deepEqual(reach(store, r), []);
+  r.bossKills = ["ferryman"]; assert.deepEqual(reach(store, r), ["paid"]); assert.deepEqual(reach(store, r), []);
+  r.status = "won"; assert.deepEqual(reach(store, r), ["hands"]); assert.deepEqual(store.dawns, ["fen"]); store.dawns.push("yard", "works"); const before = store.stubs; reach(store, r); assert.equal(store.stubs, before + 100);
+  assert.deepEqual(unlocked(store.goals).sort(), ["coin", "wick"]); assert.deepEqual(mergeSave(JSON.parse(JSON.stringify(store))).goals.sort(), [...store.goals].sort()); assert.deepEqual(mergeSave({ goals: ["nope", 3], dawns: "x", endless: { t: -4 } }).goals, []);
+  const seen = (un) => { const q = quietRun({ unlocked: un }), ids = new Set(); for (let i = 0; i < 6000; i++) ids.add(rollRelic(q, "boss").id); return ids; };
+  assert.ok(!seen([]).has("coin") && !seen([]).has("wick")); const open = seen(["coin", "wick"]); assert.ok(open.has("coin") && open.has("wick") && !open.has("mirror"));
+  assert.ok(!upgradePool(quietRun()).some((o) => charms[o.id]?.lock)); assert.ok(upgradePool(quietRun({ unlocked: ["penny"] })).some((o) => o.id === "penny"));
+  const w = quietRun({ unlocked: ["wick"] }); applyUpgrade(w, { kind: "relic", id: "wick", n: 1 }); w.oil = 1; step(w, STEP); assert.equal(w.oil, 50);
+  const c = quietRun(); applyUpgrade(c, { kind: "relic", id: "clapper", n: 1 }); useSkill(c); assert.ok(Math.abs(c.skillT - keepers.maud.skill.cd * 0.8) < 1e-9);
 });

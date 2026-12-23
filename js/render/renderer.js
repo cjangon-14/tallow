@@ -118,11 +118,16 @@ export function createRenderer(canvas, sprites, settings) {
       else if (e.id === "charge") shake = Math.max(shake, 5);
       else fx.push({ k: "slam", x: e.x, y: e.y, r: 125, t: 0, life: 0.5 });
     }
+    else if (e.t === "work") puff(e.x, e.y + 4, 6, e.kind === "grave" ? "#5d452b" : e.kind === "bell" ? "#c79a45" : "#d8c48a", 80, 2.8, 0.5, 40);
+    else if (e.t === "offering") { hurt = 0.7; puff(p.x, p.y, 18, "#96200f", 130, 3, 0.7, 60); }
+    else if (e.t === "sworn") { shake = Math.max(shake, 10); puff(p.x, p.y, 22, "#96200f", 180, 3, 0.7, 40); }
     else if (e.t === "relight") { corpseLights.push({ x: p.x, y: p.y, t: 1.8, r: 560 }); shake = 14; }
     else if (e.t === "boss" || e.t === "phase2") shake = Math.max(shake, 12);
     else if (e.t === "evolve") corpseLights.push({ x: p.x, y: p.y, t: 1.2, r: 420 });
   }
 
+  /** Dark again, on the far side of a dawn. */
+  const nightfall = () => { dawn = 0; dead = []; };
   const showFace = () => { faceT = 0.62; faceKind = Math.random(); shake = Math.max(shake, 16); };
 
   /* Pieces ---------------------------------------------------------------- */
@@ -154,6 +159,18 @@ export function createRenderer(canvas, sprites, settings) {
     // What is left of the four seconds, as stitches.
     g.lineWidth = 2 * zoom; const n = 40; for (let i = 0; i < Math.ceil((w.t / w.max) * n); i++) { const q = (i / n) * TAU - Math.PI / 2; g.beginPath(); g.moveTo(x + Math.cos(q) * r * 0.93, y + Math.sin(q) * r * 0.86); g.lineTo(x + Math.cos(q + 0.05) * r * 1.06, y + Math.sin(q + 0.05) * r * 0.98); g.stroke(); }
     g.restore();
+  }
+
+  /** Somewhere worth standing, with a ring that fills while you do. */
+  function site(q, py) {
+    const s = sprites.sites[q.kind], x = toX(q.x), y = toY(q.y + 6), r = 58 * zoom;
+    if (x < -r * 2 || x > W + r * 2 || y < -r * 2 || y > H + r * 2) return;
+    if (!q.used) {
+      g.save(); g.lineCap = "round"; g.strokeStyle = "#d9b469"; g.globalAlpha = 0.45 + Math.sin(time * 2.6) * 0.12; g.lineWidth = 1.6 * zoom; g.setLineDash([5 * zoom, 7 * zoom]); g.beginPath(); g.ellipse(x, y, r, r * 0.87, 0, 0, TAU); g.stroke(); g.setLineDash([]);
+      if (q.k > 0) { g.globalAlpha = 1; g.strokeStyle = "#1a0c05"; g.lineWidth = 7 * zoom; g.beginPath(); g.ellipse(x, y, r, r * 0.87, 0, -Math.PI / 2, -Math.PI / 2 + q.k * TAU); g.stroke(); g.strokeStyle = "#ffc46a"; g.lineWidth = 4 * zoom; g.stroke(); }
+      g.restore();
+    }
+    g.globalAlpha = q.used ? 0.4 : py < q.y - 4 ? 0.72 : 1; sprite(s.img, s, q.x, q.y); g.globalAlpha = 1;
   }
 
   /** Fire standing up out of a grate. */
@@ -215,6 +232,7 @@ export function createRenderer(canvas, sprites, settings) {
     eachProp((kind, x, y) => { const s = land.flats[kind]; sprite(s.img, s, x, y); }, land.flat, 7);
     floorwork(run);
     if (run.ward) circle(run.ward);
+    for (const s of run.sites) site(s, py);
     if (run.dash) puff(run.player.x, run.player.y + 6, 3, "#8a7350", 110, 3.4, 0.5, 20);
     for (const s of stains) { const w = 70 * s.s * zoom; g.drawImage(sprites.stain, toX(s.x) - w / 2, toY(s.y) - w / 2, w, w); }
     zones(run);
@@ -230,8 +248,8 @@ export function createRenderer(canvas, sprites, settings) {
       if (Math.abs(x - cam.x) > mx + e.r || y < cam.y - my - 20 || y > cam.y + my + 170) continue;
       visible.push({ y, x, e });
     }
-    // Nothing stands in deep water or on a grate.
-    eachProp((kind, x, y, key) => features.some((f) => (f.kind === "pool" ? inPool({ ...f, r: f.r + 14 }, x, y - 6) : Math.hypot(f.x - x, f.y - y) < f.r + 34)) || visible.push({ y: kind === "tree" || kind === "willow" ? y : y - 90, py: y, x, prop: kind, key }));
+    // Nothing stands in deep water, on a grate, or in front of somewhere worth going.
+    eachProp((kind, x, y, key) => run.sites.some((q) => Math.abs(q.x - x) < 95 && y > q.y - 60 && y < q.y + 130) || features.some((f) => (f.kind === "pool" ? inPool({ ...f, r: f.r + 14 }, x, y - 6) : Math.hypot(f.x - x, f.y - y) < f.r + 34)) || visible.push({ y: kind === "tree" || kind === "willow" ? y : y - 90, py: y, x, prop: kind, key }));
     for (const c of dead) { c.t += dt; visible.push({ y: c.y - 14, x: c.x, c }); }
     dead = dead.filter((c) => c.t < c.burn + 2.5);
     visible.push({ y: py, x: px, hero: true });
@@ -528,6 +546,7 @@ export function createRenderer(canvas, sprites, settings) {
     for (const b of run.hostile) if (n++ < 90) hole(b.x, b.y, 34, 0.75);
     for (const q of fx) if (q.k === "breath") hole(q.x + Math.cos(q.a) * q.len * 0.55, q.y + Math.sin(q.a) * q.len * 0.55 - 14, 62, 1 - q.t / q.life);
     for (const q of fx) if (q.k === "burst") hole(q.x, q.y, q.r * 1.9, 1 - q.t / q.life);
+    for (const s of run.sites) if (!s.used) hole(s.x, s.y - 16, 78 + Math.sin(time * 3 + s.x) * 5, 0.8);
     for (const it of run.drops) if (it.kind !== "tallow") hole(it.x, it.y - 6, 40 + Math.sin(time * 4 + it.x) * 5, 0.85);
     for (const e of run.enemies) if (e.elite) hole(e.x, e.y - e.r * 2.4, 74, 0.65);
     for (const b of run.bosses) {
@@ -603,14 +622,15 @@ export function createRenderer(canvas, sprites, settings) {
   /** With the map turned off, a poor box or reliquary that is off the screen: a small one at the edge, on the side it is on. */
   function pointers(run) {
     const pad = 30, top = Math.min(150, H * 0.24), low = Math.min(W < 680 ? 170 : 110, H * 0.24);
-    for (const it of run.drops) {
-      if (it.kind !== "poorbox" && it.kind !== "reliquary") continue;
+    for (const it of [...run.drops, ...run.sites.filter((s) => !s.used)]) {
+      const place = !!sprites.sites[it.kind];
+      if (!place && it.kind !== "poorbox" && it.kind !== "reliquary" && it.kind !== "cursebox") continue;
       const x = toX(it.x), y = toY(it.y - 14);
       if (x > 8 && x < W - 8 && y > 8 && y < H - 8) continue;
       // Slide it in along the line from the middle of the screen until it fits.
       const cx = W / 2, cy = H / 2, dx = x - cx, dy = y - cy;
       const k = Math.min((W / 2 - pad) / Math.max(1, Math.abs(dx)), (dy < 0 ? cy - top : cy - low) / Math.max(1, Math.abs(dy)));
-      const s = sprites.items[it.kind], ex = cx + dx * k, ey = cy + dy * k, a = Math.atan2(dy, dx), n = 0.62;
+      const s = place ? sprites.sites[it.kind] : sprites.items[it.kind], ex = cx + dx * k, ey = cy + dy * k, a = Math.atan2(dy, dx), n = place ? 0.42 : 0.62;
       g.globalAlpha = 0.5 + Math.sin(time * 3.4) * 0.14; g.drawImage(sprites.warm, ex - 42, ey - 42, 84, 84);
       g.globalAlpha = 0.85; g.drawImage(s.img, ex - (s.w / 2) * n, ey - (s.h * 0.5) * n - 4, s.w * n, s.h * n);
       g.fillStyle = "#d9b469"; g.save(); g.translate(ex + Math.cos(a) * 23, ey + Math.sin(a) * 23); g.rotate(a); g.beginPath(); g.moveTo(6, 0); g.lineTo(-3, -5); g.lineTo(-3, 5); g.fill(); g.restore();
@@ -654,5 +674,5 @@ export function createRenderer(canvas, sprites, settings) {
     watch.before = avg; watch.last = quality; quality -= 0.2; resize();
   }
 
-  return { resize, reset, handle, draw, pace, showFace, info: () => ({ W, H, dpr, quality, zoom, drawn: visible.length, parts: parts.length }) };
+  return { resize, reset, handle, draw, pace, showFace, nightfall, info: () => ({ W, H, dpr, quality, zoom, drawn: visible.length, parts: parts.length }) };
 }

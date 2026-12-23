@@ -1,9 +1,9 @@
 /** Stats, level-up offers, reliquaries and weapon anointing. */
 import { BASE, weapons, evolutions, charms, keepers, omens, chandlery, MAX_WEAPONS, MAX_CHARMS, MAX_LEVEL } from "./data.js";
-import { relics, rollRelic } from "./relics.js";
+import { relics, rollRelic, rollCurse } from "./relics.js";
 
 const ADD = ["hp", "regen", "speed", "damage", "haste", "area", "light", "pickup", "oilDrain", "xp", "crit", "slots",
-  "luck", "stubs", "cull", "thorns", "echo", "fed", "stopped", "drink", "choir", "thumb", "twofold"];
+  "luck", "stubs", "cull", "thorns", "echo", "fed", "stopped", "drink", "choir", "thumb", "twofold", "quick", "keep"];
 
 export function recalc(run) {
   const s = { ...BASE, taken: 1, swarm: 1, fever: 0, revives: 0, rerolls: 1 };
@@ -56,6 +56,7 @@ export function upgradePool(run) {
     }
   }
   for (const id of Object.keys(charms)) {
+    if (charms[id].lock && !run.unlocked.includes(id)) continue;
     const c = run.charms.find((x) => x.id === id);
     if (c ? c.level >= MAX_LEVEL : run.charms.length >= MAX_CHARMS + run.stats.slots) continue;
     // Lean slightly towards charms that would anoint a weapon you carry.
@@ -111,6 +112,29 @@ export function openPoorBox(run) {
   return [found];
 }
 
+/** What was buried with them. Better odds than a poor box, because somebody had to dig. */
+export function openGrave(run) {
+  const found = rollRelic(run, "crowned");
+  applyUpgrade(run, found);
+  run.reward = [found]; run.opened = "grave"; run.status = "reliquary";
+  run.events.push({ t: "reliquary" });
+}
+
+/** A cursed chest shows what it holds and waits. */
+export function offerCurse(run) {
+  const id = rollCurse(run);
+  if (!id) return;
+  run.bargain = id; run.status = "bargain";
+  run.events.push({ t: "bargain" });
+}
+export function answer(run, yes) {
+  if (run.status !== "bargain") return false;
+  if (yes) { applyUpgrade(run, { kind: "relic", id: run.bargain, n: 1 }); run.deeds.curses++; }
+  run.events.push({ t: yes ? "sworn" : "left" });
+  run.bargain = null; run.status = "play";
+  return true;
+}
+
 /** A reliquary always anoints a weapon if it can, otherwise gives 1 to 3 upgrades. There is a relic under them. */
 export function openReliquary(run, source = "crowned") {
   const got = [];
@@ -127,4 +151,4 @@ export function openReliquary(run, source = "crowned") {
   return got;
 }
 
-export const xpNeed = (level) => Math.round(3 + level * 3.6 + Math.pow(level, 2) * 0.62);
+export const xpNeed = (level) => Math.round(3 + level * 3.6 + Math.pow(level, 2) * 0.74);

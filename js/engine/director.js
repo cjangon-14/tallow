@@ -2,9 +2,9 @@
  * The director paces the night. It decides who comes out of the dark and when,
  * and it spends fear carefully: quiet, a cue, the thing itself, then room to breathe.
  */
-import { BOSS_TIME, NIGHT_LENGTH } from "./data.js";
+import { BOSS_TIME, NIGHT_LENGTH, enemies } from "./data.js";
 import { places } from "./places.js";
-import { spawnEnemy, drop } from "./combat.js";
+import { spawnEnemy, drop, past } from "./combat.js";
 
 const TAU = Math.PI * 2;
 
@@ -25,13 +25,13 @@ export function planNight(rng, place = "yard") {
 export function createDirector() {
   return {
     spawnT: 0, nextScare: 34, last: null, faces: 0, lastFace: -999, giftT: 14, boxT: 100, boxed: false, calm: 0,
-    pending: [], tension: 0, midBoss: false, render: false, seen: {},
+    pending: [], tension: 0, curseT: 75, bossT: 0, eliteT: 0, midBoss: false, render: false, seen: {},
   };
 }
 
 export const swarmTarget = (run) => {
   const m = Math.min(run.t, 520) / 60;
-  return (12 + 21 * m + 1.9 * m * m) * run.night.swarm * run.stats.swarm;
+  return (12 + 21 * m + 1.9 * m * m) * (1 + 0.1 * past(run)) * run.night.swarm * run.stats.swarm;
 };
 
 function pickType(run) {
@@ -136,9 +136,12 @@ export function stepDirector(run, dt) {
     run.events.push({ t: "elite", type });
   }
 
+  if (run.endless) afterDawn(run, dt);
+
   spawn(run, dt);
   gifts(run, dt);
   poorBoxes(run, dt);
+  cursedBox(run, dt);
 
   // Scares: never during a boss, never on top of each other, slower after a rough patch.
   if (run.bosses.length || run.hush > 0 || run.gutter > 0) return;
@@ -152,6 +155,27 @@ export function stepDirector(run, dt) {
   const spent = scares[id](run);
   d.calm = 5;
   d.nextScare = spent + (id === "voice" || id === "watcher" ? run.rng.range(10, 17) : run.rng.range(19, 31));
+}
+
+/** Nothing is held back any more: one of the great ones every two minutes, and crowns every forty seconds. */
+const GREAT = Object.values(places).map((p) => p.boss);
+function afterDawn(run, dt) {
+  const d = run.director;
+  if ((d.bossT -= dt) <= 0) { d.bossT = 120; bossIn(run, run.rng.pick(GREAT.filter((id) => id !== d.great))); d.great = run.bosses.at(-1).type; }
+  if ((d.eliteT -= dt) <= 0) { d.eliteT = 40; const type = pickType(run); spawnEnemy(run, ["tub", "still", "blister", "under"].includes(type) ? "kneeler" : type, ...outside(run, run.rng.next() * TAU), { elite: true }); run.events.push({ t: "elite", type }); }
+}
+
+/** The night starts again on the far side of the dawn, with everything that lives in the parish in it. */
+export function stayOut(run) {
+  if (run.status !== "won" || run.endless) return false;
+  const d = run.director;
+  run.endless = true; run.dawnAt = run.t; run.status = "play";
+  run.enemies = []; run.bosses = []; run.hostile = []; run.strikes = []; run.zones = []; run.floods = []; run.pull = null;
+  run.gutter = run.hush = run.frenzy = 0; d.pending = [];
+  d.bossT = 60; d.eliteT = 25; d.calm = 4; d.nextScare = 20;
+  const here = run.plan.joins.map((j) => j.type);
+  run.rng.shuffle(Object.keys(enemies).filter((id) => !enemies[id].boss && !["kneeler", "chorister", ...here].includes(id))).forEach((type, i) => run.plan.joins.push({ type, at: run.t + 15 + i * 25 }));
+  return true;
 }
 
 function spawnFew(run, type, n) {
@@ -221,6 +245,18 @@ function poorBoxes(run, dt) {
   if (run.drops.filter((x) => x.kind === "poorbox").length < MOST_BOXES) run.events.push({ t: "box", a: placeBox(run) });
 }
 
+/** A cursed chest: one early, one late. It never gets nearer by itself. */
+function cursedBox(run, dt) {
+  const d = run.director, p = run.player;
+  if ((d.curseT -= dt) > 0) return;
+  d.curseT = 190;
+  if (run.drops.some((x) => x.kind === "cursebox" && Math.hypot(x.x - p.x, x.y - p.y) < 1800)) return;
+  run.drops = run.drops.filter((x) => x.kind !== "cursebox");
+  const a = run.rng.next() * TAU, r = run.rng.range(420, 800);
+  run.drops.push(drop("cursebox", p.x + Math.cos(a) * r, p.y + Math.sin(a) * r));
+  run.events.push({ t: "cursed", a });
+}
+
 /** They stand up all round the box, with one gap to run through. */
 export function wakeGuards(run, x, y) {
   const n = Math.round(7 + run.t / 45), gap = run.rng.next() * TAU;
@@ -236,7 +272,7 @@ function gifts(run, dt) {
   const d = run.director, p = run.player;
   if ((d.giftT -= dt) > 0) return;
   d.giftT = run.rng.range(15, 22);
-  const loose = run.drops.filter((x) => x.kind !== "tallow" && x.kind !== "reliquary" && x.kind !== "poorbox");
+  const loose = run.drops.filter((x) => x.kind !== "tallow" && x.kind !== "reliquary" && x.kind !== "poorbox" && x.kind !== "cursebox");
   if (loose.length >= 4) {
     const far = loose.find((x) => Math.hypot(x.x - p.x, x.y - p.y) > 900);
     if (!far) return;

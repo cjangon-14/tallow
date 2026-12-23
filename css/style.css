@@ -134,7 +134,10 @@ button[data-mat]:focus-visible > .mat { filter: brightness(1.1) drop-shadow(0 0 
 .level .find { min-height: 0; display: grid; grid-template-columns: 92px 1fr; column-gap: 20px; align-content: center; cursor: default; }
 .level .find > * { grid-column: 2; } .level .find .icon { grid-column: 1; grid-row: 1 / span 3; margin: 0; }
 /* Rarity is always written out as well, so the colour is only ever a second hint. */
-[data-rarity=common] { --rare: #cbbd96; --rare-ink: #4a3b22; } [data-rarity=rare] { --rare: #6fa9c4; --rare-ink: #163f55; } [data-rarity=epic] { --rare: #b07ad0; --rare-ink: #4b1d66; } [data-rarity=legendary] { --rare: #f5a52e; --rare-ink: #7a2c00; }
+[data-rarity=common] { --rare: #cbbd96; --rare-ink: #4a3b22; } [data-rarity=rare] { --rare: #6fa9c4; --rare-ink: #163f55; } [data-rarity=epic] { --rare: #b07ad0; --rare-ink: #4b1d66; } [data-rarity=legendary] { --rare: #f5a52e; --rare-ink: #7a2c00; } [data-rarity=cursed] { --rare: #e04a2c; --rare-ink: #7c1408; }
+.find + p, .picks + .soft { margin-top: 16px; }
+.pick .cost { color: #7c1408; font-weight: 700; }
+.goals .icon { width: 72px; height: 72px; margin: auto; } .goals small { display: block; margin-top: 3px; font-size: 17px; font-style: italic; color: var(--dim); } .goals .blank .icon { filter: brightness(0) drop-shadow(0 0 1px #8a6a43) drop-shadow(0 0 1px #8a6a43); opacity: .8; }
 .find[data-rarity] > .mat { filter: drop-shadow(0 0 2px var(--rare)) drop-shadow(0 0 9px var(--rare)); }
 .find[data-rarity] small { color: var(--rare-ink); font-size: 20px; }
 .chest { display: grid; justify-items: center; gap: 4px; text-align: center; }

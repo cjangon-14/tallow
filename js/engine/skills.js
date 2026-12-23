@@ -30,7 +30,7 @@ export const skillOf = (run) => keepers[run.keeper].skill;
 export function useSkill(run) {
   if (run.status !== "play" || run.skillT > 0) return false;
   const s = skillOf(run);
-  run.skillT = s.cd;
+  run.skillT = run.skillMax = s.cd * Math.max(0.4, 1 - run.stats.quick);
   use[s.id](run);
   run.events.push({ t: "skill", id: s.id, x: run.player.x, y: run.player.y });
   return true;

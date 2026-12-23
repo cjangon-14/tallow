@@ -97,3 +97,10 @@ export const bestiary = [
 
 const sides = ["to the right", "below, to the right", "below", "below, to the left", "to the left", "above, to the left", "above", "above, to the right"];
 export const side = (a) => sides[Math.round((((a % 6.2832) + 6.2832) % 6.2832) / 0.7854) % 8];
+
+/** What standing by something does, said the first time you are close enough. */
+export const siteLines = { grave: "Stand still to dig", bell: "Stand still to ring it. They will hear", shrine: "Stand still to pay. It wants a third of your health" };
+export const called = "They heard it. All of them";
+export const occupied = "It was not empty";
+export const refused = "You have not got enough left to give it";
+export const beyond = ["Past Dawn", "Nobody is coming to end this one."];

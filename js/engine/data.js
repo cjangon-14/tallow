@@ -15,7 +15,7 @@ export const BASE = {
   hp: 100, regen: 0, speed: 132, damage: 1, crit: 0, slots: 0, haste: 1, area: 1,
   light: 205, pickup: 82, oilMax: 100, oilDrain: 2.1, armor: 0, xp: 1,
   // Only relics touch these.
-  luck: 0, stubs: 0, cull: 0, thorns: 0, echo: 0, fed: 0, stopped: 0, drink: 0, choir: 0, thumb: 0, twofold: 0,
+  luck: 0, stubs: 0, cull: 0, thorns: 0, echo: 0, fed: 0, stopped: 0, drink: 0, choir: 0, thumb: 0, twofold: 0, quick: 0, keep: 0,
 };
 
 /* Weapons ---------------------------------------------------------------- */
@@ -183,6 +183,9 @@ export const charms = {
   shroud: { name: "Burial Shroud", stat: "taken", step: -0.06, text: "You take 6% less damage" },
   eye: { name: "Glass Eye", stat: "crit", step: 0.08, text: "8% chance to do double damage" },
   prayer: { name: "Skin Psalter", stat: "xp", step: 0.08, text: "8% more experience" },
+  // Offered only once their goal is done. They anoint nothing.
+  penny: { name: "Grave Penny", stat: "luck", step: 0.25, lock: true, text: "Chests hold better things" },
+  knife: { name: "Mercy Knife", stat: "cull", step: 0.03, lock: true, text: "Anything but a boss dies at once below 3% health" },
 };
 
 /* Enemies ---------------------------------------------------------------- */
