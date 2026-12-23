@@ -13,6 +13,8 @@ import { createVitals } from "./render/vitals.js";
 import { createMinimap } from "./render/minimap.js";
 import { publishTextures } from "./render/materials.js";
 import { load, save, wipe, addBest, toCode, fromCode } from "./store.js";
+import { dayNumber, dailyNight, resultOf, keepDaily, settleDaily, playedDaily, shareText } from "./daily.js";
+import { record, REWARD } from "./register.js";
 import * as text from "./text.js";
 
 const store = load();
@@ -60,11 +62,16 @@ function newOmens() {
   setup.omen = setup.omens[0] ?? null;
 }
 
-function begin(seed = (Math.random() * 2 ** 32) >>> 0, where = null) {
-  store.runs++; store.keeper = setup.keeper; save(store);
+function begin(seed = (Math.random() * 2 ** 32) >>> 0, where = null, daily = null) {
+  store.runs++; if (!daily) store.keeper = setup.keeper; save(store);
   // Never the same place twice running.
   setup.place = where ?? placeIds.filter((id) => id !== setup.place)[Math.floor(Math.random() * (setup.place ? placeIds.length - 1 : placeIds.length))];
-  run = createRun({ seed, place: setup.place, keeper: setup.keeper, night: setup.night, meta: store.meta, omen: setup.omen });
+  // Nothing from the Chandlery comes along on a daily night, so that everyone starts level.
+  run = createRun(daily ? { ...daily, night: 0, meta: {} } : { seed, place: setup.place, keeper: setup.keeper, night: setup.night, meta: store.meta, omen: setup.omen });
+  run.daily = daily?.day ?? 0;
+  // The try is spent at the door, or closing the page would be a way to have another.
+  run.counts = !!daily && keepDaily(store, resultOf(run, run.daily));
+  if (run.counts) save(store);
   view.reset(); input.clear(); ui.hide(); ui.quiet(); ui.showHud(true); ui.hud(run); vitals(run, 0, 0); minimap(run, 0, 1);
   mode = "play"; left = 0; botMove = null;
   ui.card([places[run.place].name, places[run.place].text], 4200);
@@ -76,12 +83,19 @@ function finish() {
   store.stubs += stubsEarned(run);
   let unlocked = null;
   if (won) { store.wins++; if (run.nightIndex === store.nights && store.nights < nights.length - 1) { store.nights++; unlocked = nights[store.nights].name; setup.night = store.nights; } }
+  const fresh = record(store.seen, run); store.stubs += fresh.length * REWARD;
+  const daily = run.daily ? { result: resultOf(run, run.daily) } : null;
+  if (daily) { daily.counted = run.counts; if (run.counts) settleDaily(store, daily.result); run.counts = false; }
   const rank = addBest(store, { t: run.t, kills: run.kills, level: run.level, won, night: run.nightIndex, keeper: run.keeper });
   save(store);
   ui.showHud(false); ui.quiet();
   mode = "menu"; shownAt = performance.now();
-  ui.screens.end(run, { rank, unlocked });
+  ui.screens.end(run, { rank, unlocked, fresh, daily });
 }
+
+/** If the page goes away in the middle of a scored night, the score so far stands. */
+addEventListener("pagehide", () => { if (run?.counts) { settleDaily(store, resultOf(run, run.daily)); save(store); } });
+document.addEventListener("visibilitychange", () => { if (document.hidden && run?.counts) { settleDaily(store, resultOf(run, run.daily)); save(store); } });
 
 function pause() { if (mode !== "play") return; mode = "paused"; input.clear(); ui.screens.pause(run); audio.play({ t: "ui" }); }
 function resume() { ui.hide(); mode = "play"; left = 0; input.clear(); }
@@ -93,13 +107,15 @@ function act(name, value, el) {
   if (name === "accept") ui.screens.title();
   else if (name === "title") { scene = attract(); run = null; view.reset(); ui.screens.title(); }
   else if (name === "setup") { newOmens(); ui.screens.setup(setup); }
-  else if (["shop", "best", "settings", "help"].includes(name)) ui.screens[name]();
+  else if (["shop", "best", "settings", "help", "register", "daily"].includes(name)) ui.screens[name]();
   else if (name === "keeper") {
     if (!store.keepers.includes(value)) { if (store.stubs < keepers[value].cost) return; store.stubs -= keepers[value].cost; store.keepers.push(value); save(store); }
     setup.keeper = value; ui.screens.setup(setup); refocus(`keeper:${value}`);
   } else if (name === "night") { setup.night = Number(value); ui.screens.setup(setup); refocus(`night:${value}`); }
   else if (name === "omen") { setup.omen = value; ui.screens.setup(setup); refocus(`omen:${value}`); }
   else if (name === "start") begin();
+  else if (name === "startdaily") { const n = dailyNight(dayNumber()); begin(n.seed, n.place, n); }
+  else if (name === "share") share(Number(value));
   else if (name === "buy") { const n = store.meta[value] ?? 0, cost = upgradeCost(value, n); if (n < chandlery[value].max && store.stubs >= cost) { store.stubs -= cost; store.meta[value] = n + 1; save(store); ui.screens.shop(); refocus(`buy:${value}`); } }
   else if (name === "toggle") { store.settings[value] = !store.settings[value]; el.setAttribute("aria-pressed", store.settings[value]); el.textContent = store.settings[value] ? "On" : "Off"; save(store); }
   else if (name === "set") { store.settings[value] = Number(el.value); audio.mix(); save(store); }
@@ -115,6 +131,17 @@ function act(name, value, el) {
   // A second press meant for the lid must not throw away the look inside.
   else if (name === "close") { if (performance.now() - shownAt < 260) return; closeReliquary(run); after(); }
 }
+/** The result of a daily night, as text to paste anywhere. Phones get their own share sheet. */
+async function share(day) {
+  const result = playedDaily(store, day), note = document.getElementById("shared");
+  if (!result) return;
+  const words = shareText(result, /^https?:$/.test(location.protocol) && !/^(localhost|127\.|\[::1)/.test(location.hostname) ? location.origin + location.pathname : "");
+  const say = (s) => { note.textContent = s; };
+  if (navigator.share && matchMedia("(pointer: coarse)").matches) { try { await navigator.share({ text: words }); return say("Shared."); } catch (e) { if (e.name === "AbortError") return; } }
+  try { await navigator.clipboard.writeText(words); say("Copied. Paste it wherever you like."); }
+  catch { const box = document.getElementById("result"); box.hidden = false; box.value = words; box.focus(); box.select(); say("Your browser would not copy it. The text is selected, so copy it yourself."); }
+}
+
 /** Moving progress between devices, by code or by file. */
 let waiting = null;
 async function carry(name) {
@@ -208,6 +235,8 @@ addEventListener("keydown", (e) => {
   else if (mode === "choosing" && /^(Digit|Numpad)[1-3]$/.test(e.code) && run.status === "levelup") act("choose", Number(e.code.at(-1)) - 1);
   else if (mode === "choosing" && e.code === "KeyR" && run.status === "levelup") act("reroll");
 });
+// Space is the skill in play, so one pressed late must not take whatever a chest or a level has just offered.
+for (const t of ["keydown", "keyup"]) addEventListener(t, (e) => { if (e.code === "Space" && mode === "choosing" && performance.now() - shownAt < 700) { e.preventDefault(); e.stopPropagation(); } }, true);
 // Look away and the night waits for you.
 const away = () => { if (!dev) pause(); };
 document.addEventListener("visibilitychange", () => { if (document.hidden) { away(); audio.suspend(); } else audio.resume(); });

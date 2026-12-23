@@ -3,6 +3,14 @@
 To release a version: add a section here, then change the number in `js/version.js` and `package.json`.
 Fixes raise the last number (1.0.1), new content the middle one (1.1.0), and a big overhaul the first (2.0.0).
 
+## 2.6.0 (23 December 2026)
+
+A skill for every keeper, a night that everyone shares, and a book to fill.
+
+- Each keeper has a skill, on Space, E or a button: Maud opens the shutters, Tobias shoulders through, and Isolde draws a ring of silence
+- The daily night: one place, keeper and omen a day, the same for everyone, with nothing from the Chandlery. Your first try is scored, and the result can be shared
+- The collection: a parish register of every enemy, boss, place, relic and anointed weapon, with a line about each. New entries pay stubs
+
 ## 2.5.0 (23 December 2026)
 
 - Poor boxes are scattered around the map from the start, several at once, and more turn up through the night

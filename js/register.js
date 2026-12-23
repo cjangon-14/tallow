@@ -1,0 +1,70 @@
+/** The parish register: everything you have met, found or stood in, and what is written beside it. */
+import { evolutions } from "./engine/data.js";
+
+export const REWARD = 3; // stubs for each new entry
+
+const dead = {
+  kneeler: "They were told that if they kept still and burned slowly, somebody would come.",
+  chorister: "Eleven of them, on the choir roll. You have counted more than that.",
+  snuffer: "Employed to put out the candles after evensong. Nobody told him to stop.",
+  handmaid: "She had two hands when she went into service.",
+  still: "The photographer asked them not to move. That was in 1871.",
+  weeper: "The veil is to spare you, not her.",
+  tub: "The parish was hungry that winter, and then it was not.",
+  bearer: "Six men carried your grandfather. This is the one who came back.",
+  wife: "She dips a wick for every child in the parish. She has never run out.",
+  blister: "The doctor wrote: do not lance.",
+  under: "Buried face down, so that if they dug, they would dig the wrong way. They worked it out.",
+  saint: "Carved from a living model. The mason would not say which part.",
+  drowned: "There is a list of who went into the water. It is shorter than the list of who came out.",
+  stilt: "There are no herons in this county.",
+  stoker: "He was cold once. He has made arrangements.",
+  melted: "Somebody opened the mould a day too soon.",
+};
+const great = {
+  deacon: "He measured himself against the door frame every Sunday. The marks go up past the lintel.",
+  ferryman: "Everyone paid. Nobody was told there was no other side.",
+  overseer: "His last order was to keep the fires in at any cost. They looked around for something to burn.",
+  render: "She only ever wanted there to be enough light for everybody.",
+};
+const found = {
+  molar: "It is not yours. You checked.", stub: "Still warm.", dirt: "From a plot with your surname on it.", heel: "The other shoe is still out there, walking.",
+  gut: "The cat would like it back.", snuffbox: "It is not snuff.", thimble: "She sewed them shut with this one.", splinter: "It came off the inside of the lid.",
+  ear: "If you whisper to it, somebody else answers.", leech: "They only take the bad blood. They are very full.", seal: "The letter it closed was addressed to you.",
+  hymn: "The numbers do not match any hymn in the book.", ring: "She was buried with it. Twice.", toe: "It points.", purse: "He tried to take it with him. He got as far as the gate.",
+  hook: "Stamped with the number of a stall in the market. You used to buy from him.", thorns: "It was made to fit a child.", tongue: "It knows a different version of events.",
+  stomach: "Whoever left it here was not hungry any more.", watch: "It stopped at the moment you picked it up.", heart: "It beats a little faster when you are near.",
+  drinker: "It has never once been filled.", choir: "One mouth, nine voices, and none of them hers.", thumb: "She has not noticed yet. She will.", robber: "He could not bear to leave anything behind.",
+};
+const ground = {
+  yard: "Three hundred and twelve graves. The sexton's book says there should be ninety.",
+  fen: "The path was marked with white posts. Somebody has been moving them.",
+  works: "It closed in the spring, after the inspection. The inspector is still here.",
+};
+
+export const pages = [
+  { id: "dead", title: "The congregation", lines: dead, count: (n) => `${n.toLocaleString("en")} put down` },
+  { id: "great", title: "The great ones", lines: great, count: (n) => `Put down ${n === 1 ? "once" : `${n} times`}` },
+  { id: "places", title: "Places", lines: ground, count: (n) => `${n} ${n === 1 ? "night" : "nights"} spent here` },
+  { id: "relics", title: "Relics", lines: found, count: (n) => `Found ${n === 1 ? "once" : `${n} times`}` },
+  { id: "anointed", title: "Anointed weapons", lines: Object.fromEntries(Object.entries(evolutions).map(([id, e]) => [id, e.blurb])), count: (n) => `Carried on ${n} ${n === 1 ? "night" : "nights"}` },
+];
+export const TOTAL = pages.reduce((n, p) => n + Object.keys(p.lines).length, 0);
+export const foundIn = (seen, page) => Object.keys(page.lines).filter((id) => seen[id] > 0).length;
+export const foundAll = (seen) => pages.reduce((n, p) => n + foundIn(seen, p), 0);
+
+/** Writes a finished night into the register. Returns the ids that are new. */
+export function record(seen, run) {
+  const fresh = [], add = (id, n = 1) => { if (!seen[id]) fresh.push(id); seen[id] = (seen[id] ?? 0) + n; };
+  add(run.place);
+  for (const [id, n] of Object.entries(run.tally)) if (dead[id] || great[id]) add(id, n);
+  for (const r of run.relics) add(r.id, r.n);
+  for (const w of run.weapons) if (w.evolved) add(w.evolved);
+  return fresh;
+}
+/** Only real entries, only whole counts. */
+export function cleanSeen(raw) {
+  const out = {};
+  if (raw && typeof raw === "object") for (const p of pages) for (const id of Object.keys(p.lines)) if (Object.hasOwn(raw, id) && Number.isFinite(raw[id]) && raw[id] >= 1) out[id] = Math.floor(raw[id]);
+  return out;
+}

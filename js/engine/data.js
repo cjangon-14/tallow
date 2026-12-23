@@ -216,16 +216,19 @@ export const keepers = {
     name: "Maud Harrow", role: "Lamplighter", weapon: "embers", cost: 0, mods: {},
     bio: "Lit forty lamps a night for nineteen years. There is one left.",
     perk: "No strengths, no weaknesses.",
+    skill: { id: "flare", name: "Open the Shutters", cd: 24, text: "A burst of light burns everything near and stops it where it stands" },
   },
   crake: {
     name: "Tobias Crake", role: "Sexton", weapon: "spade", cost: 120, mods: { hp: 30, speed: -10, light: -12 },
     bio: "Dug most of these graves. Recognises most of these faces.",
     perk: "More health. Slower, with a dimmer lamp.",
+    skill: { id: "charge", name: "Shoulder Through", cd: 18, text: "Run straight through them. Nothing can hurt you on the way" },
   },
   isolde: {
     name: "Isolde Penn", role: "Bell-ringer", weapon: "bell", cost: 220, mods: { hp: -20, area: 0.15, speed: 10 },
     bio: "Deaf since the spring. It is the only reason she is still here.",
     perk: "Larger areas and quick feet. Less health.",
+    skill: { id: "silence", name: "Ring of Silence", cd: 36, text: "For four seconds nothing but a boss can enter the circle you stand in" },
   },
 };
 

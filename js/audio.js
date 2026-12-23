@@ -186,6 +186,12 @@ export function createAudio(settings) {
     stoke: () => { bell(98, 0.16, 2.4); hiss({ kind: "lowpass", f: 200, to: 1700, dur: 1.5, gain: 0.42, a: 0.9 }); },
     bossstate: (e, pan) => { if (e.state === "reach") hiss({ f: 300, to: 2100, q: 5, dur: 0.85, gain: 0.3, a: 0.7, pan, send: 0.4 }); else if (e.state === "sing") sing([311, 293], 0.8, 0.12, 0.96); else if (e.state === "wind") tone({ type: "sawtooth", f: 64, to: 150, dur: 0.95, gain: 0.16, a: 0.7, pan }); else if (e.state === "sink" || e.state === "rise") hiss({ kind: "lowpass", f: 900, to: 160, dur: 0.7, gain: 0.4, a: 0.05, pan }); else if (e.state === "cast") tone({ type: "triangle", f: 90, to: 210, dur: 0.9, gain: 0.14, a: 0.6, pan }); else if (e.state === "stamp") thud(0.5); else if (e.state === "sermon") sing([155.6, 164.8], 0.9, 0.1); },
     strike: () => every("strike", 0.1) && thud(0.6), splash: () => every("splash", 0.1) && hiss({ kind: "lowpass", f: 700, to: 140, dur: 0.4, gain: 0.28 }),
+    skillready: () => tone({ type: "triangle", f: 523, to: 520, dur: 0.5, gain: 0.05, a: 0.02, send: 0.6 }),
+    skill: (e) => {
+      if (e.id === "flare") { hiss({ kind: "lowpass", f: 300, to: 3200, dur: 0.8, gain: 0.45, a: 0.03, send: 0.4 }); bell(196, 0.14, 2.6); }
+      else if (e.id === "charge") { hiss({ f: 260, to: 900, q: 1.2, dur: 0.45, gain: 0.5, a: 0.05 }); thud(0.6); }
+      else { bell(82, 0.3, 5); hiss({ kind: "lowpass", f: 1600, to: 90, dur: 1.1, gain: 0.3, a: 0.02 }); }
+    },
     relight: () => { hiss({ kind: "lowpass", f: 200, to: 2600, dur: 1.1, gain: 0.34, a: 0.4, send: 0.5 }); bell(131, 0.2, 4); },
     dead: () => { hiss({ kind: "highpass", f: 3000, to: 400, dur: 1.3, gain: 0.3, send: 0.6 }); tone({ f: 82, to: 30, dur: 3.4, gain: 0.42, a: 0.05, send: 0.4 }); sing([155.6, 146.8, 130.8], 2.2, 0.06, 0.96); },
     won: () => { [0, 1, 2, 3].forEach((i) => bell(174.6, 0.18, 4.5, 0, i * 1.5)); sing([174.6, 207.7, 233, 261.6, 246.9], 1.8, 0.07); },

@@ -74,6 +74,7 @@ export function hurtEnemy(run, e, amount, kx = 0, ky = 0, weapon = null) {
 function killEnemy(run, e) {
   e.dead = true;
   run.kills++;
+  run.tally[e.type] = (run.tally[e.type] ?? 0) + 1;
   const def = DEFS[e.type];
   run.events.push({ t: "die", type: e.type, x: e.x, y: e.y, r: e.r, face: e.face, elite: !!e.elite, boss: e.boss });
   if (def.xp) dropTallow(run, e.x, e.y, def.xp * (e.elite ? 6 : 1));

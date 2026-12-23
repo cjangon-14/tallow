@@ -113,6 +113,11 @@ export function createRenderer(canvas, sprites, settings) {
     else if (e.t === "splash") { puff(e.x, e.y, 9, "#dcc88e", 110, 3, 0.5); shake = Math.max(shake, 3); }
     else if (e.t === "watcher") watcher = { a: e.a, t: 0, dur: e.dur };
     else if (e.t === "burst-out") shake = Math.max(shake, 9);
+    else if (e.t === "skill") {
+      if (e.id === "flare") { corpseLights.push({ x: e.x, y: e.y, t: 1, r: 430 }); fx.push({ k: "burst", x: e.x, y: e.y - 14, r: 230, t: 0, life: settings.flashes ? 0.45 : 0.01 }); puff(e.x, e.y - 14, 26, "#ffd58a", 300, 2.8, 0.6); shake = Math.max(shake, 6); }
+      else if (e.id === "charge") shake = Math.max(shake, 5);
+      else fx.push({ k: "slam", x: e.x, y: e.y, r: 125, t: 0, life: 0.5 });
+    }
     else if (e.t === "relight") { corpseLights.push({ x: p.x, y: p.y, t: 1.8, r: 560 }); shake = 14; }
     else if (e.t === "boss" || e.t === "phase2") shake = Math.max(shake, 12);
     else if (e.t === "evolve") corpseLights.push({ x: p.x, y: p.y, t: 1.2, r: 420 });
@@ -139,6 +144,16 @@ export function createRenderer(canvas, sprites, settings) {
       if (!burn) { g.strokeStyle = "#e0452a"; g.lineWidth = (1.5 + glow * 2) * zoom; g.globalAlpha = 0.35 + glow * 0.6; g.beginPath(); g.ellipse(toX(f.x), toY(f.y), r * 1.02, r * 0.68, 0, -Math.PI / 2, -Math.PI / 2 + glow * TAU); g.stroke(); }
       g.globalAlpha = 1;
     }
+  }
+
+  /** The ring of silence: chalk, stitches, and nothing moving inside it. */
+  function circle(w) {
+    const x = toX(w.x), y = toY(w.y + 8), k = Math.min(1, w.t * 1.6, (w.max - w.t) * 5), r = w.r * zoom * (0.9 + 0.1 * k);
+    g.save(); g.globalAlpha = k * 0.2; g.fillStyle = "#d9d3bd"; g.beginPath(); g.ellipse(x, y, r, r * 0.92, 0, 0, TAU); g.fill();
+    g.lineCap = "round"; g.strokeStyle = "#efe6c8"; g.globalAlpha = k * 0.85; g.lineWidth = 2.6 * zoom; g.beginPath(); g.ellipse(x, y, r, r * 0.92, 0, 0, TAU); g.stroke();
+    // What is left of the four seconds, as stitches.
+    g.lineWidth = 2 * zoom; const n = 40; for (let i = 0; i < Math.ceil((w.t / w.max) * n); i++) { const q = (i / n) * TAU - Math.PI / 2; g.beginPath(); g.moveTo(x + Math.cos(q) * r * 0.93, y + Math.sin(q) * r * 0.86); g.lineTo(x + Math.cos(q + 0.05) * r * 1.06, y + Math.sin(q + 0.05) * r * 0.98); g.stroke(); }
+    g.restore();
   }
 
   /** Fire standing up out of a grate. */
@@ -199,6 +214,8 @@ export function createRenderer(canvas, sprites, settings) {
     ground();
     eachProp((kind, x, y) => { const s = land.flats[kind]; sprite(s.img, s, x, y); }, land.flat, 7);
     floorwork(run);
+    if (run.ward) circle(run.ward);
+    if (run.dash) puff(run.player.x, run.player.y + 6, 3, "#8a7350", 110, 3.4, 0.5, 20);
     for (const s of stains) { const w = 70 * s.s * zoom; g.drawImage(sprites.stain, toX(s.x) - w / 2, toY(s.y) - w / 2, w, w); }
     zones(run);
     marks(run, 1);
@@ -518,6 +535,7 @@ export function createRenderer(canvas, sprites, settings) {
       if (b.type === "overseer") hole(b.x + b.face * 14, b.y - 50, b.state === "hit" || b.state === "stoke" ? 200 : 130, 0.75);
       if (b.type === "ferryman" && !b.hidden) hole(b.x + b.face * 52, b.y - 145, 95, 0.6);
     }
+    if (run.ward) hole(run.ward.x, run.ward.y, run.ward.r * 1.25, 0.8 * Math.min(1, run.ward.t));
     for (const c of corpseLights) { c.t -= dt; hole(c.x, c.y, c.r, clamp(c.t, 0, 1)); }
     corpseLights = corpseLights.filter((c) => c.t > 0);
     if (dawn > 0) { d.globalAlpha = dawn; d.fillRect(0, 0, dark.width, dark.height); }

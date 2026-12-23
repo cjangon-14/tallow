@@ -4,12 +4,18 @@ const REACH = 46;
 
 export function createInput(surface, stick, isPlaying) {
   const held = new Set();
+  let skill = false;
+  const button = document.getElementById("skill");
   let id = null, ox = 0, oy = 0, sx = 0, sy = 0;
   const knob = stick.firstElementChild;
 
   addEventListener("keydown", (e) => { if (KEYS[e.code]) { held.add(e.code); if (isPlaying()) e.preventDefault(); } });
+  addEventListener("keydown", (e) => { if ((e.code === "Space" || e.code === "KeyE") && isPlaying()) { e.preventDefault(); if (!e.repeat) skill = true; } });
+  button.addEventListener("pointerdown", (e) => { e.preventDefault(); if (isPlaying()) skill = true; });
+  // For anything that presses buttons without a pointer.
+  button.addEventListener("click", (e) => { if (e.detail === 0 && isPlaying()) skill = true; });
   addEventListener("keyup", (e) => held.delete(e.code));
-  const clear = () => { held.clear(); release(); };
+  const clear = () => { skill = false; held.clear(); release(); };
   addEventListener("blur", clear);
 
   function release() { id = null; sx = sy = 0; stick.hidden = true; }
@@ -35,9 +41,10 @@ export function createInput(surface, stick, isPlaying) {
   return {
     clear,
     read() {
+      const now = skill; skill = false;
       let x = sx, y = sy;
       for (const k of held) { x += KEYS[k][0]; y += KEYS[k][1]; }
-      return Math.hypot(x, y) < 0.12 ? { x: 0, y: 0 } : { x, y };
+      return Math.hypot(x, y) < 0.12 ? { x: 0, y: 0, skill: now } : { x, y, skill: now };
     },
   };
 }

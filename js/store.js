@@ -1,12 +1,13 @@
 /** Everything kept between visits. Survives missing, blocked or damaged storage. */
 import { chandlery } from "./engine/data.js";
+import { cleanSeen } from "./register.js";
 
 const KEY = "tallow:v1";
 const calm = typeof matchMedia === "function" && matchMedia("(prefers-reduced-motion: reduce)").matches;
 
 const fresh = () => ({
   settings: { volume: 0.8, ambience: 0.9, effects: 0.85, shake: calm ? 0 : 0.8, flashes: !calm, scares: true, captions: true, map: true },
-  stubs: 0, meta: {}, keepers: ["maud"], keeper: "maud", nights: 0, best: [], runs: 0, wins: 0,
+  stubs: 0, meta: {}, keepers: ["maud"], keeper: "maud", nights: 0, best: [], runs: 0, wins: 0, seen: {}, daily: { streak: 0, best: 0, nights: [] },
 });
 
 export function mergeSave(raw) {
@@ -21,6 +22,12 @@ export function mergeSave(raw) {
   if (Array.isArray(raw.keepers)) out.keepers = [...new Set(["maud", ...raw.keepers.filter((k) => ["maud", "crake", "isolde"].includes(k))])];
   if (out.keepers.includes(raw.keeper)) out.keeper = raw.keeper;
   if (Array.isArray(raw.best)) out.best = raw.best.filter((b) => b && Number.isFinite(b.t) && Number.isFinite(b.kills)).slice(0, 5);
+  out.seen = cleanSeen(raw.seen);
+  if (raw.daily && Array.isArray(raw.daily.nights)) {
+    const whole = (n) => Number.isInteger(n) && n >= 0;
+    out.daily.nights = raw.daily.nights.filter((n) => n && [n.day, n.score, n.t, n.kills, n.bosses].every(whole)).map(({ day, score, t, kills, bosses, won }) => ({ day, score, t, kills, bosses, won: !!won })).sort((a, b) => b.day - a.day).slice(0, 14);
+    out.daily.streak = Math.floor(num(raw.daily.streak, 0)); out.daily.best = Math.floor(num(raw.daily.best, 0));
+  }
   return out;
 }
 

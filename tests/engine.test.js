@@ -7,6 +7,10 @@ import { spawnEnemy, hurtEnemy, dropTallow, enemyScale } from "../js/engine/comb
 import { botInput, botChoice } from "../js/engine/bot.js";
 import { relics, rarities, RANKS, rollRelic } from "../js/engine/relics.js";
 import { places, placeIds, featuresIn, inPool, grate, WADE } from "../js/engine/places.js";
+import { useSkill } from "../js/engine/skills.js";
+import { dayNumber, dateOf, dailyNight, resultOf, keepDaily, settleDaily, playedDaily, shareText } from "../js/daily.js";
+import { pages, TOTAL, record, cleanSeen, foundAll } from "../js/register.js";
+import { mergeSave } from "../js/store.js";
 import { lands } from "../js/render/places.js";
 import { iconIds } from "../js/icons.js";
 import { plot, MAP_RANGE } from "../js/render/minimap.js";
@@ -323,4 +327,39 @@ test("the Ferryman ropes, dives and floods; the Overseer lights every grate at o
   const o = watch("works", "overseer", 20, (r) => { const all = featuresIn(r, -700, -700, 700, 700), u = r.clock - r.stoke; if (u > 1.7 && u < 2.8) lit = all.length > 3 && all.every((v) => grate(v, r.clock).burn > 0); else if (u > 0.2 && u < 1.5) assert.ok(all.every((v) => grate(v, r.clock).glow > 0 && !grate(v, r.clock).burn)); });
   for (const s of ["breath", "stamp", "slam", "stoke", "charge"]) assert.ok(o.has(s), s);
   assert.ok(lit);
+});
+
+test("each keeper's skill does its one thing, then has to wait", () => {
+  const start = (keeper) => { const r = quietRun({ keeper }); r.weapons = []; r.plan.joins = []; return r; }, go = { x: 0, y: 0, skill: true };
+  let r = start("maud"); r.gutter = 2; const e = spawnEnemy(r, "tub", 120, 0); step(r, STEP); step(r, STEP, go);
+  assert.ok(e.stun > 1 && e.hp < e.maxHp && r.gutter === 0); assert.ok(!useSkill(r), "still cooling"); r.enemies = []; r.player.hp = r.player.maxHp = 1e6; run(r, 25); assert.ok(useSkill(r), "ready again");
+  r = start("crake"); r.player.fx = 1; r.player.fy = 0; const t = spawnEnemy(r, "tub", 90, 5); r.strikes.push({ x: 60, y: 0, r: 200, t: 0.1, dmg: 50, by: "tub" }); const hp = r.player.hp; step(r, STEP, go); run(r, 0.4);
+  assert.ok(r.player.x > 200 && t.hp < t.maxHp && r.player.hp === hp && !r.dash);
+  r = start("isolde"); const crowd = [0, 1, 2, 3, 4, 5].map((a) => spawnEnemy(r, "chorister", Math.cos(a) * 160, Math.sin(a) * 160)); step(r, STEP, go); r.hostile.push({ x: 60, y: 0, px: 60, py: 0, vx: -100, vy: 0, r: 7, dmg: 9, life: 3, by: "weeper" });
+  const full = r.player.hp; run(r, 3.6); assert.ok(crowd.every((c) => Math.hypot(c.x, c.y) > 100)); assert.equal(r.player.hp, full); r.hurtPlayer(5, "deacon"); assert.ok(r.player.hp < full, "a boss still can"); run(r, 1); assert.ok(!r.ward);
+  for (const k of Object.values(keepers)) assert.ok(iconIds.includes(k.skill.id) && k.skill.cd > 5 && k.skill.text);
+});
+
+test("the daily night is the same for everyone, changes every day, and counts once", () => {
+  assert.equal(dayNumber(new Date(2026, 11, 23, 23, 59)), 1); assert.equal(dayNumber(new Date(2026, 11, 24, 0, 1)), 2); assert.equal(dayNumber(new Date(2027, 0, 1)), 10); assert.equal(dateOf(10), "1 January 2027");
+  assert.deepEqual(dailyNight(7), dailyNight(7));
+  for (let d = 1; d < 60; d += 3) assert.equal(new Set([d, d + 1, d + 2].map((x) => dailyNight(x).place)).size, 3);
+  assert.equal(new Set(Array.from({ length: 40 }, (_, i) => dailyNight(i + 1).keeper)).size, 3);
+  const store = mergeSave({}), day = (n, score) => ({ day: n, score, t: 100, kills: 5, bosses: 0, won: false });
+  assert.ok(keepDaily(store, day(4, 100))); assert.ok(!keepDaily(store, day(4, 900))); assert.equal(playedDaily(store, 4).score, 100);
+  keepDaily(store, day(5, 50)); assert.equal(store.daily.streak, 2); keepDaily(store, day(9, 70)); assert.equal(store.daily.streak, 1); assert.equal(store.daily.best, 100);
+  settleDaily(store, day(9, 400)); assert.equal(playedDaily(store, 9).score, 400); assert.equal(store.daily.best, 400); assert.equal(store.daily.streak, 1); assert.ok(!keepDaily(store, day(9, 999)));
+  assert.deepEqual(mergeSave(JSON.parse(JSON.stringify(store))).daily, store.daily); assert.deepEqual(mergeSave({ daily: { nights: [{ day: "x" }, null], streak: -2 } }).daily, { streak: 0, best: 0, nights: [] });
+  const r = createRun({ seed: 1 }); r.t = 372; r.kills = 1204; r.status = "dead"; r.bossKills = ["deacon"]; const s = shareText(resultOf(r, 3), "https://example.test/");
+  assert.match(s, /daily night 3\n/); assert.equal((s.match(/🕯️/gu) ?? []).length, 6); assert.match(s, /Held 6:12/); assert.match(s, /1,204 put down, 1 of 2/);
+  const lost = resultOf(r, 3).score; r.status = "won"; r.t = 520; assert.ok(resultOf(r, 3).score > lost + 2000);
+});
+
+test("the register holds everything there is, and pays for each new entry once", () => {
+  const ids = pages.flatMap((p) => Object.keys(p.lines));
+  for (const id of [...Object.keys(enemies), ...Object.keys(relics), ...Object.keys(evolutions), ...placeIds]) assert.ok(ids.includes(id), id);
+  assert.equal(new Set(ids).size, TOTAL); assert.ok(pages.every((p) => Object.values(p.lines).every((l) => l.length > 5)));
+  const seen = {}, r = quietRun({ place: "fen" }); r.weapons[0].evolved = "cinderchoir"; r.relics.push({ id: "toe", n: 2 }); hurtEnemy(r, spawnEnemy(r, "drowned", 50, 0), 1e6);
+  assert.deepEqual(record(seen, r).sort(), ["cinderchoir", "drowned", "fen", "toe"]); assert.deepEqual(record(seen, r), []); assert.equal(seen.toe, 4); assert.equal(foundAll(seen), 4);
+  assert.deepEqual(cleanSeen({ ...seen, nonsense: 4, molar: -1, kneeler: "many" }), seen);
 });

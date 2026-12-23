@@ -114,6 +114,13 @@ const P = {
   // Every nail is full.
   robber: `<path d="M4 60c1-12 2-18 5-24L6 18c0-4 5-4 6 0l3 11V11c0-4 6-4 6 0v17l4-14c1-4 6-3 5 1l-3 18c3 8 1 18-1 27z" ${B}/><path d="M60 60c-1-12-2-18-5-24l3-18c0-4-5-4-6 0l-3 11V11c0-4-6-4-6 0v17l-4-14c-1-4-6-3-5 1l3 18c-3 8-1 18 1 27z" ${B}/><path d="M22 40c3-7 17-7 20 0 0 9-20 9-20 0z" fill="#d0a03e"/><path d="M27 38l5-5 5 5-5 6z" ${R} stroke-width="1.4"/>${h("M8 28h4M16 24h4M52 28h4M44 24h4M10 46c4-2 8-2 11 0M43 46c4-2 8-2 11 0")}${w("M7 17v3M18 10v3M46 10v3M57 17v3M28 14v2M36 14v2", "#2a1a10", 4)}`,
 
+  // Skills. The lamp with every shutter open.
+  flare: `${w("M32 2v7M9 10l6 6M55 10l-6 6M2 33h7M55 33h7M8 55l6-5M56 55l-6-5", "#d8792a", 3.4)}<path d="M25 15c0-8 14-8 14 0" fill="none" stroke-width="2.4"/><path d="M21 15h22l3 6H18z" ${I}/><path d="M20 21h24v26H20z" ${D}/><path d="M32 22c7 7 9 12 7 18-1 4-4 6-7 6s-6-2-7-6c-2-6 0-11 7-18z" ${F}/><path d="M32 31c4 4 4 8 3 11-1 2-5 2-6 0-1-3-1-7 3-11z" ${B} stroke-width="1"/><path d="M20 21l-10 5v18l10 3zM44 21l10 5v18l-10 3z" ${I}/><path d="M17 47h30l3 8H14z" ${I}/>${h("M13 29v13M16 27v17M48 27v17M51 29v13M22 51h20")}`,
+  // A coat, a shoulder, and no intention of stopping.
+  charge: `${w("M2 20h13M1 31h10M3 42h9M6 53h9", "#96200f", 3.4)}<path d="M20 60c-2-14 0-27 8-34 7-6 18-6 25 1 7 6 9 14 8 20l-10 4 1 9z" ${L}/><path d="M50 51c5 1 10-1 11-6 1-6-4-9-9-8-4 1-9 0-13-4" ${B}/><path d="M53 38l2 5M57 39l1 5M49 38l1 4" fill="none" stroke-width="1.4"/><path d="M27 27c-5-3-7-10-4-16 3-6 11-8 17-4 6 3 7 10 4 15l-5 6z" ${B}/><path d="M33 13c1-3 5-2 5 1s-5 3-5-1zM41 14c1-2 4-1 3 1 0 2-3 2-3-1zM35 22l8 1" ${D}/><path d="M18 12C22 3 38 0 45 8l3 2-29 5z" ${D}/>${h("M27 36c-3 7-3 14-2 22M33 34c-3 8-3 16-2 24M39 39c-2 7-2 13-1 19M45 44c-1 5-1 10 0 14")}`,
+  // Sewn, and a finger laid across it.
+  silence: `<path d="M32 4c17 0 28 12 28 28S49 60 32 60 4 48 4 32 15 4 32 4z" fill="none" stroke="#d9c79c" stroke-width="2.6" stroke-dasharray="7 4"/><path d="M10 34c5-8 13-12 18-10l4 3 4-3c5-2 13 2 18 10-6 9-13 13-22 13s-16-4-22-13z" ${R}/><path d="M11 34c8 2 13-1 21 0 8-1 13 2 21 0" fill="none" stroke-width="2.6"/>${w("M17 27l-1 13M23 25v18M43 25v18M49 27l1 13", "#e6d8b4", 1.9)}<path d="M27 58V20c0-3 1-9 5-9s5 6 5 9v38z" ${B}/><path d="M29 19c0-3 1-5 3-5s3 2 3 5-6 3-6 0z" fill="#8f6a35"/>${h("M28 33h8M28 36h7M28 46h8M29 49h6")}`,
+
   // For the tally of the dead.
   skull: `<path d="M32 6c15 0 23 9 23 22 0 8-4 12-8 15v9l-5 5H22l-5-5v-9c-4-3-8-7-8-15C9 15 17 6 32 6z" ${B}/><path d="M16 28c1-6 11-6 13 0 0 6-3 9-7 9s-7-4-6-9zM35 28c2-6 12-6 13 0 1 5-2 9-6 9s-7-3-7-9zM32 37l-4 8h8z" ${D}/>${h("M24 49v7M29 49v8M35 49v8M40 49v7M38 8l-3 7 4 3-2 4")}`,
 };

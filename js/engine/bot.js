@@ -40,6 +40,8 @@ export function botInput(run, skill = 1) {
     }
     if (score > bs) { bs = score; best = { x: ux, y: uy }; }
   }
+  // A crowd, or trouble.
+  if (run.skillT <= 0) best.skill = close.filter((e) => Math.hypot(e.x - p.x, e.y - p.y) < 115).length > 8 || (p.hp < p.maxHp * 0.4 && close.length > 2);
   return best;
 }
 
