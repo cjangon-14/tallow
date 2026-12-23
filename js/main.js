@@ -618,7 +618,7 @@ requestAnimationFrame((t) => { last = t; frame(t); });
 // ?dev exposes an autopilot and time controls for testing. See the README.
 if (dev) import("./engine/bot.js").then((b) => {
   window.tallow = {
-    store, view, audio, setup, get run() { return run; }, get mode() { return mode; }, begin,
+    store, view, audio, ui, setup, get run() { return run; }, get mode() { return mode; }, begin,
     bot: (on = true) => { bot = on ? b : null; }, speed: (n) => { speed = n; }, scare: () => view.showFace(), present,
     /** Runs the night forward to t seconds without drawing it. */
     skip(t) { while (run.status !== "dead" && run.status !== "won" && run.t < t) { if (run.status !== "play") b.botAnswer(run); else step(run, STEP, b.botInput(run)); run.events.length = 0; } if (run.status === "dead" || run.status === "won") { mode = "ending"; endT = 1; } return [run.status, run.t]; },

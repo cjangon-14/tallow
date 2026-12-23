@@ -45,7 +45,17 @@ body { user-select: none; -webkit-user-select: none; }
 .kit.done { filter: drop-shadow(0 0 5px #ec7d2c); }
 .kit.charm { width: 40px; height: 40px; padding: 7px; }
 .kit b { position: absolute; right: 3px; bottom: 1px; font: 400 18px/1 var(--black); color: #f6e8c2; text-shadow: 0 0 3px #000, 0 0 3px #000, 0 1px 2px #000; }
+.kit { padding-bottom: 12px; } .kit.charm { padding-bottom: 10px; } .kit .bar { position: absolute; left: 5px; right: 5px; width: auto; bottom: 4px; height: 6px; } .kit .art { width: 44px; height: 44px; margin: -6px 0 0 -5px; }
 .icon { width: 100%; height: 100%; display: block; }
+
+/* How far along a weapon or a charm is. Five parts, like five candles; gold once it has evolved. */
+.bar { --lit: linear-gradient(#ffd08a, #e8641c 55%, #a52a10); display: flex; gap: 2px; width: 100%; height: 12px; }
+.bar u { flex: 1; min-width: 0; background: #1b0d07; border: 1px solid #000; border-radius: 2px; box-shadow: inset 0 1px 2px #000; transform: skewX(-12deg); }
+.bar u.on { background: var(--lit); box-shadow: inset 0 1px 0 rgba(255, 240, 200, .7); }
+.bar u.next { background: var(--lit); animation: fillin 1s ease-in-out infinite alternate; }
+.bar.gilt { --lit: linear-gradient(#fffbe0, #f0c04a 50%, #a9701a); } .bar.gilt u { border-color: #5a3d0c; background-color: #2e1f0a; } .bar.gilt u.on { box-shadow: 0 0 5px #f0c04a; }
+@keyframes fillin { from { opacity: .3; } to { opacity: 1; box-shadow: 0 0 7px #ff9a3c; } }
+@media (prefers-reduced-motion: reduce) { .bar u.next { animation: none; opacity: .7; } }
 
 #skill { position: absolute; right: 16px; bottom: calc(16px + var(--safe-b)); width: 88px; height: 88px; padding: 0; pointer-events: auto; touch-action: none; cursor: pointer; border: 0; border-radius: 50%; background: conic-gradient(#ec7d2c calc(var(--k, 1) * 360deg), #2a1a0e 0); box-shadow: 0 0 0 3px #0a0503, 0 4px 8px #000; }
 #skill span { position: absolute; inset: 7px; padding: 11px; border-radius: 50%; background: radial-gradient(circle at 42% 36%, #4a3220, #1c1009 72%); box-shadow: inset 0 0 0 2px #0a0503; }
@@ -130,6 +140,9 @@ button[data-mat]:focus-visible > .mat { filter: brightness(1.1) drop-shadow(0 0 
 .pick .icon { width: 92px; height: 92px; margin: 0 auto 6px; }
 .pick canvas:not(.mat) { height: 116px; margin: 0 auto 6px; filter: drop-shadow(0 2px 2px rgba(40, 16, 4, .6)); }
 .pick .does { display: grid; grid-template-columns: 40px 1fr; gap: 8px; align-items: center; margin-top: 6px; } .pick .does .icon { width: 40px; height: 40px; margin: 0; } .pick .does strong { color: #1c0b04; font: 400 21px/1 var(--black); }
+.pick .bar { height: 14px; margin: 5px 0 3px; max-width: 250px; } .level .pick .art { width: 128px; height: 128px; margin: -14px auto 0; filter: drop-shadow(0 3px 3px rgba(40, 16, 4, .7)); } .level .pick .bar + small { font: 400 23px/1.05 var(--black); color: #7c1408; }
+.build .bar { width: 120px; height: 9px; margin-top: 3px; } .marks2 .bar { position: absolute; left: 4px; right: 4px; bottom: 3px; width: auto; height: 6px; gap: 1px; } .marks2 .art { margin-top: -3px; scale: 1.18; }
+.pick .more i { display: block; font-style: normal; } .short-text { display: none; }
 .pick .pair { margin-top: auto; padding-top: 8px; font-size: 17.5px; font-style: italic; color: var(--clot); }
 .pick:disabled { color: #1a0c05; }
 .pick:disabled > .mat { filter: brightness(.74) saturate(.5); }
@@ -140,7 +153,7 @@ button[data-mat]:focus-visible > .mat { filter: brightness(1.1) drop-shadow(0 0 
 .level .pick:nth-child(2) { animation-delay: .06s; } .level .pick:nth-child(3) { animation-delay: .12s; }
 /* The reliquary lays its finds out flat. */
 .level .find { min-height: 0; display: grid; grid-template-columns: 92px 1fr; column-gap: 20px; align-content: center; cursor: default; }
-.level .find > * { grid-column: 2; } .level .find .icon { grid-column: 1; grid-row: 1 / span 3; margin: 0; }
+.level .find > * { grid-column: 2; } .level .find .icon { grid-column: 1; grid-row: 1 / span 4; width: 92px; height: 92px; margin: 0; }
 /* Rarity is always written out as well, so the colour is only ever a second hint. */
 [data-rarity=common] { --rare: #cbbd96; --rare-ink: #4a3b22; } [data-rarity=rare] { --rare: #6fa9c4; --rare-ink: #163f55; } [data-rarity=epic] { --rare: #b07ad0; --rare-ink: #4b1d66; } [data-rarity=legendary] { --rare: #f5a52e; --rare-ink: #7a2c00; } [data-rarity=cursed] { --rare: #e04a2c; --rare-ink: #7c1408; }
 .find + p, .picks + .soft { margin-top: 16px; }
@@ -234,7 +247,7 @@ h2 small { font: italic 19px/1 var(--serif); color: var(--dim); }
   .picks { grid-template-columns: 1fr; gap: 10px; }
   .pick { padding: 20px 18px 14px; }
   .level .pick { min-height: 0; display: grid; grid-template-columns: 68px 1fr; column-gap: 12px; align-items: center; padding: 15px 16px 13px; }
-  .level .pick > * { grid-column: 2; } .level .pick .icon { grid-column: 1; grid-row: 1 / span 4; margin: 0; width: 68px; height: 68px; }
+  .level .pick > * { grid-column: 2; } .level .pick .icon { grid-column: 1; grid-row: 1 / span 5; margin: 0; width: 68px; height: 68px; } .level .pick .art { width: 76px; height: 76px; margin: 0 0 0 -10px; } .pick .bar { height: 10px; margin: 3px 0 1px; } .level .pick .bar + small { font-size: 21px; } .kit .art { width: 38px; height: 38px; }
   .level h1 { font-size: 40px; margin-bottom: 12px; }
   .title nav > div { display: grid; grid-template-columns: 1fr 1fr; } .level .pick .pair { padding-top: 2px; }
   .pick.keeper { display: grid; grid-template-columns: 88px 1fr; column-gap: 8px; } .pick.keeper > * { grid-column: 2; } .pick.keeper canvas:not(.mat) { grid-column: 1; grid-row: 1 / span 4; height: 108px; margin: 0 0 0 -6px; }
@@ -246,7 +259,7 @@ h2 small { font: italic 19px/1 var(--serif); color: var(--dim); }
   #hint { top: calc(84px + var(--safe-t)); max-width: calc(100vw - 390px); font-size: 17px; padding: 6px 12px 7px; }
   #card { top: 52%; } #caption { bottom: calc(40px + var(--safe-b)); }
   #map { right: 6px; top: calc(66px + var(--safe-t)); width: 100px; height: 100px; } #boss { width: min(540px, 62vw); }
-  .title { flex-direction: row; gap: 24px; } .wordmark { width: 42vw; } #screen.on { padding-block: 8px; } .level.sheet { padding: 23px 30px; } .level .pick { min-height: 0; padding: 14px 16px 10px; } .level h1 { font-size: 32px; margin-bottom: 8px; } .level .pick .icon { width: 44px; height: 44px; } .level .row { margin-top: 8px; }
+  .title { flex-direction: row; gap: 24px; } .wordmark { width: 42vw; } #screen.on { padding-block: 8px; } .level.sheet { padding: 23px 30px; } .level .pick { min-height: 0; padding: 14px 16px 10px; } .level h1 { font-size: 32px; margin-bottom: 8px; } .level .pick .icon { width: 44px; height: 44px; } .level .pick .art { width: 60px; height: 60px; margin: -6px auto -2px; } .pick .bar { height: 9px; margin: 2px 0 1px; } .level .pick .bar + small { font-size: 19px; } .level .row { margin-top: 8px; }
 }
 .toggle.word { font-size: 21px; padding-inline: 10px; justify-content: center; text-align: center; } .toggle.word::before { content: none; }
 
@@ -373,3 +386,12 @@ h2 small { font: italic 19px/1 var(--serif); color: var(--dim); }
   .panel .ground { gap: 0 8px; grid-auto-rows: minmax(0, 1fr); height: 100%; } .panel .ground canvas { height: 100%; max-height: 40px; margin: 0; } .panel .ground > div { min-height: 0; } .panel.pickups { overflow: hidden; }
 }
 @media (max-width: 680px) { .panel .ground b { font-size: 17px; letter-spacing: -.01em; } .panel .ground > div { grid-template-columns: 26px 1fr; gap: 5px; } .panel .ground canvas { width: 26px; } }
+
+/* Three offers on a phone, all of them in sight at once. */
+@media (max-width: 680px), (max-height: 480px) {
+  .full-text { display: none; } .short-text { display: inline; } .pick .more i { display: inline-block; margin-right: 4px; } .pick .more i:not(:last-child)::after { content: ", "; } .pick .more i:nth-child(n + 3) { display: none; } .pick .more i:nth-child(2)::after { content: none !important; }
+  .level .pick { gap: 1px; } .level .pick b { font-size: 26px; } .level .pick > span { font-size: 17.5px; line-height: 1.12; } .level .pick > :is(.more, .pair) { font-size: 16px; margin: 0; padding: 0; } .level .pick .pair { margin-top: auto; }
+}
+@media (max-width: 680px) { .level.sheet { padding: 24px 20px 18px; } .level h1 { font-size: 34px; margin-bottom: 8px; } .level .picks { gap: 7px; } .level .pick { padding: 13px 14px 11px; } .level .row { margin-top: 8px; } }
+@media (max-width: 680px) and (max-height: 720px) { .level.sheet { padding-block: 18px 12px; } .level h1 { font-size: 28px; margin-bottom: 4px; } .level .picks { gap: 4px; } .level .pick { padding: 9px 14px 8px; } .level .pick b { font-size: 23px; } .level .pick .bar { height: 8px; margin: 1px 0; } .level .pick .bar + small { font-size: 18.5px; } .level .pick > span { font-size: 16.5px; line-height: 1.06; } .level .pick > :is(.more, .pair) { font-size: 15px; } .level .row { margin-top: 4px; } }
+@media (max-height: 480px) { .level.sheet { padding: 16px 26px 10px; } .level h1 { font-size: 26px; margin-bottom: 4px; } .level .pick { padding: 10px 16px 9px; } .level .pick b { font-size: 24px; } .level .pick .art { width: 56px; height: 56px; } .level .row { margin-top: 5px; } }

@@ -3,7 +3,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { goals, reach, unlocked, goalFor } from "../js/goals.js";
 import { createRun, step, choose, reroll, closeReliquary, stubsEarned, answer, stayOut, choosePath, STEP } from "../js/engine/world.js";
-import { weapons, evolutions, charms, enemies, keepers, omens, nights, chandlery, MAX_LEVEL, MAX_WEAPONS, MAX_CHARMS, MAX_ENEMIES, NIGHT_LENGTH, BOSS_TIME } from "../js/engine/data.js";
+import { weapons, evolutions, charms, enemies, keepers, omens, nights, chandlery, MAX_LEVEL, FULL, MAX_WEAPONS, MAX_CHARMS, MAX_ENEMIES, NIGHT_LENGTH, BOSS_TIME } from "../js/engine/data.js";
 import { applyUpgrade, canEvolve, drawOffers, openReliquary, recalc, upgradePool, xpNeed } from "../js/engine/upgrades.js";
 import { spawnEnemy, hurtEnemy, dropTallow, enemyScale, drop } from "../js/engine/combat.js";
 import { botInput, botChoice, botAnswer } from "../js/engine/bot.js";
@@ -81,7 +81,7 @@ test("offers never repeat, never exceed the slots, and fall back to gifts when a
     assert.equal(new Set(offers.map((o) => o.kind + o.id)).size, 3);
     applyUpgrade(r, offers[0]);
     assert.ok(r.weapons.length <= MAX_WEAPONS && r.charms.length <= MAX_CHARMS + r.stats.slots);
-    assert.ok(r.weapons.every((w) => w.level <= MAX_LEVEL) && r.charms.every((c) => c.level <= MAX_LEVEL));
+    assert.ok(r.weapons.every((w) => w.level <= (w.evolved ? FULL : MAX_LEVEL)) && r.charms.every((c) => c.level <= MAX_LEVEL));
   }
   assert.ok(upgradePool(r).length === 0 || drawOffers(r).length === 3);
 });

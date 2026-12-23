@@ -1,5 +1,6 @@
 /** Menus and heads-up display. Plain DOM; the game itself never waits on it. */
-import { weapons, evolutions, charms, keepers, omens, nights, chandlery, shelves, wares, panes, tell, NO_REACH, spentOn, upgradeCost, NIGHT_LENGTH, MAX_LEVEL, PATH_LEVEL, lastOf } from "./engine/data.js";
+import { weaponStats, lookOf } from "./engine/upgrades.js";
+import { weapons, evolutions, charms, keepers, omens, nights, chandlery, shelves, wares, panes, tell, NO_REACH, spentOn, upgradeCost, NIGHT_LENGTH, MAX_LEVEL, second, secondText, PATH_LEVEL, lastOf } from "./engine/data.js";
 import { boons } from "./engine/boons.js";
 import { relics, rarities, RANKS, passingBy } from "./engine/relics.js";
 import { places, placeIds } from "./engine/places.js";
@@ -30,28 +31,54 @@ const zero = (n) => String(n).replaceAll("0", "O");
 const num = (n) => `<span role="img" aria-label="${n}">${zero(n)}</span>`;
 
 /** What the numbers of a weapon are called. In order of how much anybody cares. */
-const FACTS = { dmg: ["Damage"], dps: ["Damage a second"], count: ["How many"], cd: ["Attacks every", "s"], reach: ["Reach"], radius: ["Reach"], len: ["Reach"], hops: ["Enemies hit"], pierce: ["Goes through"], hold: ["Holds for", "s"], bites: ["Bites"] };
-const factsOf = (now, was) => Object.entries(FACTS).filter(([k]) => now[k] !== undefined && now[k] < 1000 && (was ? now[k] !== was[k] : now[k] > (k === "count" || k === "bites" ? 1 : 0))).map(([k, [name, unit = ""]]) => `${name} ${was ? `${was[k] ?? 0}${unit} → ` : ""}<strong>${now[k]}${unit}</strong>`);
+const tidy = (n) => (n >= 10 ? Math.round(n) : Math.round(n * 100) / 100);
+/** How far along something is. `next` marks the part that is about to be filled; gold is for what has evolved. */
+const bar = (n, { next = false, gold = false } = {}) => `<i class="bar${gold ? " gilt" : ""}" role="img" aria-label="${n} of ${MAX_LEVEL}${next ? ", and this fills the next" : ""}">${Array.from({ length: MAX_LEVEL }, (_, i) => `<u${i < n ? ' class="on"' : next && i === n ? ' class="next"' : ""}></u>`).join("")}</i>`;
+const barOf = (w) => (w.evolved ? bar(w.level - MAX_LEVEL, { gold: true }) : bar(w.level));
+/** The weapon itself, as it looks with this much of the bar filled. */
+const art = (id, level, evolved, cls = "") => `<canvas class="icon art ${cls}" data-fig="arm:${id}.${lookOf(level, evolved)}"></canvas>`;
+/** The name of the last step a weapon took, and of the one after it. */
+const stepOf = (w, n) => (n <= 1 ? null : n <= MAX_LEVEL ? weapons[w.id].up[n - 1] : [second[n - MAX_LEVEL - 1]?.name, second[n - MAX_LEVEL - 1] && secondText(weapons[w.id].evo, n - MAX_LEVEL - 1)]);
+
+const FACTS = { dmg: ["Damage"], dps: ["Damage a second"], count: ["How many"], cd: ["Attacks every", "s"], reach: ["Reach"], radius: ["Reach"], len: ["Reach"], hops: ["Enemies hit"], burn: ["Burns, a second"], bleed: ["Bleeds, a second"], pierce: ["Goes through"], hold: ["Holds for", "s"], bites: ["Bites"] };
+const factsOf = (now, was) => Object.entries(FACTS).filter(([k]) => now[k] !== undefined && now[k] < 1000 && (was ? now[k] !== was[k] : now[k] > (k === "count" || k === "bites" ? 1 : 0))).map(([k, [name, unit = ""]]) => `${name} ${was && was[k] !== undefined ? `${tidy(was[k])}${unit} → ` : ""}<strong>${tidy(now[k])}${unit}</strong>`);
 const listed = (names) => (names.length < 2 ? names.join("") : `${names.slice(0, -1).join(", ")} and ${names.at(-1)}`);
 /** Longer reach is worth nothing to somebody who only throws nails, so say which of theirs it helps. */
-const helps = (id, run) => { if (!["rope", "ear", "veil"].includes(id) || !run) return ""; const mine = run.weapons.filter((w) => !NO_REACH.includes(w.id)).map((w) => weapons[w.id].name); return mine.length ? `Helps your ${listed(mine)}.` : "None of the weapons you carry gain from this yet."; };
+const helps = (id, run) => { if (!["rope", "ear", "veil"].includes(id) || !run) return ""; const mine = run.weapons.filter((w) => !NO_REACH.includes(w.id)).map((w) => weapons[w.id].name); return mine.length ? both(`Helps your ${listed(mine)}.`, `Helps ${mine.length === run.weapons.length ? "all" : mine.length} of your weapons.`) : "None of the weapons you carry gain from this yet."; };
 /** What carrying `n` of something comes to. */
 const comesTo = (line, n) => tell(line, n) + (n > 1 && !line.includes("{") ? ". Each one adds to it" : "");
 
 export function describe(offer, run) {
-  if (offer.kind === "evolve") { const e = evolutions[weapons[offer.id].evo]; return { icon: offer.id, name: e.name, step: `${weapons[offer.id].name} evolves`, body: e.blurb, gold: true }; }
+  if (offer.kind === "evolve") { const e = evolutions[weapons[offer.id].evo]; return { icon: offer.id, art: art(offer.id, MAX_LEVEL, true), bar: bar(MAX_LEVEL, { gold: true }), name: e.name, step: `${weapons[offer.id].name} evolves`, body: e.blurb, gold: true }; }
   if (offer.kind === "weapon") {
-    const w = weapons[offer.id], owned = offer.level > 1;
-    const has = run?.charms.some((c) => c.id === w.charm);
-    return { icon: offer.id, name: w.name, step: owned ? `Level ${offer.level}` : "New weapon", body: owned ? w.up[offer.level - 1] : w.blurb, more: owned ? factsOf(w.levels[offer.level - 1], w.levels[offer.level - 2]).slice(0, 3).join("<br>") : "", pair: `At level ${MAX_LEVEL}, ${charms[w.charm].name}${has ? " (you have it)" : ""} evolves it into ${evolutions[w.evo].name}` };
+    const w = weapons[offer.id], n = offer.level, gilt = n > MAX_LEVEL, has = run?.charms.some((c) => c.id === w.charm), me = { id: offer.id, evolved: gilt ? w.evo : null };
+    const [step, body] = stepOf({ id: offer.id }, n) ?? ["New weapon", w.blurb];
+    return {
+      icon: offer.id, art: art(offer.id, n, gilt), name: gilt ? evolutions[w.evo].name : w.name, step, body, bar: bar((gilt ? n - MAX_LEVEL : n) - 1, { next: true, gold: gilt }),
+      more: n > 1 ? factsOf(weaponStats({ ...me, level: n }), weaponStats({ ...me, level: n - 1 })).slice(0, 3).map((x) => `<i>${x}</i>`).join("") : "",
+      pair: gilt ? "" : both(`Fill the bar and carry ${charms[w.charm].name}${has ? " (you have it)" : ""} to evolve it into ${evolutions[w.evo].name}`, `Evolves with ${charms[w.charm].name}${has ? ", which you have" : ""}`),
+    };
   }
   if (offer.kind === "relic") { const r = relics[offer.id], have = run?.relics.find((x) => x.id === offer.id)?.n ?? 0; return { icon: offer.id, name: r.name + (offer.n > 1 ? `, two of them` : ""), step: `${rarities[r.rarity].name} relic${have > offer.n ? `. You now have ${have}` : ""}`, body: tell(r.text, offer.n), more: helps(offer.id, run), rarity: r.rarity }; }
   if (offer.kind === "charm") {
     const c = charms[offer.id], w = Object.values(weapons).find((x) => x.charm === offer.id);
-    return { icon: offer.id, name: c.name, step: offer.level > 1 ? `Level ${offer.level}` : "New charm", body: tell(c.text, offer.level, offer.level - 1), more: helps(offer.id, run), pair: w ? `Evolves a level ${MAX_LEVEL} ${w.name}${run?.weapons.some((x) => x.id === w.evo || weapons[x.id] === w) ? " (you have it)" : ""} into ${evolutions[w.evo].name}` : "" };
+    return { icon: offer.id, name: c.name, bar: bar(offer.level - 1, { next: true }), step: offer.level > 1 ? "Stronger" : "New charm", body: tell(c.text, offer.level, offer.level - 1), more: helps(offer.id, run), pair: w ? both(`Evolves ${w.name}${run?.weapons.some((x) => weapons[x.id] === w) ? " (you have it)" : ""} into ${evolutions[w.evo].name} once its bar is full`, `Evolves ${w.name}${run?.weapons.some((x) => weapons[x.id] === w) ? ", which you have" : ""}`) : "" };
   }
   return { broth: { icon: "broth", name: "Bone Broth", step: "Gift", body: "Restores 40 health" }, oil: { icon: "oil", name: "Lamp Oil", step: "Gift", body: "Fills the lamp" }, stubs: { icon: "stubs", name: "Candle Stubs", step: "Gift", body: "5 stubs for the Chandlery" } }[offer.id];
 }
+
+/** The square of a drawing that has something in it. */
+function closeUp(img) {
+  const { width: W, height: H } = img, c = document.createElement("canvas"); c.width = W; c.height = H;
+  const g = c.getContext("2d", { willReadFrequently: true }); g.drawImage(img, 0, 0);
+  const d = g.getImageData(0, 0, W, H).data; let l = W, t = H, r = 0, b = 0;
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) if (d[(y * W + x) * 4 + 3] > 40) { l = Math.min(l, x); r = Math.max(r, x); t = Math.min(t, y); b = Math.max(b, y); }
+  const size = Math.max(r - l, b - t, W * 0.42) * 1.04;
+  return [(l + r - size) / 2, (t + b - size) / 2, size];
+}
+
+/** The same thing said twice, for a wide screen and for a narrow one. */
+const both = (long, short) => `<span class="full-text">${long}</span><span class="short-text">${short}</span>`;
 
 /** The night that is waiting, in a line. */
 const about = (n) => `${n.week ? `Weekly challenge ${n.week - WEEKLY}, ` : n.day ? `Daily night ${n.day}, ` : ""}${places[n.place].name}, ${n.status === "won" ? "at dawn" : n.endless ? `${clock(n.t - n.dawnAt)} after dawn` : `${clock(Math.max(0, NIGHT_LENGTH - n.t))} until dawn`}, level ${n.level}`;
@@ -84,8 +111,13 @@ export function createUi({ store, sprites, act }) {
   }
   const hide = () => { clearTimeout(lidTimer); spin++; screen.className = ""; screen.innerHTML = ""; };
   function paint(c) {
-    const [set, id] = c.dataset.fig.split(":"), s = set === "props" ? sprites.land(id.split(".")[0]).props[id.split(".")[1]] : sprites[set][id];
+    const [set, id] = c.dataset.fig.split(":"), s = set === "arm" ? sprites.arm(id.split(".")[0], Number(id.split(".")[1])) : set === "props" ? sprites.land(id.split(".")[0]).props[id.split(".")[1]] : sprites[set][id];
     const img = s.frames?.[0] ?? s.img;
+    if (set === "arm") {
+      // Brought close, since an ember is small and a wheel is not.
+      const [x, y, d] = (s.close ??= closeUp(img)); c.width = c.height = 220;
+      return c.getContext("2d").drawImage(img, x, y, d, d, 0, 0, 220, 220);
+    }
     c.width = img.width; c.height = img.height;
     c.getContext("2d").drawImage(img, 0, 0);
   }
@@ -103,9 +135,15 @@ export function createUi({ store, sprites, act }) {
   function bag(run) {
     const k = keepers[run.keeper], turned = k.paths.find((p) => p.id === run.path);
     return [
-      ...run.weapons.map((w) => { const d = weapons[w.id], e = evolutions[w.evolved]; return { icon: w.id, badge: e ? "" : w.level, cls: e ? "done" : "", name: (e ?? d).name, kind: e ? "Evolved weapon" : `Weapon, level ${w.level} of ${MAX_LEVEL}`, line: `${(e ?? d).blurb}`, more: [factsOf(e ? e.stats : d.levels[w.level - 1]).slice(0, 4).join(", "), `${Math.round(w.dealt).toLocaleString("en")} damage done tonight`, e ? "" : `At level ${MAX_LEVEL}, ${charms[d.charm].name}${run.charms.some((c) => c.id === d.charm) ? " (you have it)" : ""} evolves it into ${evolutions[d.evo].name}`] }; }),
+      ...run.weapons.map((w) => {
+        const d = weapons[w.id], e = evolutions[w.evolved], next = stepOf(w, w.level + 1), taken = d.up.slice(1, Math.min(w.level, MAX_LEVEL)).map((x) => x[0]).concat(second.slice(0, Math.max(0, w.level - MAX_LEVEL)).map((x) => x.name));
+        return {
+          icon: w.id, art: art(w.id, w.level, w.evolved), bar: barOf(w), cls: e ? "done" : "", name: (e ?? d).name, kind: e ? "Evolved weapon" : "Weapon", line: (e ?? d).blurb,
+          more: [taken.length ? `Has ${listed(taken)}` : "", next?.[0] && (e || w.level < MAX_LEVEL) ? `<strong>Next, ${next[0]}.</strong> ${next[1]}` : "", `${Math.round(w.dealt).toLocaleString("en")} damage done tonight`, e ? "" : `Fill the bar and carry ${charms[d.charm].name}${run.charms.some((c) => c.id === d.charm) ? " (you have it)" : ""} to evolve it into ${evolutions[d.evo].name}`],
+        };
+      }),
       { icon: k.skill.id, cls: "skill", name: k.skill.name, kind: `Your skill, ready every ${Math.round(k.skill.cd * Math.max(0.4, 1 - run.stats.quick))} seconds`, line: `${k.skill.text}.`, more: turned ? [`<strong>${turned.name}.</strong> ${turned.text}`] : [] },
-      ...run.charms.map((c) => { const w = Object.values(weapons).find((x) => x.charm === c.id); return { icon: c.id, badge: c.level, name: charms[c.id].name, kind: `Charm, level ${c.level} of ${MAX_LEVEL}`, line: `${comesTo(charms[c.id].text, c.level)}.`, more: [helps(c.id, run), w ? `Evolves a level ${MAX_LEVEL} ${w.name} into ${evolutions[w.evo].name}` : ""] }; }),
+      ...run.charms.map((c) => { const w = Object.values(weapons).find((x) => x.charm === c.id); return { icon: c.id, bar: bar(c.level), name: charms[c.id].name, kind: "Charm", line: `${comesTo(charms[c.id].text, c.level)}.`, more: [helps(c.id, run), w ? `Evolves ${w.name} into ${evolutions[w.evo].name} once its bar is full` : ""] }; }),
       ...run.vows.map((id) => ({ icon: vows[id].icon, name: vows[id].name, kind: "A vow you swore", line: `${vows[id].text}.`, more: [] })),
       ...[...run.relics].sort((a, b) => RANKS.indexOf(relics[b.id].rarity) - RANKS.indexOf(relics[a.id].rarity)).map((r) => { const d = relics[r.id]; return { icon: r.id, badge: r.n > 1 ? `×${r.n}` : "", rarity: d.rarity, name: d.name, kind: `${rarities[d.rarity].name} relic`, line: `${comesTo(d.text, r.n)}.`, more: [d.cost ?? "", helps(r.id, run)] }; }),
     ];
@@ -114,7 +152,7 @@ export function createUi({ store, sprites, act }) {
   const panels = {
     items(run) {
       const all = bag(run), x = all[item] ?? all[0];
-      return `<div class="bag ${all.length > 28 ? "full" : ""}"><div class="marks2">${all.map((o, i) => `<button type="button" class="${o.cls ?? ""}" ${o.rarity ? `data-rarity="${o.rarity}"` : ""} aria-pressed="${o === x}" aria-label="${o.name}" data-do="item:${i}">${icon(o.icon)}${o.badge ? `<b>${zero(o.badge)}</b>` : ""}</button>`).join("")}</div><div class="about" role="status" ${x.rarity ? `data-rarity="${x.rarity}"` : ""}><h2>${x.name}</h2><small>${x.kind}</small><p>${x.line}</p>${x.more.filter(Boolean).map((l) => `<p class="soft">${l}${/[.!?]$/.test(l) ? "" : "."}</p>`).join("")}</div></div>`;
+      return `<div class="bag ${all.length > 28 ? "full" : ""}"><div class="marks2">${all.map((o, i) => `<button type="button" class="${o.cls ?? ""}" ${o.rarity ? `data-rarity="${o.rarity}"` : ""} aria-pressed="${o === x}" aria-label="${o.name}" data-do="item:${i}">${o.art ?? icon(o.icon)}${o.bar ?? ""}${o.badge ? `<b>${zero(o.badge)}</b>` : ""}</button>`).join("")}</div><div class="about" role="status" ${x.rarity ? `data-rarity="${x.rarity}"` : ""}><h2>${x.name}</h2><small>${x.kind}</small><p>${x.line}</p>${x.more.filter(Boolean).map((l) => `<p class="soft">${l}${/[.!?>]$/.test(l) ? "" : "."}</p>`).join("")}</div></div>`;
     },
     pickups: () => onGround(),
     pages: (run) => `${run.read.length > 1 ? `<div class="leaves2">${run.read.map((id, i) => `<button class="tab" type="button" aria-pressed="${i === page}" data-do="page:${i}">Page ${i + 1}</button>`).join("")}</div>` : ""}${leaf(run.read[page] ?? run.read[0])}`,
@@ -174,12 +212,12 @@ export function createUi({ store, sprites, act }) {
     levelup(run) {
       show(`<div data-mat="leather" class="sheet wide level"><h1>The tallow offers</h1>${store.settings.hints && store.runs === 1 && run.level === 2 ? `<p class="soft first">Take one. Picking the same thing again makes it stronger.</p>` : ""}<div class="picks">${run.offers.map((o, i) => {
         const d = describe(o, run);
-        return `<button data-mat="skin" data-nails="2" class="pick ${d.gold ? "gold" : ""}" type="button" ${i ? "" : "data-first"} data-do="choose:${i}">${icon(d.icon)}<b>${d.name}</b><small>${d.step}</small><span>${d.body}</span>${d.more ? `<span class="more">${d.more}</span>` : ""}${d.pair ? `<span class="pair">${d.pair}</span>` : ""}</button>`;
+        return `<button data-mat="skin" data-nails="2" class="pick ${d.gold ? "gold" : ""}" type="button" ${i ? "" : "data-first"} data-do="choose:${i}">${d.art ?? icon(d.icon)}<b>${d.name}</b>${d.bar ?? ""}<small>${d.step}</small><span>${d.body}</span>${d.more ? `<span class="more">${d.more}</span>` : ""}${d.pair ? `<span class="pair">${d.pair}</span>` : ""}</button>`;
       }).join("")}</div><div class="row"><button data-mat="leather" class="btn" type="button" data-do="reroll" ${run.rerolls ? "" : "disabled"}>Redraw (${num(run.rerolls)} left)</button><span class="soft">Level ${run.level}. <span class="keys">Press 1, 2 or 3 to take one.</span></span></div></div>`);
     },
     chest: (run) => shut(run),
     reliquary(run) {
-      show(`<div data-mat="leather" class="sheet level"><h1>${{ poorbox: "The poor box opens", grave: "What was buried there" }[run.opened] ?? "The reliquary opens"}</h1><div class="picks" style="grid-template-columns:1fr">${run.reward.map((o) => { const d = describe(o, run); return `<div data-mat="skin" data-nails="4" class="pick find ${d.gold ? "gold" : ""}" ${d.rarity ? `data-rarity="${d.rarity}"` : ""}>${icon(d.icon)}<b>${d.name}</b><small>${d.step}</small><span>${d.body}</span>${d.more ? `<span class="more">${d.more}</span>` : ""}</div>`; }).join("")}</div><div class="row"><button data-mat="skin" class="btn main" type="button" data-first data-do="close">Take it</button></div></div>`);
+      show(`<div data-mat="leather" class="sheet level"><h1>${{ poorbox: "The poor box opens", grave: "What was buried there" }[run.opened] ?? "The reliquary opens"}</h1><div class="picks" style="grid-template-columns:1fr">${run.reward.map((o) => { const d = describe(o, run); return `<div data-mat="skin" data-nails="4" class="pick find ${d.gold ? "gold" : ""}" ${d.rarity ? `data-rarity="${d.rarity}"` : ""}>${d.art ?? icon(d.icon)}<b>${d.name}</b>${d.bar ?? ""}<small>${d.step}</small><span>${d.body}</span>${d.more ? `<span class="more">${d.more}</span>` : ""}</div>`; }).join("")}</div><div class="row"><button data-mat="skin" class="btn main" type="button" data-first data-do="close">Take it</button></div></div>`);
     },
     path(run) {
       const k = keepers[run.keeper];
@@ -375,7 +413,7 @@ export function createUi({ store, sprites, act }) {
         <p>Each keeper has one <strong>skill</strong>. Press <strong>Space or E</strong>, or the button in the corner. On a <strong>controller</strong>, walk with the left stick, use the skill with A or Cross, and pause with Menu or Options. The menus work with it too. The ring around it shows when it is ready again. At level ${PATH_LEVEL} you choose one of two things for it to turn into.</p>
         <p>A few times a night something happens to the whole place: <strong>${Object.values(happenings).map((h) => h.name.toLowerCase()).join(", ")}</strong>. Each one is announced, and each one is worth something.</p>
         <p>The dead leave <strong>tallow</strong>. It is your XP and your lamp oil. When the lamp runs low your circle of light shrinks, and everything outside the light moves faster.</p>
-        <p>Take a weapon to level 5 while carrying the charm it names, and it can <strong>evolve</strong> into something much worse. Anything crowned with candles carries a reliquary.</p>
+        <p>Every weapon has a <strong>bar</strong> with five parts. Each part you fill adds something new to it, and it looks worse each time. Fill the whole bar while carrying the charm it names, and it can <strong>evolve</strong>. Then the bar turns gold and you can fill it again. Anything crowned with candles carries a reliquary.</p>
         <p><strong>Poor boxes</strong> are scattered in the dark, and the map shows where. Rattling means another has turned up. Each one holds a <strong>relic</strong>: common, rare, epic or legendary. Relics stack and last until the night ends. Some boxes are watched.</p>
         <p>Some boxes are nailed shut and <strong>cursed</strong>. They show you what they give and what they take, and you can leave them alone.</p>
         <h2>On the ground</h2><p>Walk into these to pick them up. The glowing ones make you stronger for a few seconds.</p>${onGround()}
@@ -427,10 +465,10 @@ export function createUi({ store, sprites, act }) {
   }
 
   function build(run) {
-    const rows = [...run.weapons].sort((a, b) => b.dealt - a.dealt).map((w) => `<li>${icon(w.id)}<div>${w.evolved ? evolutions[w.evolved].name : `${weapons[w.id].name}, level ${w.level}`}</div><span>${Math.round(w.dealt).toLocaleString("en")} damage</span></li>`);
+    const rows = [...run.weapons].sort((a, b) => b.dealt - a.dealt).map((w) => `<li>${art(w.id, w.level, w.evolved)}<div>${(evolutions[w.evolved] ?? weapons[w.id]).name}${barOf(w)}</div><span>${Math.round(w.dealt).toLocaleString("en")} damage</span></li>`);
     const k = keepers[run.keeper], turned = k.paths.find((p) => p.id === run.path);
     rows.push(`<li class="charm">${icon(k.skill.id)}<div>${k.skill.name}${turned ? `: ${turned.name}` : ""}</div><span>${turned ? turned.text : k.skill.text}</span></li>`);
-    return `<ul class="build">${rows.join("")}${run.charms.map((c) => `<li class="charm">${icon(c.id)}<div>${charms[c.id].name}, level ${c.level}</div><span>${comesTo(charms[c.id].text, c.level)}</span></li>`).join("")}</ul>${run.relics.length ? `<h2>Relics</h2><ul class="relics">${[...run.relics].sort((a, b) => RANKS.indexOf(relics[b.id].rarity) - RANKS.indexOf(relics[a.id].rarity)).map((r) => `<li data-rarity="${relics[r.id].rarity}">${icon(r.id)}<div><b>${relics[r.id].name}${r.n > 1 ? ` ×${r.n}` : ""}</b><span>${rarities[relics[r.id].rarity].name}. ${comesTo(relics[r.id].text, r.n)}${relics[r.id].cost ? `. ${relics[r.id].cost}` : ""}</span></div></li>`).join("")}</ul>` : ""}`;
+    return `<ul class="build">${rows.join("")}${run.charms.map((c) => `<li class="charm">${icon(c.id)}<div>${charms[c.id].name}${bar(c.level)}</div><span>${comesTo(charms[c.id].text, c.level)}</span></li>`).join("")}</ul>${run.relics.length ? `<h2>Relics</h2><ul class="relics">${[...run.relics].sort((a, b) => RANKS.indexOf(relics[b.id].rarity) - RANKS.indexOf(relics[a.id].rarity)).map((r) => `<li data-rarity="${relics[r.id].rarity}">${icon(r.id)}<div><b>${relics[r.id].name}${r.n > 1 ? ` ×${r.n}` : ""}</b><span>${rarities[relics[r.id].rarity].name}. ${comesTo(relics[r.id].text, r.n)}${relics[r.id].cost ? `. ${relics[r.id].cost}` : ""}</span></div></li>`).join("")}</ul>` : ""}`;
   }
 
   /* In play ---------------------------------------------------------------- */
@@ -456,7 +494,8 @@ export function createUi({ store, sprites, act }) {
     const key = run.weapons.map((w) => w.id + w.level + (w.evolved ?? "")).join() + run.charms.map((c) => c.id + c.level).join();
     if (key !== kitKey) {
       kitKey = key;
-      $("kit").innerHTML = run.weapons.map((w) => `<div class="kit ${w.evolved ? "done" : ""}">${icon(w.id)}${w.evolved ? "" : `<b>${w.level}</b>`}</div>`).join("") + run.charms.map((c) => `<div class="kit charm">${icon(c.id)}<b>${c.level}</b></div>`).join("");
+      $("kit").innerHTML = run.weapons.map((w) => `<div class="kit ${w.evolved ? "done" : ""}">${art(w.id, w.level, w.evolved)}${barOf(w)}</div>`).join("") + run.charms.map((c) => `<div class="kit charm">${icon(c.id)}${bar(c.level)}</div>`).join("");
+      for (const c of $("kit").querySelectorAll("canvas")) paint(c);
     }
   }
   function caption(line, ms = 2600) { const c = $("caption"); c.textContent = line; c.classList.add("on"); clearTimeout(capTimer); capTimer = setTimeout(() => c.classList.remove("on"), ms); }

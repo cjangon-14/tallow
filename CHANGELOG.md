@@ -3,6 +3,17 @@
 To release a version: add a section here, then change the number in `js/version.js` and `package.json`.
 Fixes raise the last number (1.0.1), new content the middle one (1.1.0), and a big overhaul the first (2.0.0).
 
+## 3.1.0 (23 December 2026)
+
+- Weapons no longer have levels. Each has a bar with five parts, and every part you fill has a name and adds something new: embers that set things on fire and split, a bell that answers itself, nails that turn round for somebody else, moths that hatch more moths
+- Once a weapon evolves its bar turns gold, and you can fill it a second time
+- Every weapon has four looks, on the cards and in your hands. They get worse
+- Four new weapons: Meat Hooks, The Hungry Dark, the Breaking Wheel and the Church Rod, each with its own evolved form
+- Four new charms: Butcher's Apron, Smoked Glass, Linchpin and Tuning Fork
+- Enemies can burn, bleed, and be held where they stand
+- Level-up cards fit on a phone without scrolling, and the Items tab lists the steps a weapon has taken and the one that comes next
+- Mother Render and The Morning have more health, to keep up with you
+
 ## 3.0.0 (23 December 2026)
 
 - The Chimney: a fourth place, and the end of the story. See the dawn in all three places and find every torn page, and the ladder is unlocked

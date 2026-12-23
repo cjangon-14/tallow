@@ -8,6 +8,7 @@ import { boons } from "../engine/boons.js";
 import { panes } from "../engine/data.js";
 import * as F from "./figures.js";
 import * as U from "./climbers.js";
+import { arms, bits } from "./arms.js";
 import { lands, pool, vent } from "./places.js";
 import { keeper, keeperIds } from "./keepers.js";
 import { props, flats, items, sites, acts, groundTile } from "./scenery.js";
@@ -111,8 +112,10 @@ export function buildSprites(scale) {
     }),
   };
   land("yard");
+  // Sixteen weapons, four looks and some with two frames. Each is drawn when it is first carried or offered.
+  const forged = {}, arm = (id, t = 0, f = 0) => (forged[id + t + f] ??= one(100, 100, 50, (g) => (bits[id] ?? arms[id])(g, t, f), 0.6));
   return {
-    scale,
+    scale, arm,
     keepers: Object.fromEntries(keeperIds.map((id) => { const s = a(88, 102, 8, keeper(id), { rough: 0.6, wind: false, extra: { idle: [keeper(id), beats(4, { idle: true })] } }); return [id, s]; })),
     enemies: Object.assign(enemies, {
       kneeler: a(104, 96, 8, F.kneeler), chorister: a(92, 68, 8, F.chorister, { rough: 0.7 }), snuffer: a(118, 112, 8, F.snuffer), handmaid: a(130, 84, 10, F.handmaid),

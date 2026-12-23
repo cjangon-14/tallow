@@ -6,7 +6,8 @@
 import { boons } from "../engine/boons.js";
 import { PRAYER } from "../engine/happenings.js";
 import { pickups } from "../text.js";
-import { weaponStats } from "../engine/upgrades.js";
+import { weaponStats, lookOf } from "../engine/upgrades.js";
+import { candleSpots } from "../engine/combat.js";
 import { struck } from "./sprites.js";
 import { HALF, DOOR, THICK, TALL, wallAt, floorOf } from "../engine/climb.js";
 import { burnt } from "../engine/ai.js";
@@ -124,8 +125,12 @@ export function createRenderer(canvas, sprites, settings, look = {}) {
       if (stains.length > 130) stains.shift();
       if (e.boss || e.elite) corpseLights.push({ x: e.x, y: e.y, t: 1.4, r: e.boss ? 380 : 170 });
       if (e.boss) shake = Math.max(shake, 18);
-    } else if (e.t === "swing") fx.push({ k: "swing", a: e.a, arc: e.arc, r: e.reach, t: 0, life: 0.2 });
-    else if (e.t === "toll") { fx.push({ k: "toll", x: e.x, y: e.y, r: e.r, t: 0, life: e.big ? 0.7 : 0.45, big: e.big }); if (e.big) shake = Math.max(shake, 5); }
+    } else if (e.t === "swing") fx.push({ k: "swing", a: e.a, arc: e.arc, r: e.reach, look: e.k ?? 0, t: 0, life: 0.24 });
+    else if (e.t === "toll") { fx.push({ k: "toll", x: e.x, y: e.y, r: e.r, t: 0, life: e.big ? 0.7 : 0.45, big: e.big, bell: e.bell }); if (e.big) shake = Math.max(shake, 5); }
+    else if (e.t === "bolt") { fx.push({ k: "bolt", x: e.x, y: e.y, pts: e.pts, r: e.r, look: e.k, seed: Math.random() * 9, t: 0, life: 0.3 }); puff(e.x, e.y, 5, "#bcd0ff", 130, 2.2, 0.4, 60); if (e.r) shake = Math.max(shake, 3); }
+    else if (e.t === "grab") puff(e.x, e.y, 7, "#2f2740", 80, 3, 0.5, 50);
+    else if (e.t === "thud") { fx.push({ k: "slam", x: e.x, y: e.y, r: e.r, t: 0, life: 0.4 }); puff(e.x, e.y, 9, "#7a1c14", 120, 2.8, 0.5, 60); shake = Math.max(shake, 4); }
+    else if (e.t === "saltburst") { fx.push({ k: "saltburst", x: e.x, y: e.y, r: e.r, t: 0, life: 0.4 }); puff(e.x, e.y, 10, "#efe8d4", 150, 2.4, 0.5, 50); }
     else if (e.t === "burst") { fx.push({ k: "burst", x: e.x, y: e.y, r: e.r, t: 0, life: 0.28 }); puff(e.x, e.y, 3, "#ff9d3a", 120, 2.2, 0.4); }
     else if (e.t === "hurt") { hurt = 1; shake = Math.max(shake, 4 + e.amount * 0.35); puff(p.x, p.y, 6, "#6d1712", 90, 2.4, 0.5); }
     else if (e.t === "strike") { fx.push({ k: "strike", x: e.x, y: e.y, a: e.a, len: e.len, t: 0, life: 0.22 }); shake = Math.max(shake, 7); }
@@ -143,8 +148,8 @@ export function createRenderer(canvas, sprites, settings, look = {}) {
     else if (e.t === "thorns") { fx.push({ k: "thorns", x: e.x, y: e.y, r: e.r, t: 0, life: 0.38, q: Math.random() * TAU }); puff(e.x, e.y, 10, "#96200f", 190, 3, 0.45, 30); }
     else if (e.t === "erupt") { puff(e.x, e.y, 16, "#4a3826", 150, 3.8, 0.7, 70); shake = Math.max(shake, 5); }
     else if (e.t === "raise") puff(e.x, e.y, 9, "#4a3826", 80, 3.2, 0.6, 40);
-    else if (e.t === "jaws") { fx.push({ k: "jaws", x: e.x, y: e.y, r: e.r, t: 0, life: 0.45 }); puff(e.x, e.y, 6, "#6d1712", 110, 2.8, 0.5, 30); }
-    else if (e.t === "stitch") { fx.push({ k: "stitch", pts: e.pts, t: 0, life: 0.34 }); for (const [x, y] of e.pts.slice(1)) puff(x, y + 14, 2, "#96200f", 70, 2.2, 0.35, 20); }
+    else if (e.t === "jaws") { fx.push({ k: "jaws", x: e.x, y: e.y, r: e.r, look: e.k, t: 0, life: 0.45 }); puff(e.x, e.y, 6, "#6d1712", 110, 2.8, 0.5, 30); }
+    else if (e.t === "stitch") { fx.push({ k: "stitch", pts: e.pts, look: e.k ?? 0, cut: e.cut, t: 0, life: 0.34 }); for (const [x, y] of e.pts.slice(1)) puff(x, y + 14, 2, "#96200f", 70, 2.2, 0.35, 20); }
     else if (e.t === "clamp") { fx.push({ k: "clamp", x: e.x, y: e.y, r: e.r, t: 0, life: 0.4 }); puff(e.x, e.y, 5, "#2b2422", 70, 3.5, 0.7, 40); }
     else if (e.t === "spit") puff(e.x + Math.cos(e.a) * 14, e.y - 30, 5, "#e0cc92", 60, 2.4, 0.45);
     else if (e.t === "splash") { puff(e.x, e.y, 9, "#dcc88e", 110, 3, 0.5); shake = Math.max(shake, 3); }
@@ -317,7 +322,7 @@ export function createRenderer(canvas, sprites, settings, look = {}) {
     const hap = run.hap;
     if (hap?.lamps) for (const l of hap.lamps) visible.push({ y: l.y, x: l.x, act: sprites.acts[l.lit ? "lamplit" : "lamp"] });
     if (hap?.id === "cart") visible.push({ y: hap.y + 12, x: hap.x, act: sprites.acts.cart[Math.floor(time * 11) % 4], face: Math.cos(hap.a) < 0 ? -1 : 1 });
-    visible.push({ y: py, x: px, hero: true });
+    visible.push({ y: py, x: px, hero: true }); alight = 0;
     visible.sort((m, n) => m.y - n.y);
 
     // Shadows thrown away from the lamp: longer and thinner the further out you stand.
@@ -387,11 +392,17 @@ export function createRenderer(canvas, sprites, settings, look = {}) {
       const x = toX(z.x), y = toY(z.y), r = z.r * zoom;
       if (x < -r || x > W + r || y < -r || y > H + r) continue;
       const fade = clamp(z.life / 0.6, 0, 1);
-      if (z.kind === "salt") saltPatch(x, y, r, fade * 0.8, z.x);
+      if (z.kind === "salt") saltPatch(x, y, r, fade * 0.8, z.x, lookOf(z.w?.level ?? 1, z.w?.evolved));
+      else if (z.kind === "hands") {
+        // First the ground goes black, and then they are there.
+        const t = lookOf(z.w.level, z.w.evolved), up = z.delay > 0 ? 0 : z.life / z.max, k = z.delay > 0 ? 1 - z.delay / z.delayMax : 1, s = sprites.arm("hands", t), rise = up ? Math.min(1, (1 - up) * 6) * Math.min(1, up * 3) : 0;
+        g.globalAlpha = 0.75 * (up ? Math.min(1, up * 3) : k); g.fillStyle = "#050308"; g.beginPath(); g.ellipse(x, y, r * k, r * 0.7 * k, 0, 0, TAU); g.fill(); g.strokeStyle = "#6a5a86"; g.lineWidth = 1.6 * zoom; g.beginPath(); g.ellipse(x, y, r * k, r * 0.7 * k, 0, 0, TAU); g.stroke(); g.globalAlpha = 1;
+        if (rise > 0) { const n = z.r / 30, h = s.h * n * rise; g.drawImage(s.img, 0, 0, s.img.width, s.img.height * (0.24 + 0.54 * rise), x - (s.w / 2) * n * zoom, y - 76 * n * rise * zoom + 4 * zoom, s.w * n * zoom, h * (0.24 + 0.54 * rise) * zoom); }
+      }
       else if (z.kind === "trap") {
-        const s = sprites.items[z.arm > 0 && z.armMax > 0.5 ? "trapshut" : "trap"], n = z.r / 46;
+        const s = sprites.arm("traps", lookOf(z.w.level, z.w.evolved), z.arm > 0 && z.armMax > 0.5 ? 1 : 0), n = z.r / 46;
         g.globalAlpha = fade * 0.3; g.strokeStyle = "#a8977a"; g.lineWidth = zoom; g.setLineDash([3 * zoom, 6 * zoom]); g.beginPath(); g.ellipse(x, y, r, r * 0.9, 0, 0, TAU); g.stroke(); g.setLineDash([]);
-        g.globalAlpha = fade; sprite(s.img, s, z.x, z.y, 1, 0.85 + n * 0.35); g.globalAlpha = 1;
+        g.globalAlpha = fade; sprite(s.img, s, z.x, z.y, 1, 0.65 + n * 0.3); g.globalAlpha = 1;
       } else if (z.kind === "ash") {
         const k = z.life / z.max; g.globalAlpha = k * 0.5; g.fillStyle = "#1a0d07"; g.beginPath(); g.ellipse(x, y, r, r * 0.75, 0, 0, TAU); g.fill();
         g.globalAlpha = k * 0.75; g.drawImage(sprites.spark, x - r * 0.8, y - r * 0.6, r * 1.6, r * 1.2); g.globalAlpha = 1;
@@ -408,13 +419,19 @@ export function createRenderer(canvas, sprites, settings, look = {}) {
     }
     for (const w of run.weapons) {
       const s = weaponStats(w);
-      if (s.aura) saltPatch(toX(run.player.x), toY(run.player.y), s.aura * run.stats.area * zoom, 0.55, 5);
+      if (s.aura) saltPatch(toX(run.player.x), toY(run.player.y), s.aura * run.stats.area * zoom, 0.55, 5, 3);
     }
   }
 
-  function saltPatch(x, y, r, alpha, seed) {
-    g.globalAlpha = alpha * 0.07; g.fillStyle = "#e9e2cf"; g.beginPath(); g.ellipse(x, y, r, r * 0.92, 0, 0, TAU); g.fill();
-    g.globalAlpha = alpha; g.fillStyle = "#ded6c0";
+  /** Loose grains, then a chalk ring, then a ring of marks, then gold. */
+  function saltPatch(x, y, r, alpha, seed, look = 0) {
+    const col = ["#ded6c0", "#e9e2cf", "#f0c8b4", "#ffdf94"][look];
+    g.globalAlpha = alpha * (0.07 + look * 0.03); g.fillStyle = col; g.beginPath(); g.ellipse(x, y, r, r * 0.92, 0, 0, TAU); g.fill();
+    if (look) {
+      g.globalAlpha = alpha * 0.75; g.strokeStyle = col; g.lineWidth = (1 + look * 0.4) * zoom; g.beginPath(); g.ellipse(x, y, r * 0.95, r * 0.87, 0, 0, TAU); g.stroke();
+      if (look > 1) { g.beginPath(); g.ellipse(x, y, r * 0.78, r * 0.71, 0, 0, TAU); const n = look > 2 ? 7 : 5; for (let i = 0; i <= n; i++) { const q = seed + (i * (n >> 1) * TAU) / n; g[i ? "lineTo" : "moveTo"](x + Math.cos(q) * r * 0.78, y + Math.sin(q) * r * 0.71); } g.stroke(); }
+    }
+    g.globalAlpha = alpha; g.fillStyle = col;
     for (let i = 0; i < 70; i++) { const q = i * 2.399 + seed, k = Math.sqrt((i + 0.5) / 70) * r; g.fillRect(x + Math.cos(q) * k, y + Math.sin(q) * k * 0.92, 2.2 * zoom, 1.5 * zoom); }
     g.globalAlpha = 1;
   }
@@ -474,6 +491,11 @@ export function createRenderer(canvas, sprites, settings, look = {}) {
     // The great ones are being hit all the time, so they only warm a little.
     if (lit && e.boss) { g.globalAlpha *= 0.28; sprite(struck(img), s, v.x + jolt, v.y + e.r * 0.6, e.face, 1, tall); }
     g.globalAlpha = 1;
+    if (e.woundT > 0 && !e.boss) {
+      // Alight, or leaving a trail. Only so many at once, or it is all anybody sees.
+      if (e.red) { if (Math.random() < 0.05) puff(v.x + (Math.random() - 0.5) * e.r, v.y - e.r * 0.4, 1, "#8d1a10", 16, 2.2, 0.55, 90); }
+      else if (alight++ < 45) { const f = sprites.arm("fire", 0, Math.floor(time * 9 + e.phase * 3) & 1); g.globalAlpha = Math.min(0.85, e.woundT); sprite(f.img, f, v.x, v.y - e.r * 0.1, 1, 0.34 + e.r * 0.022); g.globalAlpha = 1; }
+    }
     if (e.elite) crown(e, v.x, v.y);
   }
 
@@ -585,12 +607,19 @@ export function createRenderer(canvas, sprites, settings, look = {}) {
     for (let i = -1; i <= 1; i++) { const s = sprites.items.candle; sprite(s.img, s, x + i * 9, y - top + Math.abs(i) * 3, 1, 0.7); }
   }
 
+  let alight = 0;
+  /** Which drawing a thing in the air uses, how big it is, and how fast it beats its wings. */
+  const KINDS = { ember: ["embers", (b) => (b.small ? 0.5 : 0.8)], nail: ["nails", () => 0.75], moth: ["moths", (b) => 0.62 * b.r / 9, 22], bird: ["birds", (b) => 0.68 * Math.sqrt(b.r / 9), 13], hook: ["hooks", (b) => b.r / 20], wheel: ["wheel", (b) => b.r / 32], clod: ["clod", () => 0.8], shard: ["shard", () => 0.8] };
+  function links(b, px, py, a, look) {
+    const bx = mix(b.px, b.x, a), by = mix(b.py, b.y, a) - 12, hy = py - 16, n = Math.min(24, Math.ceil(Math.hypot(bx - px, by - hy) / 12)); g.fillStyle = look > 2 ? "#d8a83e" : "#7a7068"; g.strokeStyle = "#120b07"; g.lineWidth = 0.8 * zoom;
+    for (let i = 1; i < n; i++) { const k = i / n; g.beginPath(); g.ellipse(toX(mix(px, bx, k)), toY(mix(hy, by, k)), (i % 2 ? 4 : 2.4) * zoom, (i % 2 ? 2 : 3) * zoom, Math.atan2(by - hy, bx - px), 0, TAU); g.fill(); g.stroke(); }
+  }
   /** The censer hangs from its chain, so it swings and never spins. */
   function censer(b, px, py, a) {
-    const bx = mix(b.px, b.x, a), by = mix(b.py, b.y, a) - 12, hx = px + (body.face ?? 1) * 10, hy = py - 16, s = sprites.items.censer, n = 11;
-    g.fillStyle = "#6b5a3a"; g.strokeStyle = "#120b07"; g.lineWidth = 0.8 * zoom;
+    const bx = mix(b.px, b.x, a), by = mix(b.py, b.y, a) - 12, hx = px + (body.face ?? 1) * 10, hy = py - 16, look = lookOf(b.w.level, b.w.evolved), s = sprites.arm("censer", look), n = 11;
+    g.fillStyle = b.links ? (Math.sin(time * 9) > 0 ? "#ff8a34" : "#e8601c") : "#6b5a3a"; g.strokeStyle = "#120b07"; g.lineWidth = 0.8 * zoom;
     for (let i = 1; i < n; i++) { const k = i / n, sag = Math.sin(k * Math.PI) * 9; g.beginPath(); g.ellipse(toX(mix(hx, bx, k)), toY(mix(hy, by, k) + sag), 2.6 * zoom, 1.7 * zoom, i % 2, 0, TAU); g.fill(); g.stroke(); }
-    const k = b.r / 17; g.save(); g.translate(toX(bx), toY(by)); g.rotate(Math.sin(time * 14 + b.a) * 0.3); g.drawImage(s.img, (-s.w / 2) * zoom * k, (-(s.h - s.foot)) * zoom * k, s.w * zoom * k, s.h * zoom * k); g.restore();
+    const k = b.r / [16, 19, 21, 24][look]; g.save(); g.translate(toX(bx), toY(by)); g.rotate(Math.sin(time * 14 + b.a) * 0.3); g.drawImage(s.img, (-s.w / 2) * zoom * k, (-(s.h - s.foot)) * zoom * k, s.w * zoom * k, s.h * zoom * k); g.restore();
   }
 
   /** Mist over the fen, cinders in the rendering house. */
@@ -609,16 +638,25 @@ export function createRenderer(canvas, sprites, settings, look = {}) {
     if (run.pull) for (const [col, w] of [["#120c08", 5], ["#a8977a", 2.4]]) { g.strokeStyle = col; g.lineWidth = w * zoom; g.beginPath(); g.moveTo(toX(run.pull.x), toY(run.pull.y - 60)); g.quadraticCurveTo(toX((run.pull.x + px) / 2), toY((run.pull.y + py) / 2 - 10), toX(px), toY(py - 16)); g.stroke(); }
     weather(px, py, run.light);
     for (const w of run.weapons) if (w.id === "candles") {
-      const s = weaponStats(w), R = s.radius * run.stats.area, im = sprites.items.candle;
-      for (let i = 0; i < s.count; i++) { const q = w.angle + (i / s.count) * TAU; sprite(im.img, im, px + Math.cos(q) * R, py + Math.sin(q) * R + 6, 1, 1); }
+      const im = sprites.arm("candles", lookOf(w.level, w.evolved)), k = 0.8 + Math.max(0, w.level - 5) * 0.05;
+      for (const [x, y] of candleSpots(run, w, weaponStats(w))) sprite(im.img, im, x + px - run.player.x, y + py - run.player.y - 4, 1, k);
     }
     for (const b of run.shots) {
+      // However much is flying, you can always see where you are standing.
+      g.globalAlpha = clamp((Math.hypot(b.x - px, b.y - py) - b.r) / 60, 0.16, 1);
       if (b.kind === "censer") { censer(b, px, py, a); continue; }
-      const x = toX(mix(b.px, b.x, a)), y = toY(mix(b.py, b.y, a) - 12);
+      const x = toX(mix(b.px, b.x, a)), y = toY(mix(b.py, b.y, a) - 12), look = b.w ? lookOf(b.w.level, b.w.evolved) : 0;
+      if (b.kind === "hook") links(b, px, py, a, look);
+      if (KINDS[b.kind]) {
+        const [id, size, beats] = KINDS[b.kind], s = sprites.arm(id, look, beats ? Math.floor(time * beats + b.a * 3) & 1 : 0), n = size(b) * zoom;
+        if (b.kind === "wheel") { const seen = g.globalAlpha; g.globalAlpha = 0.55 * seen; g.drawImage(sprites.shadow, x - b.r * 1.5 * zoom, y + b.r * 0.5 * zoom, b.r * 3 * zoom, b.r * 1.3 * zoom); g.globalAlpha = seen; }
+        g.save(); g.translate(x, y); g.rotate(b.kind === "wheel" ? time * (b.vx < 0 ? -1 : 1) * b.speed / b.r : b.kind === "hook" && b.back <= 0 ? Math.atan2(b.y - py, b.x - px) : Math.atan2(b.vy, b.vx)); g.drawImage(s.img, (-s.w / 2) * n, (-s.h / 2) * n, s.w * n, s.h * n); g.restore(); continue;
+      }
       const s = sprites.items[b.kind === "moth" ? `moth${Math.floor(time * 22 + b.w.t) % 2}` : b.kind === "bird" ? `bird${Math.floor(time * 13 + b.x * 0.01 + b.curl) & 1}` : b.kind];
       g.save(); g.translate(x, y); g.rotate(Math.atan2(b.vy, b.vx));
       g.drawImage(s.img, (-s.w / 2) * zoom, (-(s.h - s.foot)) * zoom, s.w * zoom, s.h * zoom); g.restore();
     }
+    g.globalAlpha = 1;
     if (!dawn) for (const b of run.hostile) { const s = sprites.items.waxball; sprite(s.img, s, mix(b.px, b.x, a), mix(b.py, b.y, a), 1, 1.1); }
     for (const q of fx) {
       q.t += dt;
@@ -626,12 +664,23 @@ export function createRenderer(canvas, sprites, settings, look = {}) {
       if (q.k === "swing") {
         const sweep = q.arc * Math.min(1, k * 1.6), from = q.a - q.arc / 2;
         g.save(); g.translate(toX(px), toY(py - 8)); g.globalAlpha = (1 - k) * 0.75; g.lineCap = "butt";
-        for (let i = 0; i < 4; i++) { g.strokeStyle = ["#efe6cf", "#b8ab8c", "#8d8268", "#5d5545"][i]; g.lineWidth = (7 - i) * zoom; g.beginPath(); g.arc(0, 0, (q.r - 4 - i * 8) * zoom, from + i * 0.05, from + Math.max(sweep, i * 0.05 + 0.02)); g.stroke(); }
+        for (let i = 0; i < 4 + q.look; i++) { g.strokeStyle = [["#efe6cf", "#b8ab8c", "#8d8268", "#5d5545"], ["#fff6e0", "#c98a76", "#8d3a2c", "#5d1a12", "#3a0f0a"], ["#fff0d0", "#e0b890", "#b0402a", "#7a1c10", "#4a0f0a", "#2a0806"], ["#fffbe6", "#ffcf6a", "#f08a2c", "#c4501c", "#7a1c10", "#3a0f0a", "#1a0605"]][q.look][i]; g.lineWidth = (7 + q.look - i) * zoom; g.beginPath(); g.arc(0, 0, (q.r - 4 - i * 8) * zoom, from + i * 0.05, from + Math.max(sweep, i * 0.05 + 0.02)); g.stroke(); }
+        const s = sprites.arm("spade", q.look), n = (q.r / 92) * zoom; g.globalAlpha = Math.min(1, (1 - k) * 2.5); g.rotate(from + sweep); g.drawImage(s.img, q.r * 0.5 * zoom - 50 * n, -50 * n, 100 * n, 100 * n);
         g.restore();
       } else if (q.k === "toll") {
-        g.globalAlpha = (1 - k) * 0.7; g.strokeStyle = "#d9b76a";
-        for (let i = 0; i < (q.big ? 3 : 2); i++) { const r = q.r * Math.pow(k, 0.5) * (1 - i * 0.14); g.lineWidth = (4 - i) * zoom * (1 - k * 0.6); g.beginPath(); g.ellipse(toX(q.x), toY(q.y), r * zoom, r * zoom * 0.94, 0, 0, TAU); g.stroke(); }
+        g.globalAlpha = (1 - k) * 0.7; g.strokeStyle = ["#b8ab96", "#d9b76a", "#f0b050", "#ffe08a"][q.bell ?? 1];
+        for (let i = 0; i < (q.big ? 3 : 2) + (q.bell > 1 ? 1 : 0); i++) { const r = q.r * Math.pow(k, 0.5) * (1 - i * 0.14); g.lineWidth = (4 - i) * zoom * (1 - k * 0.6); g.beginPath(); g.ellipse(toX(q.x), toY(q.y), r * zoom, r * zoom * 0.94, 0, 0, TAU); g.stroke(); }
+        if (q.bell !== undefined) { const s = sprites.arm("bell", q.bell); g.save(); g.globalAlpha = 1 - k * k; g.translate(toX(px), toY(py - 66)); g.rotate(Math.sin(k * 16) * 0.5 * (1 - k)); const n = (0.5 + (q.big ? 0.18 : 0)) * zoom; g.drawImage(s.img, -50 * n, -50 * n, 100 * n, 100 * n); g.restore(); }
         g.globalAlpha = 1;
+      } else if (q.k === "bolt") {
+        // Down out of the dark, and then along the ground from one to the next.
+        const shape = (list, wob) => { g.beginPath(); list.forEach(([x, y], i) => { if (!i) return g.moveTo(toX(x), toY(y)); const [u, v] = list[i - 1], n = Math.max(3, Math.ceil(Math.hypot(x - u, y - v) / 22)); for (let j = 1; j <= n; j++) { const o = j < n ? Math.sin((j + i * 5) * 12.9 + q.seed * 7) * wob : 0; g.lineTo(toX(mix(u, x, j / n) + o), toY(mix(v, y, j / n) + (j < n ? Math.cos((j + i) * 7.7 + q.seed) * wob * 0.5 : 0))); } }); g.stroke(); };
+        const [x, y] = q.pts[0], sky = [[x + Math.sin(q.seed) * 50, y - 330], [x, y - 8]], ground = q.pts.map(([u, v]) => [u, v - 12]), more = settings.flashes ? 1 : 0.55; g.lineJoin = "round"; g.lineCap = "round";
+        for (const [w, col, o] of [[11 + q.look, "#3a50a0", 0.35], [5, "#8fb0ff", 0.7], [2, "#f4f8ff", 1]]) { g.globalAlpha = (1 - k) * o * more; g.strokeStyle = col; g.lineWidth = w * zoom; shape(sky, 13); if (ground.length > 1) { g.lineWidth = w * 0.65 * zoom; shape(ground, 8); } }
+        if (q.r) { g.strokeStyle = "#bcd0ff"; g.lineWidth = 3 * zoom * (1 - k); g.globalAlpha = (1 - k) * more; g.beginPath(); g.ellipse(toX(q.x), toY(q.y), q.r * Math.sqrt(k) * zoom, q.r * 0.8 * Math.sqrt(k) * zoom, 0, 0, TAU); g.stroke(); }
+        g.globalAlpha = 1;
+      } else if (q.k === "saltburst") {
+        g.globalAlpha = 1 - k; g.fillStyle = "#efe8d4"; for (let i = 0; i < 26; i++) { const o = i * 2.399, r = q.r * Math.sqrt(k) * (0.6 + (i % 5) * 0.1) * zoom; g.fillRect(toX(q.x) + Math.cos(o) * r, toY(q.y) + Math.sin(o) * r * 0.8, 3.4 * zoom, 2.4 * zoom); } g.globalAlpha = 1;
       } else if (q.k === "slam") {
         // Cracked ground, and the dust going out.
         g.save(); g.translate(toX(q.x), toY(q.y)); g.scale(1, 0.92); g.globalAlpha = 1 - k; g.strokeStyle = "#120b07"; g.lineCap = "round";
@@ -641,7 +690,7 @@ export function createRenderer(canvas, sprites, settings, look = {}) {
         // Drawn from hand to last body in the first third, then it fades.
         const n = Math.max(2, Math.ceil(q.pts.length * Math.min(1, k * 3)));
         g.lineCap = "round"; g.lineJoin = "round"; g.globalAlpha = 1 - k * k;
-        for (const [w, col] of [[4.2, "#2a0705"], [2, "#d3341d"]]) { g.lineWidth = w * zoom; g.strokeStyle = col; g.beginPath(); q.pts.slice(0, n).forEach(([x, y], i) => (i ? g.lineTo(toX(x), toY(y)) : g.moveTo(toX(x), toY(y)))); g.stroke(); }
+        for (const [w, col] of [[4.2 + q.look * 1.3, "#2a0705"], [2 + q.look * 0.9, ["#d3341d", "#e04424", "#b01c14", "#ffb24a"][q.look]], ...(q.look > 2 ? [[1.4, "#fff0bd"]] : [])]) { g.lineWidth = w * zoom; g.strokeStyle = col; g.beginPath(); q.pts.slice(0, n).forEach(([x, y], i) => (i ? g.lineTo(toX(x), toY(y)) : g.moveTo(toX(x), toY(y)))); g.stroke(); }
         g.strokeStyle = "#e6d8b4"; g.lineWidth = 1.7 * zoom;
         for (const [x, y] of q.pts.slice(1, n)) { g.beginPath(); g.moveTo(toX(x - 5), toY(y - 5)); g.lineTo(toX(x + 5), toY(y + 5)); g.moveTo(toX(x + 5), toY(y - 5)); g.lineTo(toX(x - 5), toY(y + 5)); g.stroke(); }
         g.globalAlpha = 1;
@@ -651,7 +700,7 @@ export function createRenderer(canvas, sprites, settings, look = {}) {
         for (let i = 0; i < 18; i++) { const o = q.q + (i / 18) * TAU, far = q.r * Math.min(1, 0.35 + k * 1.8) * (i % 2 ? 1 : 0.72), near = q.r * (0.12 + k * 0.5), c = Math.cos(o), n = Math.sin(o); g.beginPath(); g.moveTo(toX(q.x + c * near - n * 5), toY(q.y + n * near + c * 5)); g.lineTo(toX(q.x + c * far), toY(q.y + n * far)); g.lineTo(toX(q.x + c * near + n * 5), toY(q.y + n * near - c * 5)); g.closePath(); g.fill(); g.stroke(); }
         g.globalAlpha = 1;
       } else if (q.k === "jaws") {
-        const s = sprites.items.trapshut; g.globalAlpha = 1 - k; sprite(s.img, s, q.x, q.y + 4, 1, (q.r / 46) * (1.7 + k * 0.3)); g.globalAlpha = 1;
+        const s = sprites.arm("traps", q.look ?? 0, 1); g.globalAlpha = 1 - k; sprite(s.img, s, q.x, q.y + 4, 1, Math.sqrt(q.r / 46) * (1.15 + k * 0.25)); g.globalAlpha = 1;
       } else if (q.k === "clamp") {
         g.globalAlpha = 1 - k; g.strokeStyle = "#e0ba66"; g.lineWidth = 3.5 * zoom * (1 - k * 0.7); g.beginPath(); g.ellipse(toX(q.x), toY(q.y), q.r * zoom * (1 + k * 0.4), q.r * zoom * 0.8 * (1 + k * 0.4), 0, 0, TAU); g.stroke(); g.globalAlpha = 1;
       }
@@ -678,7 +727,7 @@ export function createRenderer(canvas, sprites, settings, look = {}) {
     if (run.status !== "play") return;
     for (const w of run.weapons) if (w.id === "lens") {
       const s = weaponStats(w);
-      for (let i = 0; i < s.count; i++) { pen.save(); pen.translate(toX(px) * k, toY(py - 12) * k); pen.rotate(w.angle + (i / s.count) * TAU); fn(s.len * run.stats.area * zoom * k, s.width * run.stats.area * zoom * k, i); pen.restore(); }
+      for (let i = 0; i < s.count; i++) { pen.save(); pen.translate(toX(px) * k, toY(py - 12) * k); pen.rotate(w.angle + (i / s.count) * TAU); fn(s.len * run.stats.area * zoom * k, s.width * run.stats.area * zoom * k, i, lookOf(w.level, w.evolved)); pen.restore(); }
     }
   }
 
@@ -705,11 +754,12 @@ export function createRenderer(canvas, sprites, settings, look = {}) {
     const R = L * 1.24 * f;
     hole(px + Math.sin(time * 1.7) * 3, py - 6 + Math.cos(time * 2.3) * 3, R);
     for (const w of run.weapons) if (w.id === "candles") {
-      const s = weaponStats(w), q = s.radius * run.stats.area;
-      for (let i = 0; i < s.count; i++) { const o = w.angle + (i / s.count) * TAU; hole(px + Math.cos(o) * q, py + Math.sin(o) * q, 46, 0.75); }
+      const r = 44 + lookOf(w.level, w.evolved) * 5; for (const [x, y] of candleSpots(run, w, weaponStats(w))) hole(x, y, r, 0.75);
     }
     let n = 0;
-    for (const b of run.shots) { if (b.kind === "ember" && n++ < 40) hole(b.x, b.y, 62, 0.75); else if (b.kind === "censer") hole(b.x, b.y - 12, b.r * 4.5, 0.85); else if (b.kind === "bird") hole(b.x, b.y - 12, b.hot ? 60 : 30, 0.7); }
+    for (const b of run.shots) { if (b.kind === "ember" && n++ < 40) hole(b.x, b.y, 62, 0.75); else if (b.kind === "censer") hole(b.x, b.y - 12, b.r * 4.5, 0.85); else if (b.kind === "bird") hole(b.x, b.y - 12, b.hot ? 60 : 30, 0.7); else if (b.kind === "hook" || b.kind === "wheel") hole(b.x, b.y - 12, b.r * (b.trail ? 3.6 : 2.2), 0.8); }
+    for (const z of run.zones) if (z.kind === "hands") hole(z.x, z.y - 14, z.r * 1.3, 0.6);
+    for (const q of fx) if (q.k === "bolt") for (const [x, y] of q.pts) hole(x, y - 10, 70, (1 - q.t / q.life) * (settings.flashes ? 0.9 : 0.5));
     for (const e of run.enemies) if (e.called > 0) hole(e.x, e.y - 14, 58, 0.7);
     for (const f of features) if (f.kind === "vent") { const { glow, burn } = grate(f, run.clock); if (glow) hole(f.x, f.y - 14, f.r * (burn ? 3.1 * Math.min(1, (1 - burn) * 4) : 1.1 + glow * 0.5), burn ? 0.9 : glow * 0.8); }
     beams(run, (len, wide) => { d.globalAlpha = 0.9; d.fillStyle = "#000"; for (const m of [1, 0.55]) { d.globalAlpha = 0.6; d.beginPath(); d.moveTo(0, -wide * 0.3 * m); d.lineTo(len, -wide * 1.25 * m); d.lineTo(len * 1.06, 0); d.lineTo(len, wide * 1.25 * m); d.lineTo(0, wide * 0.3 * m); d.fill(); } }, d, 0.2, px, py);
@@ -754,8 +804,9 @@ export function createRenderer(canvas, sprites, settings, look = {}) {
     if (sun) { const r = Math.max(W, H) * 0.95; g.globalAlpha = sun; g.drawImage(sprites.warm, toX(px) - r, toY(py - 40) - r, r * 2, r * 2); }
     for (const b of run.shots) if (b.kind === "ember" || b.hot) g.drawImage(sprites.spark, toX(mix(b.px, b.x, a)) - 15 * zoom, toY(mix(b.py, b.y, a) - 12) - 15 * zoom, 30 * zoom, 30 * zoom);
     for (const q of fx) if (q.k === "burst") { const r = q.r * (0.7 + q.t * 2) * zoom; g.globalAlpha = (1 - q.t / q.life) * 0.7; g.drawImage(sprites.spark, toX(q.x) - r, toY(q.y) - r, r * 2, r * 2); }
-    beams(run, (len, wide, i) => {
-      const f = g.createLinearGradient(0, 0, len, 0); f.addColorStop(0, "rgba(255,226,150,0.6)"); f.addColorStop(0.7, "rgba(255,166,70,0.36)"); f.addColorStop(1, "rgba(255,120,40,0)"); g.fillStyle = f;
+    beams(run, (len, wide, i, look) => {
+      const [near, far] = [["255,226,150", "255,166,70"], ["255,214,120", "255,130,50"], ["255,200,130", "255,84,44"], ["255,250,226", "255,206,110"]][look];
+      const f = g.createLinearGradient(0, 0, len, 0); f.addColorStop(0, `rgba(${near},0.6)`); f.addColorStop(0.7, `rgba(${far},0.36)`); f.addColorStop(1, `rgba(${far},0)`); g.fillStyle = f;
       for (const [m, k] of [[1, 0.55], [0.35, 0.8]]) { g.globalAlpha = k * (0.92 + Math.sin(time * 8 + i) * 0.08); g.beginPath(); g.moveTo(0, -wide * 0.3 * m); g.lineTo(len, -wide * m); g.lineTo(len, wide * m); g.lineTo(0, wide * 0.3 * m); g.fill(); }
     }, g, 1, px, py);
     for (const q of fx) if (q.k === "breath") {

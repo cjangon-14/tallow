@@ -16,7 +16,7 @@
 
 A night lasts eight minutes, with the place's own boss in the middle and the same one always at the end. You will probably not finish the first one.
 
-- **12 weapons**, each with five levels and an "anointed" form unlocked by carrying the right charm
+- **16 weapons**, each with a five-part bar. Every part adds something new and changes how the weapon looks. Fill it while carrying the right charm and the weapon evolves, and then there is a second, golden bar to fill
 - **25 relics** in four rarities, from common to legendary, found in chests out in the dark, and a map to find them by
 - **19 kinds of enemy, crowned elites and 5 bosses**. Ten of them belong to a single place, and the order they come in changes each night
 - **3 places**, picked at random: the Churchyard, the Sunken Fen and its deep water, and the Rendering House, where the floor burns

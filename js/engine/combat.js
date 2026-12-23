@@ -1,7 +1,8 @@
 /** Damage, deaths, drops and the automatic weapons. */
 import { enemies as DEFS, MAX_ENEMIES, lastOf } from "./data.js";
 import { heal, sworn } from "./vows.js";
-import { weaponStats } from "./upgrades.js";
+import { weaponStats, lookOf } from "./upgrades.js";
+import { soon, later } from "./later.js";
 
 const TAU = Math.PI * 2;
 const MAX_R = 42; // largest non-boss radius, for grid lookups
@@ -64,6 +65,7 @@ export function hurtEnemy(run, e, amount, kx = 0, ky = 0, weapon = null, quiet =
   const crit = weapon && run.stats.crit > 0 && run.rng.chance(run.stats.crit);
   if (crit) amount *= 2;
   if (weapon && run.stats.drink) amount *= 1 + run.stats.drink * (1 - run.oil / run.stats.oilMax);
+  if (weapon && e.soreT > 0) amount *= 1 + e.sore;
   const dealt = Math.min(e.hp, amount);
   e.hp -= amount;
   if (weapon && !e.boss && e.hp < e.maxHp * run.stats.cull) e.hp = 0;
@@ -72,8 +74,32 @@ export function hurtEnemy(run, e, amount, kx = 0, ky = 0, weapon = null, quiet =
   if (weapon) weapon.dealt += dealt;
   e.kx += kx / e.mass;
   e.ky += ky / e.mass;
-  if (e.hp <= 0) killEnemy(run, e);
+  if (e.hp <= 0) { killEnemy(run, e); if (weapon) after(run, e, weapon); }
   else if (!quiet) run.events.push({ t: "hit", x: e.x, y: e.y, crit });
+}
+
+/** Some weapons have a use for whoever they have just killed. */
+function after(run, e, w) {
+  const s = weaponStats(w);
+  if (s.nurse) heal(run, s.nurse);
+  if (s.hatch && run.shots.length < 60 && run.rng.chance(s.hatch)) shoot(run, w, s, e.x, e.y, run.rng.next() * TAU, "moth", { r: 9, turn: 5 });
+  if (s.reach2 && !(w.passT > run.t) && run.rng.chance(s.reach2)) { w.passT = run.t + 0.2; const next = nearestEnemy(run, e.x, e.y, 120); if (next) reachUp(run, w, s, next.x, next.y); }
+}
+
+/** Fire or an open wound. It goes on for three seconds, and a worse one takes the place of a lesser one. */
+export function wound(run, e, s, w) {
+  const dps = (s.burn ?? s.bleed) * run.stats.damage;
+  if (e.dead || !(dps > 0) || (e.woundT > 0 && e.wound > dps * 1.01)) return;
+  e.wound = dps; e.woundT = 3; e.woundBy = w; e.red = !s.burn; e.woundN ??= 0.4;
+}
+function stepWounds(run, dt) {
+  for (const e of run.enemies) {
+    if (e.soreT > 0) e.soreT -= dt;
+    if (!(e.woundT > 0) || e.dead) continue;
+    e.woundT -= dt; e.woundN -= dt;
+    if (e.woundN <= 0) { e.woundN = 0.4; hurtEnemy(run, e, e.wound * 0.4, 0, 0, e.woundBy, true); }
+    if (e.woundT <= 0) e.woundBy = null;
+  }
 }
 
 function killEnemy(run, e) {
@@ -157,36 +183,25 @@ const fire = {
     if (!first) return false;
     const a = Math.atan2(first.y - p.y, first.x - p.x);
     for (let i = 0; i < s.count; i++) {
-      shoot(run, w, s, p.x, p.y, a + (i - (s.count - 1) / 2) * 0.17, "ember", { burst: s.burst ?? 0 });
+      shoot(run, w, s, p.x, p.y, a + (i - (s.count - 1) / 2) * 0.17, "ember", { burst: s.burst ?? 0, split: s.split ?? 0 });
     }
     run.events.push({ t: "throw" });
   },
   bell(run, w, s) {
-    const p = run.player, r = s.radius * run.stats.area;
-    if (!nearestEnemy(run, p.x, p.y, r)) return false;
-    eachInCircle(run, p.x, p.y, r, (e, dx, dy) => {
-      const d = Math.hypot(dx, dy) || 1;
-      if (s.stun && !e.boss) e.stun = Math.max(e.stun, s.stun);
-      hurtEnemy(run, e, s.dmg * run.stats.damage, (dx / d) * s.knock, (dy / d) * s.knock, w);
-    });
-    run.events.push({ t: "toll", x: p.x, y: p.y, r, big: !!s.stun });
+    const p = run.player;
+    if (!nearestEnemy(run, p.x, p.y, s.radius * run.stats.area)) return false;
+    w.rung = (w.rung ?? 0) + 1;
+    const great = s.great && w.rung % s.great === 0;
+    ring(run, w, s, great ? 1.5 : 1, great ? 1.8 : 1);
+    if (s.echo) later(run, 0.32, "ring", { w, wide: 1.3 });
   },
   spade(run, w, s) {
     const p = run.player, reach = s.reach * run.stats.area;
     const target = nearestEnemy(run, p.x, p.y, reach + 10);
     if (!target) return false;
     const a = Math.atan2(target.y - p.y, target.x - p.x);
-    let hits = 0;
-    eachInCircle(run, p.x, p.y, reach, (e, dx, dy) => {
-      let da = Math.abs(Math.atan2(dy, dx) - a) % TAU;
-      if (da > Math.PI) da = TAU - da;
-      const d = Math.hypot(dx, dy) || 1;
-      if (da > s.arc / 2 + e.r / d) return;
-      hits++;
-      hurtEnemy(run, e, s.dmg * run.stats.damage, (dx / d) * s.knock, (dy / d) * s.knock, w);
-    });
-    if (s.leech && hits) heal(run, s.leech);
-    run.events.push({ t: "swing", a, arc: Math.min(s.arc, TAU), reach });
+    swing(run, w, s, a);
+    if (s.both) later(run, 0.16, "swing", { w, a: a + Math.PI });
   },
   salt(run, w, s) {
     const p = run.player;
@@ -194,7 +209,7 @@ const fire = {
       const near = run.enemies.filter((e) => !e.dead && !e.proc && !e.hidden && Math.hypot(e.x - p.x, e.y - p.y) < run.light + 20);
       const a = run.rng.next() * TAU, d = run.rng.range(30, 120);
       const at = near.length ? run.rng.pick(near) : { x: p.x + Math.cos(a) * d, y: p.y + Math.sin(a) * d };
-      run.zones.push({ kind: "salt", x: at.x, y: at.y, r: s.radius * run.stats.area, life: s.life, max: s.life, dps: s.dps * run.stats.damage, tick: 0, w });
+      run.zones.push({ kind: "salt", x: at.x, y: at.y, r: s.radius * run.stats.area, life: s.life, max: s.life, dps: s.dps * run.stats.damage, tick: 0, w, sore: s.sore ?? 0, pop: s.pop ?? 0 });
     }
     run.events.push({ t: "salt" });
   },
@@ -204,8 +219,9 @@ const fire = {
     const base = Math.atan2(p.fy, p.fx);
     for (let i = 0; i < s.count; i++) {
       const a = s.ring ? base + (i / s.count) * TAU : base + (i - (s.count - 1) / 2) * 0.13;
-      shoot(run, w, s, p.x, p.y, a, "nail");
+      shoot(run, w, s, p.x, p.y, a, "nail", { pin: s.pin ?? 0, skip: s.skip ?? 0 });
     }
+    for (let i = 0; i < (s.rear ?? 0); i++) shoot(run, w, s, p.x, p.y, base + Math.PI + (i - (s.rear - 1) / 2) * 0.2, "nail", { pin: s.pin ?? 0, skip: s.skip ?? 0 });
     run.events.push({ t: "nails" });
   },
   moths(run, w, s) {
@@ -218,8 +234,44 @@ const fire = {
     const p = run.player, first = nearestEnemy(run, p.x, p.y, run.light + 60);
     if (!first) return false;
     const a = Math.atan2(first.y - p.y, first.x - p.x);
-    for (let i = 0; i < s.count; i++) shoot(run, w, s, p.x, p.y, a + (i / s.count) * TAU, "censer", { r: s.size * run.stats.area, back: s.life, life: 4, pierce: 1e9, speed: s.speed, trail: s.trail, trailT: 0 });
+    for (let i = 0; i < s.count; i++) shoot(run, w, s, p.x, p.y, a + (i / s.count) * TAU, "censer", { r: s.size * run.stats.area, back: s.life, life: 4, pierce: 1e9, speed: s.speed, trail: s.trail, trailT: 0, links: s.links ?? 0, linkT: 0 });
     run.events.push({ t: "fling" });
+  },
+  hooks(run, w, s) {
+    const p = run.player, first = nearestEnemy(run, p.x, p.y, run.light + 60);
+    if (!first) return false;
+    const a = Math.atan2(first.y - p.y, first.x - p.x);
+    for (let i = 0; i < s.count; i++) shoot(run, w, s, p.x, p.y, a + (s.ring ? (i / s.count) * TAU : (i - (s.count - 1) / 2) * 0.55), "hook", { r: s.size * run.stats.area, back: s.life, life: 4, pierce: 1e9, speed: s.speed, caught: [], grab: s.grab, slam: s.slam ?? 0 });
+    run.events.push({ t: "hooks" });
+  },
+  hands(run, w, s) {
+    const p = run.player, L = run.light + 40, near = run.enemies.filter((e) => !e.dead && !e.proc && !e.hidden && !(e.called > 0) && Math.hypot(e.x - p.x, e.y - p.y) < L + e.r);
+    if (!near.length) return false;
+    // It likes the edge of the light best.
+    for (let i = 0; i < s.count; i++) { const a = run.rng.pick(near), b = run.rng.pick(near), far = Math.hypot(a.x - p.x, a.y - p.y) > Math.hypot(b.x - p.x, b.y - p.y) ? a : b; reachUp(run, w, s, far.x, far.y); }
+    run.events.push({ t: "reach", x: p.x, y: p.y });
+  },
+  wheel(run, w, s) {
+    const p = run.player, first = nearestEnemy(run, p.x, p.y, run.light + 60);
+    if (!first) return false;
+    const a = Math.atan2(first.y - p.y, first.x - p.x);
+    for (let i = 0; i < s.count; i++) shoot(run, w, s, p.x, p.y, a + (i / s.count) * TAU, "wheel", { r: s.size * run.stats.area, pierce: 1e9, speed: s.speed, roll: 0.45, trail: s.trail, trailT: 0, faster: s.runaway ?? 0 });
+    run.events.push({ t: "wheel" });
+  },
+  rod(run, w, s) {
+    const p = run.player, range = s.range * run.stats.area, struck = new Set();
+    const near = run.enemies.filter((e) => !e.dead && !e.proc && !e.hidden && !(e.called > 0) && Math.hypot(e.x - p.x, e.y - p.y) < range + e.r).sort((a, b) => b.hp - a.hp || a.id - b.id).slice(0, s.count);
+    if (!near.length) return false;
+    const hit = s.dmg * run.stats.damage;
+    for (const e of near) {
+      const pts = [[e.x, e.y]]; struck.add(e.id);
+      if (s.stun && !e.boss) e.stun = Math.max(e.stun, s.stun);
+      hurtEnemy(run, e, hit, 0, 0, w);
+      if (s.boom) eachInCircle(run, e.x, e.y, s.boom * run.stats.area, (o, dx, dy) => { if (o === e) return; if (!o.boss) o.stun = Math.max(o.stun, s.stun * 0.6); hurtEnemy(run, o, hit * 0.45, dx, dy, w); });
+      let from = e;
+      for (let i = 0; i < (s.fork ?? 0); i++) { const o = nearestEnemy(run, from.x, from.y, 110 * run.stats.area, struck); if (!o) break; struck.add(o.id); pts.push([o.x, o.y]); hurtEnemy(run, o, hit * 0.5, 0, 0, w); from = o; }
+      run.events.push({ t: "bolt", x: e.x, y: e.y, pts, r: (s.boom ?? 0) * run.stats.area, k: lookOf(w.level, w.evolved) });
+    }
   },
   birds(run, w, s) {
     const p = run.player, first = nearestEnemy(run, p.x, p.y, run.light + 60);
@@ -229,7 +281,7 @@ const fire = {
       const at = s.ring ? (i / s.count) * TAU : (i - (s.count - 1) / 2) * 0.32;
       // Thrown wide, they bend back in and cross on whoever they were meant for.
       const curl = s.ring || !at ? (i % 2 ? 1 : -1) * (s.ring ? 1.3 : 0.5) : -Math.sign(at) * Math.min(4, (2 * Math.abs(at) * s.speed) / far);
-      shoot(run, w, s, p.x, p.y, a + at, "bird", { r: 9 * run.stats.area, dmg: s.dmg * run.stats.damage * (hot ? 1.5 : 1), pierce: 1e9, life: 4, home: s.out, curl, speed: s.speed, hot, trailT: 0.1 });
+      shoot(run, w, s, p.x, p.y, a + at, "bird", { r: 9 * run.stats.area, dmg: s.dmg * run.stats.damage * (hot ? 1.5 : 1), pierce: 1e9, life: 4, home: s.out, curl, speed: s.speed, hot, trailT: 0.1, again: s.again ?? 0, swell: s.swell ?? 0, out: s.out });
     }
     run.events.push({ t: "birds" });
   },
@@ -239,12 +291,12 @@ const fire = {
       // Set where the crowd is coming from, if there is one.
       const near = nearestEnemy(run, p.x, p.y, run.light + 40);
       const a = near ? Math.atan2(near.y - p.y, near.x - p.x) + run.rng.range(-0.8, 0.8) : run.rng.next() * TAU, d = run.rng.range(45, 120);
-      run.zones.push({ kind: "trap", x: p.x + Math.cos(a) * d, y: p.y + Math.sin(a) * d, r: s.radius * run.stats.area, life: s.life, max: s.life, arm: 0.35, armMax: 0.35, bites: s.bites, dmg: s.dmg * run.stats.damage, hold: s.hold, w });
+      run.zones.push({ kind: "trap", x: p.x + Math.cos(a) * d, y: p.y + Math.sin(a) * d, r: s.radius * run.stats.area, life: s.life, max: s.life, arm: 0.35, armMax: 0.35, bites: s.bites, dmg: s.dmg * run.stats.damage, hold: s.hold, w, bait: s.bait ?? 0, shards: s.shards ?? 0 });
     }
     run.events.push({ t: "settrap" });
   },
   thread(run, w, s) {
-    const p = run.player, sewn = new Set(), pts = [[p.x, p.y - 14]];
+    const p = run.player, sewn = new Set(), pts = [[p.x, p.y - 14]]; let last = null;
     let from = p, reach = s.range * run.stats.area;
     for (let i = 0; i < s.hops; i++) {
       const e = nearestEnemy(run, from.x, from.y, reach, sewn);
@@ -254,26 +306,72 @@ const fire = {
       // Pulled tight along the thread, towards the body before it.
       const tx = from === p ? -dx * 0.2 : from.x - e.x, ty = from === p ? -dy * 0.2 : from.y - e.y, l = Math.hypot(tx, ty) || 1;
       hurtEnemy(run, e, s.dmg * run.stats.damage, s.pull ? (tx / l) * s.pull : (-dx / d) * 40, s.pull ? (ty / l) * s.pull : (-dy / d) * 40, w);
-      from = e; reach = s.hop * run.stats.area;
+      wound(run, e, s, w);
+      if (s.knot && !e.boss) e.stun = Math.max(e.stun, s.knot);
+      last = from = e; reach = s.hop * run.stats.area;
     }
     if (pts.length < 2) return false;
-    run.events.push({ t: "stitch", pts });
+    if (s.cut) hurtEnemy(run, last, s.dmg * run.stats.damage * (s.cut - 1), 0, 0, w);
+    run.events.push({ t: "stitch", pts, k: lookOf(w.level, w.evolved), cut: !!s.cut });
   },
 };
 
+function ring(run, w, s, wide, hard) {
+  const p = run.player, r = s.radius * run.stats.area * wide;
+  eachInCircle(run, p.x, p.y, r, (e, dx, dy) => {
+    const d = Math.hypot(dx, dy) || 1;
+    if (s.stun && !e.boss) e.stun = Math.max(e.stun, s.stun);
+    hurtEnemy(run, e, s.dmg * run.stats.damage * hard, (dx / d) * s.knock, (dy / d) * s.knock, w);
+  });
+  run.events.push({ t: "toll", x: p.x, y: p.y, r, big: hard > 1 || !!w.evolved, bell: lookOf(w.level, w.evolved) });
+}
+soon.ring = (run, { w, wide }) => { const s = weaponStats(w); ring(run, w, s, wide, s.echo); };
+
+function swing(run, w, s, a) {
+  const p = run.player, reach = s.reach * run.stats.area;
+  let hits = 0;
+  eachInCircle(run, p.x, p.y, reach, (e, dx, dy) => {
+    let da = Math.abs(Math.atan2(dy, dx) - a) % TAU;
+    if (da > Math.PI) da = TAU - da;
+    const d = Math.hypot(dx, dy) || 1;
+    if (da > s.arc / 2 + e.r / d) return;
+    hits++;
+    hurtEnemy(run, e, s.dmg * run.stats.damage, (dx / d) * s.knock, (dy / d) * s.knock, w);
+    if (s.finish && !e.dead && !e.boss && e.hp < e.maxHp * s.finish) hurtEnemy(run, e, e.hp + 1, 0, 0, w);
+  });
+  if (s.leech && hits) heal(run, s.leech);
+  for (let i = 0; i < (s.clods ?? 0); i++) shoot(run, w, { speed: 330, dmg: s.dmg * 0.35, pierce: 2, life: 0.6 }, p.x + Math.cos(a) * 20, p.y + Math.sin(a) * 20, a + (s.arc > 6 ? (i / s.clods) * TAU : (i - (s.clods - 1) / 2) * 0.32), "clod");
+  run.events.push({ t: "swing", a, arc: Math.min(s.arc, TAU), reach, k: lookOf(w.level, w.evolved) });
+}
+soon.swing = (run, { w, a }) => { const s = weaponStats(w); if (s.reach) swing(run, w, s, a); };
+
+/** An arm out of the ground, a moment after you see where. An empty lamp makes it stronger. */
+function reachUp(run, w, s, x, y) {
+  const power = 1 + (1 - run.oil / run.stats.oilMax) * s.dark;
+  run.zones.push({ kind: "hands", x, y, r: s.radius * run.stats.area, delay: 0.38, delayMax: 0.38, life: 0.55, max: 0.55, dmg: s.dmg * run.stats.damage * power, hold: s.hold ?? 0, w });
+}
+
+/** Where every candle is. The drawing asks as well, so that what burns is what you see. */
+export function candleSpots(run, w, s) {
+  const p = run.player, k = w.flareT > 0 ? Math.sin(Math.min(1, w.flareT / 1.3) * Math.PI) * s.flare : 0, R = s.radius * run.stats.area * (1 + k), out = [];
+  for (let i = 0; i < s.count; i++) { const a = w.angle + (i / s.count) * TAU; out.push([p.x + Math.cos(a) * R, p.y + Math.sin(a) * R]); }
+  for (let i = 0; i < (s.outer ?? 0); i++) { const a = -w.angle * 0.7 + (i / s.outer) * TAU; out.push([p.x + Math.cos(a) * R * 1.55, p.y + Math.sin(a) * R * 1.55]); }
+  return out;
+}
+
 export function stepWeapons(run, dt) {
   const p = run.player;
+  stepWounds(run, dt);
   for (const w of run.weapons) {
     const s = weaponStats(w);
     if (w.id === "candles") {
       w.angle += s.spin * dt * run.stats.haste;
-      const R = s.radius * run.stats.area;
-      for (let i = 0; i < s.count; i++) {
-        const a = w.angle + (i / s.count) * TAU;
-        eachInCircle(run, p.x + Math.cos(a) * R, p.y + Math.sin(a) * R, 13, (e, dx, dy) => {
+      if (s.flare) { w.flareT = (w.flareT ?? 4.5) - dt; if (w.flareT <= -3.2) w.flareT = 1.3; }
+      for (const [x, y] of candleSpots(run, w, s)) {
+        eachInCircle(run, x, y, 13, (e, dx, dy) => {
           if (e.burnT > 0) return;
           e.burnT = 0.4;
-          hurtEnemy(run, e, s.dmg * run.stats.damage, dx * 4, dy * 4, w);
+          hurtEnemy(run, e, s.dmg * run.stats.damage, dx * 4, dy * 4, w); if (s.burn) wound(run, e, s, w);
         });
       }
       continue;
@@ -289,7 +387,8 @@ export function stepWeapons(run, dt) {
           if (e.dead || e.hidden || e.called > 0) continue;
           const dx = e.x - p.x, dy = e.y - p.y, along = dx * c + dy * n;
           if (along < 0 || along > len + e.r || Math.abs(dy * c - dx * n) > wide * (0.35 + 0.65 * along / len) + e.r) continue;
-          hurtEnemy(run, e, s.dmg * run.stats.damage, c * 12, n * 12, w);
+          if (s.focus) { e.hot = run.t - (e.hotAt ?? -9) < 2 ? Math.min(1 / s.focus, (e.hot ?? 0) + 1) : 0; e.hotAt = run.t; }
+          hurtEnemy(run, e, s.dmg * run.stats.damage * (s.focus ? 1 + e.hot * s.focus : 1), c * 12, n * 12, w); if (s.burn) wound(run, e, s, w);
         }
       }
       continue;
@@ -298,7 +397,7 @@ export function stepWeapons(run, dt) {
       w.auraT = (w.auraT ?? 0) - dt;
       if (w.auraT <= 0) {
         w.auraT = 0.25;
-        eachInCircle(run, p.x, p.y, s.aura * run.stats.area, (e) => { e.slow = 0.4; if (e.saltT > 0) return; e.saltT = 0.24; hurtEnemy(run, e, s.dps * run.stats.damage * 0.25, 0, 0, w); });
+        eachInCircle(run, p.x, p.y, s.aura * run.stats.area, (e) => { e.slow = 0.4; if (s.sore) { e.sore = s.sore; e.soreT = 0.5; } if (e.saltT > 0) return; e.saltT = 0.24; hurtEnemy(run, e, s.dps * run.stats.damage * 0.25, 0, 0, w); });
       }
     }
     w.t -= dt * run.stats.haste;
@@ -312,7 +411,7 @@ export function stepWeapons(run, dt) {
 }
 
 export function stepShots(run, dt) {
-  const list = run.shots;
+  const list = run.shots, more = [];
   for (const b of list) {
     b.px = b.x; b.py = b.y;
     b.life -= dt;
@@ -340,6 +439,8 @@ export function stepShots(run, dt) {
       const dx = p.x - b.x, dy = p.y - b.y, d = Math.hypot(dx, dy) || 1, v = b.speed * Math.min(1, Math.abs(b.back) * 1.7 + 0.12);
       if (b.back > 0) { b.vx = Math.cos(b.a) * v; b.vy = Math.sin(b.a) * v; }
       else { b.vx = (dx / d) * v; b.vy = (dy / d) * v; if (d < 18) b.life = 0; }
+      if (b.caught) drag(run, b);
+      if (b.links && (b.linkT -= dt) <= 0) { b.linkT = 0.25; for (let i = 1; i < 6; i++) eachInCircle(run, p.x + (b.x - p.x) * i / 6, p.y + (b.y - p.y) * i / 6, 14, (e) => { if (e.linkT > run.t) return; e.linkT = run.t + 0.24; hurtEnemy(run, e, b.links * run.stats.damage, 0, 0, b.w); }); }
       if (b.trail && (b.trailT -= dt) <= 0) { b.trailT = 0.13; run.zones.push({ kind: "ash", x: b.x, y: b.y, r: b.r * 0.95, life: 1.5, max: 1.5, dps: b.trail * run.stats.damage, tick: 0, w: b.w }); }
     }
     if (b.home !== undefined) {
@@ -356,10 +457,18 @@ export function stepShots(run, dt) {
         if (d > Math.PI) d -= TAU; else if (d < -Math.PI) d += TAU;
         const most = (7 - b.home * 12) * dt;
         b.a += Math.max(-most, Math.min(most, d));
-        if (!b.mark && Math.hypot(dx, dy) < 20) b.life = 0;
+        if (!b.mark && Math.hypot(dx, dy) < 20) { if (b.again-- > 0) { b.home = b.out; b.hit.clear(); b.a = run.rng.next() * TAU; const t = nearestEnemy(run, b.x, b.y, 240); if (t) b.a = Math.atan2(t.y - b.y, t.x - b.x); } else b.life = 0; }
       }
       b.vx = Math.cos(b.a) * b.speed; b.vy = Math.sin(b.a) * b.speed;
       if (b.hot && (b.trailT -= dt) <= 0) { b.trailT = 0.22; run.zones.push({ kind: "ash", x: b.x, y: b.y, r: 20 * run.stats.area, life: 1.4, max: 1.4, dps: 16 * enemyScale(run) * run.stats.damage, tick: 0, w: b.w }); }
+    }
+    if (b.roll !== undefined) {
+      const p = run.player, dx = b.x - p.x, dy = b.y - p.y, far = Math.hypot(dx, dy) || 1;
+      if ((b.roll -= dt) <= 0) { b.roll = 0.45; b.hit.clear(); }
+      // The dark sends it back, more or less through you.
+      if (far > Math.min(270, Math.max(150, run.light * 0.95)) && b.vx * dx + b.vy * dy > 0) { b.a = Math.atan2(-dy, -dx) + run.rng.range(-0.7, 0.7); b.turned = true; }
+      b.vx = Math.cos(b.a) * b.speed; b.vy = Math.sin(b.a) * b.speed;
+      if (b.trail && (b.trailT -= dt) <= 0) { b.trailT = 0.2; run.zones.push({ kind: "ash", x: b.x, y: b.y, r: b.r * 0.8, life: 1.4, max: 1.4, dps: b.trail * run.stats.damage, tick: 0, w: b.w }); }
     }
     b.x += b.vx * dt; b.y += b.vy * dt;
     if (b.life <= 0) continue;
@@ -369,35 +478,67 @@ export function stepShots(run, dt) {
       if (b.home > 0) b.mark = { x: e.x, y: e.y };
       if (b.burst) {
         const r = b.burst * run.stats.area;
-        eachInCircle(run, b.x, b.y, r, (o, dx, dy) => hurtEnemy(run, o, b.dmg, dx * 2, dy * 2, b.w));
+        const s = weaponStats(b.w);
+        eachInCircle(run, b.x, b.y, r, (o, dx, dy) => { hurtEnemy(run, o, b.dmg, dx * 2, dy * 2, b.w); if (s.burn) wound(run, o, s, b.w); });
         run.events.push({ t: "burst", x: b.x, y: b.y, r });
         b.life = 0;
         return;
       }
       hurtEnemy(run, e, b.dmg, b.vx * 0.16, b.vy * 0.16, b.w);
-      if (b.pierce-- <= 0) b.life = 0;
+      const s = b.w && b.kind !== "clod" && b.kind !== "shard" ? weaponStats(b.w) : null;
+      if (s && (s.burn || s.bleed)) wound(run, e, s, b.w);
+      if (b.pin && !e.boss) e.stun = Math.max(e.stun, b.pin);
+      if (b.caught && !e.boss && !e.elite && !e.dead && b.caught.length < b.grab) b.caught.push(e);
+      if (b.faster && b.speed < 420) { b.speed *= 1 + b.faster; b.dmg *= 1 + b.faster * 0.5; }
+      if (b.swell && b.r < 22) { b.r *= 1 + b.swell; b.dmg *= 1 + b.swell * 0.5; }
+      if (s?.glut && b.kind === "moth" && (b.fed = (b.fed ?? 0) + 1) <= 4) { b.r *= 1.12; b.dmg *= 1 + s.glut; }
+      if (b.split && list.length + more.length < 160) { for (const d of [-1, 1]) more.push([b, Math.atan2(b.vy, b.vx) + d * 0.6]); b.split = 0; }
+      if (b.pierce-- <= 0) {
+        const to = b.skip > 0 && nearestEnemy(run, b.x, b.y, 190, b.hit);
+        if (to) { const v = Math.hypot(b.vx, b.vy), a = Math.atan2(to.y - b.y, to.x - b.x); b.skip--; b.pierce = 1; b.life = 0.7; b.vx = Math.cos(a) * v; b.vy = Math.sin(a) * v; } else b.life = 0;
+      }
       // Moths may chew the same large body again.
       if (b.turn && e.boss) b.hit.delete(e.id);
     });
   }
-  run.shots = list.filter((b) => b.life > 0);
+  run.shots = [...run.shots, ...more.map(([b, a]) => { const v = Math.hypot(b.vx, b.vy); return { ...b, px: b.x, py: b.y, a, vx: Math.cos(a) * v, vy: Math.sin(a) * v, dmg: b.dmg * 0.6, life: 0.45, pierce: 0, small: true, hit: new Set(b.hit) }; })].filter((b) => b.life > 0);
+}
+
+/** Whatever is on the hook comes along with it, and is let go in front of you. */
+function drag(run, b) {
+  const p = run.player; if (b.back > 0) return;
+  const home = Math.hypot(b.x - p.x, b.y - p.y) < 58;
+  for (const [i, e] of b.caught.entries()) { if (e.dead) continue; e.stun = Math.max(e.stun, 0.55); const a = i * 2.4, k = 6 + Math.sqrt(i) * 11; if (!home) { e.x = b.x + Math.cos(a) * k; e.y = b.y + Math.sin(a) * k; } }
+  if (!home) return;
+  if (b.slam && b.caught.length) {
+    const r = b.slam * run.stats.area; run.events.push({ t: "thud", x: b.x, y: b.y, r });
+    eachInCircle(run, b.x, b.y, r, (e, dx, dy) => { if (!e.boss) e.stun = Math.max(e.stun, 0.6); hurtEnemy(run, e, b.dmg * 1.2, dx * 2, dy * 2, b.w); });
+  }
+  b.caught = []; b.slam = 0; b.grab = 0;
 }
 
 export function stepZones(run, dt) {
   for (const z of run.zones) {
     if (z.delay > 0) {
       z.delay -= dt;
-      if (z.delay <= 0) run.events.push({ t: "splash", x: z.x, y: z.y });
+      if (z.delay > 0) continue;
+      if (z.kind !== "hands") { run.events.push({ t: "splash", x: z.x, y: z.y }); continue; }
+      eachInCircle(run, z.x, z.y, z.r, (e, dx, dy) => { if (z.hold && !e.boss) e.stun = Math.max(e.stun, z.hold); hurtEnemy(run, e, z.dmg, -dx * 2, -dy * 2, z.w); });
+      run.events.push({ t: "grab", x: z.x, y: z.y, r: z.r });
       continue;
     }
     z.life -= dt;
+    if (z.kind === "hands") continue;
+    if (z.pop && z.life <= 0) { eachInCircle(run, z.x, z.y, z.r * 1.15, (e, dx, dy) => hurtEnemy(run, e, z.dps * z.pop, dx * 2, dy * 2, z.w)); run.events.push({ t: "saltburst", x: z.x, y: z.y, r: z.r * 1.15 }); continue; }
     if (z.kind === "trap") {
       if (z.arm > 0) { z.arm -= dt; continue; }
+      if (z.bait) eachInCircle(run, z.x, z.y, z.bait, (e, dx, dy) => { if (e.boss) return; const d = Math.hypot(dx, dy) || 1; e.x -= (dx / d) * 34 * dt; e.y -= (dy / d) * 34 * dt; });
       let bit = false;
       eachInCircle(run, z.x, z.y, z.r * 0.4, (e) => { if (!e.hidden) bit = true; });
       if (!bit) continue;
       eachInCircle(run, z.x, z.y, z.r, (e, dx, dy) => { if (!e.boss) e.stun = Math.max(e.stun, z.hold); hurtEnemy(run, e, z.dmg, -dx * 2, -dy * 2, z.w); });
-      run.events.push({ t: "jaws", x: z.x, y: z.y, r: z.r });
+      run.events.push({ t: "jaws", x: z.x, y: z.y, r: z.r, k: lookOf(z.w.level, z.w.evolved) });
+      for (let i = 0; i < z.shards; i++) shoot(run, z.w, { speed: 400, dmg: z.dmg * 0.3 / run.stats.damage, pierce: 2, life: 0.5 }, z.x, z.y, (i / z.shards) * TAU + z.x, "shard");
       z.arm = z.armMax = 0.8;
       if (--z.bites <= 0) z.life = 0;
       continue;
@@ -406,7 +547,7 @@ export function stepZones(run, dt) {
     if (z.tick > 0) continue;
     z.tick = 0.25;
     // Crossing two patches at once is no worse than crossing one.
-    if (z.kind !== "wax") eachInCircle(run, z.x, z.y, z.r, (e) => { if (z.kind === "salt") e.slow = 0.35; if (e.saltT > 0) return; e.saltT = 0.24; hurtEnemy(run, e, z.dps * 0.25, 0, 0, z.w); });
+    if (z.kind !== "wax") eachInCircle(run, z.x, z.y, z.r, (e) => { if (z.kind === "salt") { e.slow = 0.35; if (z.sore) { e.sore = z.sore; e.soreT = 0.5; } } if (e.saltT > 0) return; e.saltT = 0.24; hurtEnemy(run, e, z.dps * 0.25, 0, 0, z.w); });
     else if (Math.hypot(run.player.x - z.x, run.player.y - z.y) < z.r + 4) run.hurtPlayer(z.dmg, z.by);
   }
   run.zones = run.zones.filter((z) => z.life > 0);

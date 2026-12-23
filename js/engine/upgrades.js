@@ -1,5 +1,5 @@
 /** Stats, level-up offers, reliquaries and weapon anointing. */
-import { BASE, weapons, evolutions, charms, keepers, omens, chandlery, wares, MAX_WEAPONS, MAX_CHARMS, MAX_LEVEL } from "./data.js";
+import { BASE, weapons, evolutions, charms, keepers, omens, chandlery, wares, MAX_WEAPONS, MAX_CHARMS, MAX_LEVEL, FULL, second } from "./data.js";
 import { vows, sworn, heal } from "./vows.js";
 import { boons } from "./boons.js";
 import { relics, rollRelic, rollCurse } from "./relics.js";
@@ -44,7 +44,15 @@ export function recalc(run) {
   return s;
 }
 
-export const weaponStats = (w) => (w.evolved ? evolutions[w.evolved].stats : weapons[w.id].levels[w.level - 1]);
+const grown = {};
+/** Everything a weapon can do right now. Past the first bar it is worked out once and kept. */
+export const weaponStats = (w) => {
+  if (!w.evolved) return weapons[w.id].levels[w.level - 1];
+  const n = Math.max(0, w.level - MAX_LEVEL);
+  return n ? (grown[w.evolved + n] ??= second.slice(0, n).reduce((s, x) => x.grow(s), evolutions[w.evolved].stats)) : evolutions[w.evolved].stats;
+};
+/** Which of its four looks a weapon has: plain, better, at its best, evolved. */
+export const lookOf = (level, evolved) => (evolved ? 3 : level >= MAX_LEVEL ? 2 : level >= 3 ? 1 : 0);
 
 export const canEvolve = (run, w) =>
   !w.evolved && w.level >= MAX_LEVEL && run.charms.some((c) => c.id === weapons[w.id].charm);
@@ -54,7 +62,7 @@ export function upgradePool(run) {
   const pool = [];
   for (const w of run.weapons) {
     if (canEvolve(run, w)) pool.push({ kind: "evolve", id: w.id, weight: 40 });
-    else if (!w.evolved && w.level < MAX_LEVEL) pool.push({ kind: "weapon", id: w.id, level: w.level + 1, weight: 11 });
+    else if (w.level < (w.evolved ? FULL : MAX_LEVEL)) pool.push({ kind: "weapon", id: w.id, level: w.level + 1, weight: 11 });
   }
   if (run.weapons.length < MAX_WEAPONS) {
     for (const id of Object.keys(weapons)) {
