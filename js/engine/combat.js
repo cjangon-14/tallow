@@ -56,6 +56,8 @@ export function nearestEnemy(run, x, y, range, skip) {
 
 export function hurtEnemy(run, e, amount, kx = 0, ky = 0, weapon = null) {
   if (e.dead || e.hidden) return;
+  const crit = weapon && run.stats.crit > 0 && run.rng.chance(run.stats.crit);
+  if (crit) amount *= 2;
   const dealt = Math.min(e.hp, amount);
   e.hp -= amount;
   e.flash = 0.12;
@@ -64,7 +66,7 @@ export function hurtEnemy(run, e, amount, kx = 0, ky = 0, weapon = null) {
   e.kx += kx / e.mass;
   e.ky += ky / e.mass;
   if (e.hp <= 0) killEnemy(run, e);
-  else run.events.push({ t: "hit", x: e.x, y: e.y });
+  else run.events.push({ t: "hit", x: e.x, y: e.y, crit });
 }
 
 function killEnemy(run, e) {
@@ -80,6 +82,12 @@ function killEnemy(run, e) {
       const c = spawnEnemy(run, "chorister", e.x + Math.cos(a) * 14, e.y + Math.sin(a) * 14);
       if (c) { c.kx = Math.cos(a) * 160; c.ky = Math.sin(a) * 160; }
     }
+  }
+  if (e.type === "blister") {
+    // It goes off either way. Put down early, it goes off among its own.
+    if (!e.popped) run.events.push({ t: "pop", x: e.x, y: e.y, r: 66 });
+    const hurt = 26 * enemyScale(run);
+    eachInCircle(run, e.x, e.y, 66, (o, dx, dy) => hurtEnemy(run, o, hurt, dx * 3, dy * 3));
   }
   if (e.boss) run.bossKills.push(e.type);
 }
@@ -166,6 +174,39 @@ const fire = {
     for (let i = 0; i < s.count; i++) shoot(run, w, s, p.x, p.y, run.rng.next() * TAU, "moth", { r: 9, turn: 5 });
     run.events.push({ t: "moths" });
   },
+  censer(run, w, s) {
+    const p = run.player, first = nearestEnemy(run, p.x, p.y, run.light + 60);
+    if (!first) return false;
+    const a = Math.atan2(first.y - p.y, first.x - p.x);
+    for (let i = 0; i < s.count; i++) shoot(run, w, s, p.x, p.y, a + (i / s.count) * TAU, "censer", { r: s.size * run.stats.area, back: s.life, life: 4, pierce: 1e9, speed: s.speed, trail: s.trail, trailT: 0 });
+    run.events.push({ t: "fling" });
+  },
+  traps(run, w, s) {
+    const p = run.player;
+    for (let i = 0; i < s.count; i++) {
+      // Set where the crowd is coming from, if there is one.
+      const near = nearestEnemy(run, p.x, p.y, run.light + 40);
+      const a = near ? Math.atan2(near.y - p.y, near.x - p.x) + run.rng.range(-0.8, 0.8) : run.rng.next() * TAU, d = run.rng.range(45, 120);
+      run.zones.push({ kind: "trap", x: p.x + Math.cos(a) * d, y: p.y + Math.sin(a) * d, r: s.radius * run.stats.area, life: s.life, max: s.life, arm: 0.35, armMax: 0.35, bites: s.bites, dmg: s.dmg * run.stats.damage, hold: s.hold, w });
+    }
+    run.events.push({ t: "settrap" });
+  },
+  thread(run, w, s) {
+    const p = run.player, sewn = new Set(), pts = [[p.x, p.y - 14]];
+    let from = p, reach = s.range * run.stats.area;
+    for (let i = 0; i < s.hops; i++) {
+      const e = nearestEnemy(run, from.x, from.y, reach, sewn);
+      if (!e) break;
+      sewn.add(e.id); pts.push([e.x, e.y - 14]);
+      const dx = p.x - e.x, dy = p.y - e.y, d = Math.hypot(dx, dy) || 1;
+      // Pulled tight along the thread, towards the body before it.
+      const tx = from === p ? -dx * 0.2 : from.x - e.x, ty = from === p ? -dy * 0.2 : from.y - e.y, l = Math.hypot(tx, ty) || 1;
+      hurtEnemy(run, e, s.dmg * run.stats.damage, s.pull ? (tx / l) * s.pull : (-dx / d) * 40, s.pull ? (ty / l) * s.pull : (-dy / d) * 40, w);
+      from = e; reach = s.hop * run.stats.area;
+    }
+    if (pts.length < 2) return false;
+    run.events.push({ t: "stitch", pts });
+  },
 };
 
 export function stepWeapons(run, dt) {
@@ -182,6 +223,22 @@ export function stepWeapons(run, dt) {
           e.burnT = 0.4;
           hurtEnemy(run, e, s.dmg * run.stats.damage, dx * 4, dy * 4, w);
         });
+      }
+      continue;
+    }
+    if (w.id === "lens") {
+      w.angle = (w.angle + s.spin * dt) % TAU;
+      if ((w.t -= dt * run.stats.haste) > 0) continue;
+      w.t = 0.16;
+      const len = s.len * run.stats.area, wide = s.width * run.stats.area;
+      for (let i = 0; i < s.count; i++) {
+        const a = w.angle + (i / s.count) * TAU, c = Math.cos(a), n = Math.sin(a);
+        for (const e of run.enemies) {
+          if (e.dead || e.hidden) continue;
+          const dx = e.x - p.x, dy = e.y - p.y, along = dx * c + dy * n;
+          if (along < 0 || along > len + e.r || Math.abs(dy * c - dx * n) > wide * (0.35 + 0.65 * along / len) + e.r) continue;
+          hurtEnemy(run, e, s.dmg * run.stats.damage, c * 12, n * 12, w);
+        }
       }
       continue;
     }
@@ -218,6 +275,16 @@ export function stepShots(run, dt) {
       const sp = Math.hypot(b.vx, b.vy);
       b.vx = Math.cos(b.a) * sp; b.vy = Math.sin(b.a) * sp;
     }
+    if (b.back !== undefined) {
+      // Out on the chain, a moment at full stretch, then home to your hand.
+      const p = run.player, was = b.back;
+      b.back -= dt * 1.7;
+      if (was > 0 && b.back <= 0) b.hit.clear();
+      const dx = p.x - b.x, dy = p.y - b.y, d = Math.hypot(dx, dy) || 1, v = b.speed * Math.min(1, Math.abs(b.back) * 1.7 + 0.12);
+      if (b.back > 0) { b.vx = Math.cos(b.a) * v; b.vy = Math.sin(b.a) * v; }
+      else { b.vx = (dx / d) * v; b.vy = (dy / d) * v; if (d < 18) b.life = 0; }
+      if (b.trail && (b.trailT -= dt) <= 0) { b.trailT = 0.13; run.zones.push({ kind: "ash", x: b.x, y: b.y, r: b.r * 0.95, life: 1.5, max: 1.5, dps: b.trail * run.stats.damage, tick: 0, w: b.w }); }
+    }
     b.x += b.vx * dt; b.y += b.vy * dt;
     if (b.life <= 0) continue;
     eachInCircle(run, b.x, b.y, b.r, (e) => {
@@ -247,11 +314,22 @@ export function stepZones(run, dt) {
       continue;
     }
     z.life -= dt;
+    if (z.kind === "trap") {
+      if (z.arm > 0) { z.arm -= dt; continue; }
+      let bit = false;
+      eachInCircle(run, z.x, z.y, z.r * 0.4, (e) => { if (!e.hidden) bit = true; });
+      if (!bit) continue;
+      eachInCircle(run, z.x, z.y, z.r, (e, dx, dy) => { if (!e.boss) e.stun = Math.max(e.stun, z.hold); hurtEnemy(run, e, z.dmg, -dx * 2, -dy * 2, z.w); });
+      run.events.push({ t: "jaws", x: z.x, y: z.y, r: z.r });
+      z.arm = z.armMax = 0.8;
+      if (--z.bites <= 0) z.life = 0;
+      continue;
+    }
     z.tick -= dt;
     if (z.tick > 0) continue;
     z.tick = 0.25;
     // Crossing two patches at once is no worse than crossing one.
-    if (z.kind === "salt") eachInCircle(run, z.x, z.y, z.r, (e) => { e.slow = 0.35; if (e.saltT > 0) return; e.saltT = 0.24; hurtEnemy(run, e, z.dps * 0.25, 0, 0, z.w); });
+    if (z.kind !== "wax") eachInCircle(run, z.x, z.y, z.r, (e) => { if (z.kind === "salt") e.slow = 0.35; if (e.saltT > 0) return; e.saltT = 0.24; hurtEnemy(run, e, z.dps * 0.25, 0, 0, z.w); });
     else if (Math.hypot(run.player.x - z.x, run.player.y - z.y) < z.r + 4) run.hurtPlayer(z.dmg, z.by);
   }
   run.zones = run.zones.filter((z) => z.life > 0);

@@ -162,6 +162,7 @@ th, td { padding: 8px 12px 8px 0; border-bottom: 1px dashed #6b4c2b; }
   #vitals { width: 145px; height: 90px; }
   .clock b { font-size: 36px; } .clock small { font-size: 15px; }
   .right { gap: 6px; padding-top: 2px; } .tally { font-size: 22px; gap: 3px; } .tally .icon { width: 22px; height: 22px; } #pause { width: 46px; height: 46px; }
+  #caption { bottom: calc(176px + var(--safe-b)); }
   #kit { max-width: 190px; } .kit { width: 42px; height: 42px; padding: 7px; } .kit.charm { width: 35px; height: 35px; padding: 6px; } .kit b { font-size: 16px; }
   #screen.on { padding-inline: 11px; }
   .sheet { padding: 28px 22px; }

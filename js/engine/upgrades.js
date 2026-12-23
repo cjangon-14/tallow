@@ -1,7 +1,7 @@
 /** Stats, level-up offers, reliquaries and weapon anointing. */
 import { BASE, weapons, evolutions, charms, keepers, omens, chandlery, MAX_WEAPONS, MAX_CHARMS, MAX_LEVEL } from "./data.js";
 
-const ADD = ["hp", "regen", "speed", "damage", "haste", "area", "light", "pickup", "oilDrain", "xp"];
+const ADD = ["hp", "regen", "speed", "damage", "haste", "area", "light", "pickup", "oilDrain", "xp", "crit", "slots"];
 
 export function recalc(run) {
   const s = { ...BASE, taken: 1, swarm: 1, fever: 0, revives: 0, rerolls: 1 };
@@ -53,10 +53,10 @@ export function upgradePool(run) {
   }
   for (const id of Object.keys(charms)) {
     const c = run.charms.find((x) => x.id === id);
-    if (c ? c.level >= MAX_LEVEL : run.charms.length >= MAX_CHARMS) continue;
+    if (c ? c.level >= MAX_LEVEL : run.charms.length >= MAX_CHARMS + run.stats.slots) continue;
     // Lean slightly towards charms that would anoint a weapon you carry.
     const wanted = run.weapons.some((w) => weapons[w.id].charm === id);
-    pool.push({ kind: "charm", id, level: (c?.level ?? 0) + 1, weight: c ? 6 : wanted ? 8 : 4.5 });
+    pool.push({ kind: "charm", id, level: (c?.level ?? 0) + 1, weight: c ? 6 : wanted ? 11 : 3.5 });
   }
   return pool;
 }

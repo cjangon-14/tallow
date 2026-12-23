@@ -1,5 +1,5 @@
 /** How each thing moves. Everything reads run.light, so the lamp is always part of the fight. */
-import { spawnEnemy, dropTallow } from "./combat.js";
+import { spawnEnemy, dropTallow, hurtEnemy } from "./combat.js";
 
 const TAU = Math.PI * 2;
 const walk = (e, ux, uy, v, dt) => { e.x += ux * v * dt; e.y += uy * v * dt; };
@@ -15,6 +15,9 @@ export const blows = {
   handmaid: { near: 160, wind: 0.68, hit: 0.42, rest: [1.6, 2.6], free: true },
   weeper: { near: 300, wind: 0.7, hit: 0.35, rest: [3, 4.2], free: true },
   tub: { near: 112, wind: 0.95, hit: 0.5, rest: [2.2, 3.4], free: true }, // both fists, all round it
+  bearer: { near: 230, wind: 0.85, hit: 0.7, rest: [2.8, 4.2], free: true },  // lowers the coffin and runs
+  wife: { near: 330, wind: 1.3, hit: 0.5, rest: [5.5, 7.5], free: true },     // calls three more up out of the ground
+  blister: { near: 52, wind: 0.8, hit: 0.2, rest: [1, 1], free: true },       // swells, then does not stop
 };
 const CROWD = 4; // how many of the small ones may wind up at once
 
@@ -27,6 +30,9 @@ const windUp = {
   handmaid(run, e) { run.events.push({ t: "crouch", x: e.x, y: e.y }); },
   weeper(run, e) { run.events.push({ t: "weep", x: e.x, y: e.y }); },
   tub(run, e) { strike(run, e, { r: 80 * (e.elite ? 1.25 : 1), dmg: e.dmg * 0.85, ev: "slam" }); run.events.push({ t: "heave", x: e.x, y: e.y }); },
+  bearer(run, e) { strike(run, e, { a: Math.atan2(e.ay, e.ax), len: 285, w: 20, dmg: 0 }); run.events.push({ t: "heave", x: e.x, y: e.y }); },
+  wife(run, e) { run.events.push({ t: "beckon", x: e.x, y: e.y }); },
+  blister(run, e) { strike(run, e, { r: 66, dmg: e.dmg, ev: "pop" }); run.events.push({ t: "swell", x: e.x, y: e.y }); },
 };
 const letGo = {
   weeper(run, e) {
@@ -38,9 +44,16 @@ const letGo = {
     }
     run.events.push({ t: "spit", x: e.x, y: e.y, a: Math.atan2(e.ay, e.ax) });
   },
+  wife(run, e) {
+    for (let i = 0; i < (e.elite ? 6 : 3); i++) {
+      const a = run.rng.next() * TAU, r = run.rng.range(26, 58), x = e.x + Math.cos(a) * r, y = e.y + Math.sin(a) * r;
+      if (spawnEnemy(run, "kneeler", x, y)) run.events.push({ t: "raise", x, y });
+    }
+  },
+  blister(run, e) { e.popped = true; hurtEnemy(run, e, 1e9); },
   chorister(run, e) { run.events.push({ t: "snap", x: e.x, y: e.y }); },
 };
-const LEAP = { chorister: 270, handmaid: 390 };
+const LEAP = { chorister: 270, handmaid: 390, bearer: 400 };
 
 /** Runs an attack if one is under way or due. Returns true while it has the body. */
 function attack(run, e, ux, uy, d, dt) {
@@ -90,6 +103,22 @@ const mind = {
     walk(e, ux, uy, v, dt);
   },
   handmaid(run, e, ux, uy, d, v, dt) { walk(e, ux, uy, v, dt); },
+  bearer(run, e, ux, uy, d, v, dt) { walk(e, ux, uy, v, dt); },
+  blister(run, e, ux, uy, d, v, dt) { walk(e, ux, uy, v, dt); },
+  wife(run, e, ux, uy, d, v, dt) {
+    const dir = d > 230 ? 1 : d < 170 ? -1 : 0;
+    walk(e, ux * dir + uy * 0.3, uy * dir - ux * 0.3, v, dt);
+  },
+  under(run, e, ux, uy, d, v, dt) {
+    // Below ground nothing can touch it, and it can touch nothing. It has to come up.
+    e.st -= dt;
+    if (e.state === "walk") { e.state = "under"; e.hidden = true; e.st = 0.8; }
+    else if (e.state === "under") {
+      walk(e, ux, uy, v, dt);
+      if (d < 34 && e.st <= 0) { e.state = "rise"; e.st = e.max = 0.8; strike(run, e, { r: 42, dmg: e.dmg, ev: "erupt" }); run.events.push({ t: "dig", x: e.x, y: e.y }); }
+    } else if (e.state === "rise") { if (e.st <= 0) { e.state = "up"; e.hidden = false; e.st = e.max = 2.6; e.touchT = 0.5; } }
+    else if (e.st <= 0) { e.state = "under"; e.hidden = true; e.st = run.rng.range(1.2, 2.2); }
+  },
   still(run, e, ux, uy, d, v, dt) {
     // Watched by the lamp it does not move. The moment it is dark, it runs.
     e.state = e.lit ? "held" : "run";
@@ -161,10 +190,10 @@ function touch(run, e, d) {
 
 function separate(run) {
   for (const e of run.enemies) {
-    if (e.boss || e.dead) continue;
+    if (e.boss || e.dead || e.hidden) continue;
     let n = 0;
     run.grid.near(e.x, e.y, e.r + 14, (o) => {
-      if (o === e || o.boss || n > 5) return;
+      if (o === e || o.boss || o.hidden || n > 5) return;
       const dx = e.x - o.x, dy = e.y - o.y, rr = (e.r + o.r) * 0.86;
       const d2 = dx * dx + dy * dy;
       if (d2 >= rr * rr || d2 === 0) return;

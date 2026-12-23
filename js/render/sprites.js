@@ -94,6 +94,8 @@ export function buildSprites(scale) {
       kneeler: a(104, 96, 8, F.kneeler), chorister: a(92, 68, 8, F.chorister, { rough: 0.7 }), snuffer: a(118, 112, 8, F.snuffer), handmaid: a(130, 84, 10, F.handmaid),
       still: a(92, 100, 8, F.still, { wind: false, extra: { held: [F.still, [0, 1, 2, 3].map((held) => ({ held }))] } }),
       weeper: a(76, 90, 10, F.weeper), tub: a(158, 140, 10, F.tub, { rough: 1.6 }),
+      bearer: a(150, 128, 10, F.bearer, { rough: 1.3 }), wife: a(92, 128, 8, F.wife, { rough: 1.2 }), blister: a(96, 84, 10, F.blister, { rough: 0.8 }),
+      under: a(124, 96, 14, F.under, { wind: false, extra: { rise: [F.under, [0.25, 0.55, 0.85].map((k, i) => ({ k, p: i }))] } }),
       deacon: a(300, 236, 20, F.deacon("walk"), { rough: 2, wind: false, extra: { reach: [F.deacon("reach"), WIND.map((w) => ({ w }))], lunge: [F.deacon("reach"), HIT.map((k) => ({ a: k }))], spent: [F.deacon("spent"), beats(4)], sermon: [F.deacon("sermon"), beats(4)] } }),
       render: a(272, 220, 16, F.render(false), { rough: 2.4, walk: 6, wind: false, extra: { open: [F.render(true), [0.3, 0.7, 1, 0.85].map((w, i) => ({ w, p: i * 1.5 }))] } }),
     },

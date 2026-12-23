@@ -13,6 +13,10 @@ export const arrivals = {
   weeper: ["Weepers", "When she shows her face, move."],
   still: ["Stillfolk", "They only move in the dark."],
   tub: ["Tubs", "When the arms go up, get clear."],
+  bearer: ["Pallbearers", "The coffin is for you. Step aside."],
+  wife: ["Candlewives", "She calls the others. Put her down first."],
+  blister: ["Blisters", "Do not let them reach you full."],
+  under: ["Underfolk", "Watch the ground."],
 };
 
 export const bossCards = {
@@ -34,6 +38,10 @@ const killers = {
   still: "The Stillfolk only needed a moment of dark.",
   weeper: "She wept on you until you held your shape.",
   tub: "There was room for one more inside.",
+  bearer: "The Pallbearers had your measurements right.",
+  wife: "The Candlewife lit one for you.",
+  blister: "It had been holding that in for a long time.",
+  under: "The Underfolk wanted company.",
   deacon: "The Long Deacon reached you.",
   render: "Mother Render has put you with the others.",
   fever: "The fever finished what the dark began.",
@@ -54,6 +62,10 @@ export const bestiary = [
   ["still", "Stillfolk", "Frozen in your light. Running outside it."],
   ["weeper", "Weepers", "They keep their distance, uncover their faces, and spit hot wax."],
   ["tub", "Tubs", "Slow and enormous. Both fists come down all round them, and they open when they die."],
+  ["bearer", "Pallbearers", "They lower the coffin and run in a straight line."],
+  ["wife", "Candlewives", "They hang back and call Kneelers up out of the ground."],
+  ["blister", "Blisters", "They swell and burst. Kill one early and it bursts on the others."],
+  ["under", "Underfolk", "They dig, and come up beneath you. Hit them while they are out."],
 ];
 
 const sides = ["to the right", "below, to the right", "below", "below, to the left", "to the left", "above, to the left", "above", "above, to the right"];

@@ -16,8 +16,8 @@
 
 A night lasts eight minutes, with one boss in the middle and one at the end. You will probably not finish the first one.
 
-- **7 weapons**, each with five levels and an "anointed" form unlocked by carrying the right charm
-- **7 kinds of enemy, crowned elites and 2 bosses**, arriving in a different order each night
+- **11 weapons**, each with five levels and an "anointed" form unlocked by carrying the right charm
+- **11 kinds of enemy, crowned elites and 2 bosses**. Which ones come, and in what order, changes each night
 - **3 keepers**, 8 omens that bend the rules of a run, 3 nights of rising difficulty, and permanent upgrades bought between runs
 - Every enemy winds up before it attacks, and stopping it in time calls the blow off
 - Best runs, progress and settings are saved in the browser. **Settings → Move progress** gives you a code or a file to carry them to another device

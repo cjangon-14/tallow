@@ -17,9 +17,10 @@ const EYES = {
   kneeler: [[1, -70, 12, 0.85]], snuffer: [[6, -57, 8, 0.32]], handmaid: [[14, -28, 7, 0.9], [18, -29, 7, 0.9]],
   still: [[18, -74, 7, 1], [18, -67, 7, 1]], weeper: [[2.7, -55, 6, 0.75], [7, -55, 6, 0.75]], tub: [[7, -91, 7, 0.8], [14, -91, 7, 0.8]],
   deacon: [[-1.5, -167, 14, 1], [9.5, -167, 14, 1]], chorister: [[1, -32, 6, 0.24]],
+  bearer: [[18, -66, 6, 0.8], [23, -65, 6, 0.8]], wife: [[2, -86, 9, 1], [8.5, -86, 9, 1], [0, -30, 26, 0.32]], blister: [[0, -28, 20, 0.35]],
 };
-const TOP = { kneeler: 74, chorister: 38, snuffer: 86, handmaid: 42, still: 82, weeper: 70, tub: 102 };
-const GAIT = { chorister: 18, snuffer: 9, handmaid: 15, weeper: 7, tub: 6, deacon: 9, render: 4 }; // frames a second
+const TOP = { kneeler: 74, chorister: 38, snuffer: 86, handmaid: 42, still: 82, weeper: 70, tub: 102, bearer: 98, wife: 98 };
+const GAIT = { chorister: 18, snuffer: 9, handmaid: 15, weeper: 7, tub: 6, deacon: 9, render: 4, bearer: 9, wife: 6, blister: 15 }; // frames a second
 const at = (list, k) => list[clamp(Math.floor(k * list.length), 0, list.length - 1)];
 
 /** Which drawing something is, right now. */
@@ -30,6 +31,11 @@ function pose(e, s, time, frozen) {
     if (e.state === "reach") return at(S.reach, 1 - e.st / 0.85);
     if (e.state === "lunge") return at(S.lunge, 1 - e.st / 0.5);
     if (S[e.state]) return S[e.state][Math.floor(time * 7) % S[e.state].length];
+  }
+  if (e.type === "under") {
+    // Up through the ground, a while in the open, and down again.
+    const out = Math.min(e.max - e.st, e.st) / 0.24;
+    return e.state === "up" && out < 1 ? at(S.rise, out) : S.walk[Math.floor(time * 13 + e.phase * 3) % S.walk.length];
   }
   if (e.type === "still" && (frozen || e.state === "held")) return S.held[Math.floor(e.phase) % 4];
   if (frozen) return S.walk[Math.floor(e.phase) % S.walk.length];
@@ -71,7 +77,7 @@ export function createRenderer(canvas, sprites, settings) {
 
   function handle(e, run) {
     const p = run.player;
-    if (e.t === "hit") { if (Math.random() < 0.5) puff(e.x, e.y, 1, "#d9b469", 50, 1.8, 0.35); }
+    if (e.t === "hit") { if (e.crit) puff(e.x, e.y, 5, "#f5c46a", 130, 2.8, 0.4, 30); else if (Math.random() < 0.5) puff(e.x, e.y, 1, "#d9b469", 50, 1.8, 0.35); }
     else if (e.t === "die") {
       puff(e.x, e.y, e.boss ? 60 : e.elite ? 24 : 5, Math.random() < 0.5 ? "#c9b377" : "#5e1712", e.boss ? 190 : 85, e.elite || e.boss ? 4 : 2.4, 0.7);
       dead.push({ x: e.x, y: e.y + e.r * 0.6, type: e.type, face: e.face ?? 1, k: e.elite ? 1.5 : 1, t: 0, burn: e.boss ? 1.8 : 0.55 });
@@ -87,6 +93,11 @@ export function createRenderer(canvas, sprites, settings) {
     else if (e.t === "strike") { fx.push({ k: "strike", x: e.x, y: e.y, a: e.a, len: e.len, t: 0, life: 0.22 }); shake = Math.max(shake, 7); }
     else if (e.t === "breath") { fx.push({ k: "breath", x: e.x, y: e.y, a: e.a, len: e.len, t: 0, life: 0.34, seed: Math.random() * 9 }); }
     else if (e.t === "slam") { fx.push({ k: "slam", x: e.x, y: e.y, r: e.r, t: 0, life: 0.5 }); puff(e.x, e.y, 14, "#6b5a40", 190, 3.2, 0.55); shake = Math.max(shake, 8); }
+    else if (e.t === "pop") { fx.push({ k: "slam", x: e.x, y: e.y, r: e.r, t: 0, life: 0.4 }); fx.push({ k: "burst", x: e.x, y: e.y - 14, r: e.r, t: 0, life: 0.3 }); puff(e.x, e.y, 9, "#8c2416", 170, 3.6, 0.6, 30); puff(e.x, e.y, 5, "#e8a04a", 150, 3, 0.5, 30); shake = Math.max(shake, 4); }
+    else if (e.t === "erupt") { puff(e.x, e.y, 16, "#4a3826", 150, 3.8, 0.7, 70); shake = Math.max(shake, 5); }
+    else if (e.t === "raise") puff(e.x, e.y, 9, "#4a3826", 80, 3.2, 0.6, 40);
+    else if (e.t === "jaws") { fx.push({ k: "jaws", x: e.x, y: e.y, r: e.r, t: 0, life: 0.45 }); puff(e.x, e.y, 6, "#6d1712", 110, 2.8, 0.5, 30); }
+    else if (e.t === "stitch") { fx.push({ k: "stitch", pts: e.pts, t: 0, life: 0.34 }); for (const [x, y] of e.pts.slice(1)) puff(x, y + 14, 2, "#96200f", 70, 2.2, 0.35, 20); }
     else if (e.t === "clamp") { fx.push({ k: "clamp", x: e.x, y: e.y, r: e.r, t: 0, life: 0.4 }); puff(e.x, e.y, 5, "#2b2422", 70, 3.5, 0.7, 40); }
     else if (e.t === "spit") puff(e.x + Math.cos(e.a) * 14, e.y - 30, 5, "#e0cc92", 60, 2.4, 0.45);
     else if (e.t === "splash") { puff(e.x, e.y, 9, "#dcc88e", 110, 3, 0.5); shake = Math.max(shake, 3); }
@@ -153,7 +164,7 @@ export function createRenderer(canvas, sprites, settings) {
     const mx = W / 2 / zoom + 70, my = H / 2 / zoom;
     const a = playing ? alpha : 1;
     for (const e of run.enemies) {
-      if (e.hidden) continue;
+      if (e.hidden && e.type !== "under") continue;
       const x = mix(e.px, e.x, a), y = mix(e.py, e.y, a);
       if (Math.abs(x - cam.x) > mx + e.r || y < cam.y - my - 20 || y > cam.y + my + 170) continue;
       visible.push({ y, x, e });
@@ -167,6 +178,7 @@ export function createRenderer(canvas, sprites, settings) {
     // Shadows thrown away from the lamp: longer and thinner the further out you stand.
     for (const v of visible) {
       if (v.hero || v.c) continue;
+      if (v.e?.hidden) continue;
       const dx = v.x - px, dy = (v.py ?? v.y) - py, dist = Math.hypot(dx, dy);
       if (dist > L * 1.15 || (v.e && dawn > 0)) continue;
       const r = v.e ? v.e.r : 11, len = (r * 1.6 + dist * 0.42) * (v.e?.type === "deacon" ? 2.2 : 1), wide = r * 1.5;
@@ -221,6 +233,14 @@ export function createRenderer(canvas, sprites, settings) {
       if (x < -r || x > W + r || y < -r || y > H + r) continue;
       const fade = clamp(z.life / 0.6, 0, 1);
       if (z.kind === "salt") saltPatch(x, y, r, fade * 0.8, z.x);
+      else if (z.kind === "trap") {
+        const s = sprites.items[z.arm > 0 && z.armMax > 0.5 ? "trapshut" : "trap"], n = z.r / 46;
+        g.globalAlpha = fade * 0.3; g.strokeStyle = "#a8977a"; g.lineWidth = zoom; g.setLineDash([3 * zoom, 6 * zoom]); g.beginPath(); g.ellipse(x, y, r, r * 0.9, 0, 0, TAU); g.stroke(); g.setLineDash([]);
+        g.globalAlpha = fade; sprite(s.img, s, z.x, z.y, 1, 0.85 + n * 0.35); g.globalAlpha = 1;
+      } else if (z.kind === "ash") {
+        const k = z.life / z.max; g.globalAlpha = k * 0.5; g.fillStyle = "#1a0d07"; g.beginPath(); g.ellipse(x, y, r, r * 0.75, 0, 0, TAU); g.fill();
+        g.globalAlpha = k * 0.75; g.drawImage(sprites.spark, x - r * 0.8, y - r * 0.6, r * 1.6, r * 1.2); g.globalAlpha = 1;
+      }
       else if (z.delay > 0) {
         const k = 1 - z.delay / z.delayMax;
         g.fillStyle = "rgba(10,4,2,0.5)"; g.beginPath(); g.ellipse(x, y, r, r * 0.8, 0, 0, TAU); g.fill();
@@ -277,6 +297,7 @@ export function createRenderer(canvas, sprites, settings) {
       return;
     }
     const e = v.e, k = e.elite ? 1.5 : 1;
+    if (e.hidden) return mound(e, v.x, v.y);
     const s = sprites.enemies[e.type], img = pose(e, s, time, run.hush > 1.6 && !e.boss);
     if (dawn > 0) {
       // One by one, they lie down.
@@ -289,13 +310,33 @@ export function createRenderer(canvas, sprites, settings) {
     const breathe = e.boss ? 1 + Math.sin(time * 2.2) * 0.014 : 1;
     // Struck things flinch; things about to strike shake.
     const jolt = e.flash > 0 ? (Math.random() - 0.5) * 3 : e.state === "wind" ? Math.sin(time * 60) * 0.9 : 0;
-    sprite(e.flash > 0.06 ? struck(img) : img, s, v.x + jolt, v.y + e.r * 0.6, e.face, k * (0.7 + 0.3 * born), breathe);
+    sprite(e.flash > 0.06 && settings.flashes ? struck(img) : img, s, v.x + jolt, v.y + e.r * 0.6, e.face, k * (0.7 + 0.3 * born), breathe);
     if (e.elite) crown(e, v.x, v.y);
+  }
+
+  /** Something going past underneath: earth heaped up and turning over. */
+  function mound(e, x, y) {
+    if (dawn > 0) return;
+    const up = e.state === "rise" ? 1.35 : 1;
+    for (let i = 0; i < 9; i++) {
+      const q = i * 2.4 + e.phase, r = (i / 9) * 17 * up, j = Math.sin(time * 17 + i * 1.9) * 1.6 * up;
+      g.fillStyle = i % 3 === 0 ? "#9a7a52" : i % 3 === 1 ? "#5f482f" : "#2a1c12";
+      g.beginPath(); g.ellipse(toX(x + Math.cos(q) * r), toY(y + 6 + Math.sin(q) * r * 0.45 - (17 - r) * 0.45 + j), 7.5 * zoom * up, 4.6 * zoom * up, 0, 0, TAU); g.fill();
+    }
+    if (Math.random() < 0.12) puff(x, y, 1, "#4a3826", 45, 2.6, 0.45);
   }
 
   function crown(e, x, y) {
     const top = TOP[e.type] * 1.5 - e.r * 0.6 - 4;
     for (let i = -1; i <= 1; i++) { const s = sprites.items.candle; sprite(s.img, s, x + i * 9, y - top + Math.abs(i) * 3, 1, 0.7); }
+  }
+
+  /** The censer hangs from its chain, so it swings and never spins. */
+  function censer(b, px, py, a) {
+    const bx = mix(b.px, b.x, a), by = mix(b.py, b.y, a) - 12, hx = px + (body.face ?? 1) * 10, hy = py - 16, s = sprites.items.censer, n = 11;
+    g.fillStyle = "#6b5a3a"; g.strokeStyle = "#120b07"; g.lineWidth = 0.8 * zoom;
+    for (let i = 1; i < n; i++) { const k = i / n, sag = Math.sin(k * Math.PI) * 9; g.beginPath(); g.ellipse(toX(mix(hx, bx, k)), toY(mix(hy, by, k) + sag), 2.6 * zoom, 1.7 * zoom, i % 2, 0, TAU); g.fill(); g.stroke(); }
+    const k = b.r / 17; g.save(); g.translate(toX(bx), toY(by)); g.rotate(Math.sin(time * 14 + b.a) * 0.3); g.drawImage(s.img, (-s.w / 2) * zoom * k, (-(s.h - s.foot)) * zoom * k, s.w * zoom * k, s.h * zoom * k); g.restore();
   }
 
   function air(run, px, py, a, dt) {
@@ -304,6 +345,7 @@ export function createRenderer(canvas, sprites, settings) {
       for (let i = 0; i < s.count; i++) { const q = w.angle + (i / s.count) * TAU; sprite(im.img, im, px + Math.cos(q) * R, py + Math.sin(q) * R + 6, 1, 1); }
     }
     for (const b of run.shots) {
+      if (b.kind === "censer") { censer(b, px, py, a); continue; }
       const x = toX(mix(b.px, b.x, a)), y = toY(mix(b.py, b.y, a) - 12);
       const s = sprites.items[b.kind === "moth" ? `moth${Math.floor(time * 22 + b.w.t) % 2}` : b.kind];
       g.save(); g.translate(x, y); g.rotate(Math.atan2(b.vy, b.vx));
@@ -327,6 +369,16 @@ export function createRenderer(canvas, sprites, settings) {
         g.save(); g.translate(toX(q.x), toY(q.y)); g.scale(1, 0.92); g.globalAlpha = 1 - k; g.strokeStyle = "#120b07"; g.lineCap = "round";
         for (let i = 0; i < 11; i++) { const o = i * 0.571 + q.x, r = q.r * zoom * Math.min(1, 0.5 + k * 2); g.lineWidth = (3.5 - (i % 3)) * zoom; g.beginPath(); g.moveTo(Math.cos(o) * r * 0.2, Math.sin(o) * r * 0.2); g.lineTo(Math.cos(o + 0.13) * r * 0.6, Math.sin(o + 0.13) * r * 0.6); g.lineTo(Math.cos(o - 0.05) * r, Math.sin(o - 0.05) * r); g.stroke(); }
         g.strokeStyle = "#b29b72"; g.lineWidth = 5 * zoom * (1 - k); g.beginPath(); g.arc(0, 0, q.r * zoom * Math.sqrt(k), 0, TAU); g.stroke(); g.restore();
+      } else if (q.k === "stitch") {
+        // Drawn from hand to last body in the first third, then it fades.
+        const n = Math.max(2, Math.ceil(q.pts.length * Math.min(1, k * 3)));
+        g.lineCap = "round"; g.lineJoin = "round"; g.globalAlpha = 1 - k * k;
+        for (const [w, col] of [[4.2, "#2a0705"], [2, "#d3341d"]]) { g.lineWidth = w * zoom; g.strokeStyle = col; g.beginPath(); q.pts.slice(0, n).forEach(([x, y], i) => (i ? g.lineTo(toX(x), toY(y)) : g.moveTo(toX(x), toY(y)))); g.stroke(); }
+        g.strokeStyle = "#e6d8b4"; g.lineWidth = 1.7 * zoom;
+        for (const [x, y] of q.pts.slice(1, n)) { g.beginPath(); g.moveTo(toX(x - 5), toY(y - 5)); g.lineTo(toX(x + 5), toY(y + 5)); g.moveTo(toX(x + 5), toY(y - 5)); g.lineTo(toX(x - 5), toY(y + 5)); g.stroke(); }
+        g.globalAlpha = 1;
+      } else if (q.k === "jaws") {
+        const s = sprites.items.trapshut; g.globalAlpha = 1 - k; sprite(s.img, s, q.x, q.y + 4, 1, (q.r / 46) * (1.7 + k * 0.3)); g.globalAlpha = 1;
       } else if (q.k === "clamp") {
         g.globalAlpha = 1 - k; g.strokeStyle = "#e0ba66"; g.lineWidth = 3.5 * zoom * (1 - k * 0.7); g.beginPath(); g.ellipse(toX(q.x), toY(q.y), q.r * zoom * (1 + k * 0.4), q.r * zoom * 0.8 * (1 + k * 0.4), 0, 0, TAU); g.stroke(); g.globalAlpha = 1;
       }
@@ -348,6 +400,15 @@ export function createRenderer(canvas, sprites, settings) {
     d.drawImage(sprites.light, toX(x) / 5 - s, toY(y) / 5 - s, s * 2, s * 2);
   }
 
+  /** Calls fn once for each Burning Glass beam, with the pen already at the lamp and turned to face along it. */
+  function beams(run, fn, pen, k, px, py) {
+    if (run.status !== "play") return;
+    for (const w of run.weapons) if (w.id === "lens") {
+      const s = weaponStats(w);
+      for (let i = 0; i < s.count; i++) { pen.save(); pen.translate(toX(px) * k, toY(py - 12) * k); pen.rotate(w.angle + (i / s.count) * TAU); fn(s.len * run.stats.area * zoom * k, s.width * run.stats.area * zoom * k, i); pen.restore(); }
+    }
+  }
+
   function darkness(run, px, py, a, dt) {
     const p = run.player, L = run.light;
     // The flame is never quite steady. When it gutters it fights.
@@ -364,7 +425,9 @@ export function createRenderer(canvas, sprites, settings) {
       for (let i = 0; i < s.count; i++) { const o = w.angle + (i / s.count) * TAU; hole(px + Math.cos(o) * q, py + Math.sin(o) * q, 46, 0.75); }
     }
     let n = 0;
-    for (const b of run.shots) if (b.kind === "ember" && n++ < 40) hole(b.x, b.y, 62, 0.75);
+    for (const b of run.shots) { if (b.kind === "ember" && n++ < 40) hole(b.x, b.y, 62, 0.75); else if (b.kind === "censer") hole(b.x, b.y - 12, b.r * 4.5, 0.85); }
+    beams(run, (len, wide) => { d.globalAlpha = 0.9; d.fillStyle = "#000"; for (const m of [1, 0.55]) { d.globalAlpha = 0.6; d.beginPath(); d.moveTo(0, -wide * 0.3 * m); d.lineTo(len, -wide * 1.25 * m); d.lineTo(len * 1.06, 0); d.lineTo(len, wide * 1.25 * m); d.lineTo(0, wide * 0.3 * m); d.fill(); } }, d, 0.2, px, py);
+    for (const e of run.enemies) if (e.type === "wife") hole(e.x, e.y - 20, e.state === "wind" ? 96 : 58, 0.6);
     for (const b of run.hostile) if (n++ < 90) hole(b.x, b.y, 34, 0.75);
     for (const q of fx) if (q.k === "breath") hole(q.x + Math.cos(q.a) * q.len * 0.55, q.y + Math.sin(q.a) * q.len * 0.55 - 14, 62, 1 - q.t / q.life);
     for (const q of fx) if (q.k === "burst") hole(q.x, q.y, q.r * 1.9, 1 - q.t / q.life);
@@ -381,6 +444,10 @@ export function createRenderer(canvas, sprites, settings) {
     g.drawImage(sprites.warm, toX(px) - w, toY(py - 14) - w, w * 2, w * 2);
     for (const b of run.shots) if (b.kind === "ember") g.drawImage(sprites.spark, toX(mix(b.px, b.x, a)) - 15 * zoom, toY(mix(b.py, b.y, a) - 12) - 15 * zoom, 30 * zoom, 30 * zoom);
     for (const q of fx) if (q.k === "burst") { const r = q.r * (0.7 + q.t * 2) * zoom; g.globalAlpha = (1 - q.t / q.life) * 0.7; g.drawImage(sprites.spark, toX(q.x) - r, toY(q.y) - r, r * 2, r * 2); }
+    beams(run, (len, wide, i) => {
+      const f = g.createLinearGradient(0, 0, len, 0); f.addColorStop(0, "rgba(255,226,150,0.6)"); f.addColorStop(0.7, "rgba(255,166,70,0.36)"); f.addColorStop(1, "rgba(255,120,40,0)"); g.fillStyle = f;
+      for (const [m, k] of [[1, 0.55], [0.35, 0.8]]) { g.globalAlpha = k * (0.92 + Math.sin(time * 8 + i) * 0.08); g.beginPath(); g.moveTo(0, -wide * 0.3 * m); g.lineTo(len, -wide * m); g.lineTo(len, wide * m); g.lineTo(0, wide * 0.3 * m); g.fill(); }
+    }, g, 1, px, py);
     for (const q of fx) if (q.k === "breath") {
       // A cough of flame, widest at the far end.
       const k = q.t / q.life;
@@ -396,7 +463,7 @@ export function createRenderer(canvas, sprites, settings) {
     const L = run.light, stare = run.hush > 1.6;
     if (dawn < 0.3 && run.status !== "dead") for (const v of visible) {
       const e = v.e;
-      if (!e || !EYES[e.type]) continue;
+      if (!e || e.hidden || !EYES[e.type]) continue;
       const dist = Math.hypot(v.x - px, v.y - py);
       let k = clamp((dist - L * 0.92) / 34, 0, 1) * clamp(1 - (dist - L - 90) / 210, 0, 1) * clamp(e.age * 1.4, 0, 1);
       if (stare) k *= 1.5; else if (Math.sin(time * 1.3 + e.phase * 9) > 0.93) k = 0;

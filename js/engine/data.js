@@ -12,7 +12,7 @@ export const MAX_LEVEL = 5;
 export const MAX_ENEMIES = 420;
 
 export const BASE = {
-  hp: 100, regen: 0, speed: 132, damage: 1, haste: 1, area: 1,
+  hp: 100, regen: 0, speed: 132, damage: 1, crit: 0, slots: 0, haste: 1, area: 1,
   light: 205, pickup: 82, oilMax: 100, oilDrain: 2.1, armor: 0, xp: 1,
 };
 
@@ -103,17 +103,69 @@ export const weapons = {
     ],
     up: ["", "One more moth", "One more moth, hungrier", "One more moth", "One more moth, hungrier"],
   },
+  censer: {
+    name: "Swinging Censer", charm: "tin", evo: "thurible",
+    blurb: "Flung out on its chain, and it burns them again on the way back.",
+    levels: [
+      { cd: 1.9, dmg: 17, count: 1, speed: 400, size: 17, life: 1.15 },
+      { cd: 1.8, dmg: 22, count: 1, speed: 420, size: 20, life: 1.2 },
+      { cd: 1.7, dmg: 26, count: 2, speed: 430, size: 20, life: 1.2 },
+      { cd: 1.55, dmg: 32, count: 2, speed: 450, size: 23, life: 1.25 },
+      { cd: 1.4, dmg: 40, count: 3, speed: 460, size: 25, life: 1.3 },
+    ],
+    up: ["", "Bigger and hotter", "A second censer", "Bigger, hotter, flung further", "A third censer"],
+  },
+  traps: {
+    name: "Gin Traps", charm: "shroud", evo: "openmouth",
+    blurb: "Iron jaws left in the grass. They hold what they bite.",
+    levels: [
+      { cd: 2.2, dmg: 44, radius: 46, count: 1, hold: 0.8, life: 11, bites: 1 },
+      { cd: 2.0, dmg: 58, radius: 50, count: 1, hold: 0.9, life: 12, bites: 1 },
+      { cd: 1.95, dmg: 68, radius: 54, count: 2, hold: 1, life: 12, bites: 1 },
+      { cd: 1.75, dmg: 88, radius: 58, count: 2, hold: 1.1, life: 13, bites: 1 },
+      { cd: 1.6, dmg: 108, radius: 62, count: 3, hold: 1.2, life: 14, bites: 1 },
+    ],
+    up: ["", "Sharper, set more often", "One more trap", "Wider and much sharper", "One more trap, and they hold longer"],
+  },
+  thread: {
+    name: "Red Thread", charm: "eye", evo: "longstitch",
+    blurb: "A needle that sews one body to the next.",
+    levels: [
+      { cd: 1.5, dmg: 19, hops: 3, range: 200, hop: 105 },
+      { cd: 1.4, dmg: 23, hops: 4, range: 210, hop: 110 },
+      { cd: 1.3, dmg: 28, hops: 6, range: 220, hop: 115 },
+      { cd: 1.2, dmg: 34, hops: 8, range: 230, hop: 120 },
+      { cd: 1.05, dmg: 42, hops: 10, range: 240, hop: 125 },
+    ],
+    up: ["", "Sews one more body", "Sews two more, deeper", "Sews two more, deeper", "Sews two more, faster"],
+  },
+  lens: {
+    name: "Burning Glass", charm: "prayer", evo: "judgement",
+    blurb: "Bends your lamp into a beam that sweeps around you.",
+    levels: [
+      { count: 1, dmg: 7, len: 165, width: 13, spin: 1.5 },
+      { count: 1, dmg: 10, len: 180, width: 15, spin: 1.65 },
+      { count: 1, dmg: 14, len: 200, width: 18, spin: 1.8 },
+      { count: 2, dmg: 14, len: 205, width: 18, spin: 1.8 },
+      { count: 2, dmg: 19, len: 225, width: 21, spin: 2 },
+    ],
+    up: ["", "Longer and hotter", "Wider and hotter", "A second beam", "Longer, wider and hotter"],
+  },
 };
 
 // Anointed weapons: a level 5 weapon plus its matching charm.
 export const evolutions = {
   cinderchoir: { name: "Cinder Choir", from: "embers", blurb: "Embers burst where they land.", stats: { cd: 0.6, dmg: 28, count: 5, speed: 370, pierce: 0, burst: 52 } },
   funeraltoll: { name: "Funeral Toll", from: "bell", blurb: "The great bell. What hears it stops moving.", stats: { cd: 1.6, dmg: 62, radius: 205, knock: 150, stun: 0.7 } },
-  sextonsdue: { name: "Sexton's Due", from: "spade", blurb: "A full circle, and each swing feeds you a little.", stats: { cd: 0.72, dmg: 86, reach: 132, arc: 6.3, knock: 130, leech: 0.8 } },
-  ringofvigil: { name: "Ring of Vigil", from: "candles", blurb: "Ten candles, and a wider circle of light.", stats: { count: 10, dmg: 36, radius: 104, spin: 3.1, light: 45 } },
+  sextonsdue: { name: "Sexton's Due", from: "spade", blurb: "A full circle, and each swing feeds you a little.", stats: { cd: 0.72, dmg: 118, reach: 132, arc: 6.3, knock: 130, leech: 0.8 } },
+  ringofvigil: { name: "Ring of Vigil", from: "candles", blurb: "Ten candles, and a wider circle of light.", stats: { count: 10, dmg: 52, radius: 104, spin: 3.1, light: 45 } },
   consecrated: { name: "Consecrated Ground", from: "salt", blurb: "The ground under you is always salted.", stats: { cd: 2.0, dps: 52, radius: 78, life: 4.6, count: 3, aura: 98 } },
   crownofnails: { name: "Crown of Nails", from: "nails", blurb: "Nails in every direction at once.", stats: { cd: 0.8, dmg: 38, count: 14, speed: 470, pierce: 7, ring: true } },
   dustsaint: { name: "The Dust Saint", from: "moths", blurb: "A whole cloud of them. It knows your voice.", stats: { cd: 1.0, dmg: 25, count: 8, speed: 240, pierce: 6, life: 4.2 } },
+  thurible: { name: "The Great Thurible", from: "censer", blurb: "Four of them, and the ground smoulders where they pass.", stats: { cd: 1.3, dmg: 54, count: 4, speed: 480, size: 29, life: 1.35, trail: 34 } },
+  openmouth: { name: "The Open Mouth", from: "traps", blurb: "The jaws open again. They are still hungry.", stats: { cd: 1.7, dmg: 125, radius: 80, count: 3, hold: 1.4, life: 15, bites: 4 } },
+  longstitch: { name: "The Long Stitch", from: "thread", blurb: "Sews eighteen of them together and pulls it tight.", stats: { cd: 0.9, dmg: 56, hops: 18, range: 270, hop: 150, pull: 170 } },
+  judgement: { name: "Judgement", from: "lens", blurb: "Four beams. Nothing in the parish is hidden from them.", stats: { count: 4, dmg: 25, len: 265, width: 25, spin: 1.5, light: 25 } },
 };
 
 /* Charms (passives) ------------------------------------------------------ */
@@ -125,6 +177,10 @@ export const charms = {
   boots: { name: "Dead Man's Boots", stat: "speed", step: 11, text: "You walk faster" },
   lodestone: { name: "Lodestone", stat: "pickup", step: 24, text: "Tallow comes to you from further away" },
   rosary: { name: "Knuckle Rosary", stat: "hp", step: 16, regen: 0.25, text: "More health, and it slowly comes back" },
+  tin: { name: "Tallow Tin", stat: "oilDrain", step: -0.19, text: "The lamp burns 9% slower" },
+  shroud: { name: "Burial Shroud", stat: "taken", step: -0.06, text: "You take 6% less damage" },
+  eye: { name: "Glass Eye", stat: "crit", step: 0.08, text: "8% chance to do double damage" },
+  prayer: { name: "Skin Psalter", stat: "xp", step: 0.08, text: "8% more experience" },
 };
 
 /* Enemies ---------------------------------------------------------------- */
@@ -136,6 +192,10 @@ export const enemies = {
   still: { name: "Stillfolk", hp: 50, speed: 150, dmg: 14, r: 14, xp: 4, mass: 2 },
   weeper: { name: "Weeper", hp: 32, speed: 44, dmg: 9, r: 14, xp: 3, mass: 1 },
   tub: { name: "Tub", hp: 190, speed: 28, dmg: 19, r: 27, xp: 12, mass: 5 },
+  bearer: { name: "Pallbearer", hp: 85, speed: 46, dmg: 14, r: 18, xp: 6, mass: 3 },
+  wife: { name: "Candlewife", hp: 58, speed: 42, dmg: 8, r: 15, xp: 7, mass: 1.4 },
+  blister: { name: "Blister", hp: 22, speed: 72, dmg: 13, r: 15, xp: 2, mass: 1 },
+  under: { name: "Underfolk", hp: 46, speed: 92, dmg: 12, r: 17, xp: 4, mass: 9 },
   deacon: { name: "The Long Deacon", hp: 5000, speed: 96, dmg: 22, r: 26, xp: 60, mass: 60, boss: true },
   render: { name: "Mother Render", hp: 40000, speed: 34, dmg: 26, r: 62, xp: 0, mass: 900, boss: true },
 };
@@ -174,8 +234,8 @@ export const omens = {
 /* Nights: difficulty, each unlocked by surviving the one before ----------- */
 export const nights = [
   { name: "The First Night", text: "Hold the light until dawn.", hp: 1, dmg: 1, speed: 1, swarm: 1, stubs: 1 },
-  { name: "The Second Night", text: "They are quicker, and they remember you.", hp: 1.4, dmg: 1.25, speed: 1.08, swarm: 1.12, stubs: 1.5 },
-  { name: "The Third Night", text: "There was never a dawn. Hold anyway.", hp: 1.9, dmg: 1.5, speed: 1.14, swarm: 1.2, stubs: 2.2 },
+  { name: "The Second Night", text: "They are quicker, and they remember you.", hp: 1.6, dmg: 1.35, speed: 1.08, swarm: 1.12, stubs: 1.5 },
+  { name: "The Third Night", text: "There was never a dawn. Hold anyway.", hp: 2.7, dmg: 1.85, speed: 1.14, swarm: 1.2, stubs: 2.2 },
 ];
 
 /* The Chandlery: permanent upgrades bought with candle stubs -------------- */
@@ -187,6 +247,10 @@ export const chandlery = {
   soles: { name: "New Soles", text: "+4 walking speed", max: 4, cost: 25, mods: { speed: 4 } },
   ledger: { name: "Parish Ledger", text: "+5% experience", max: 4, cost: 35, mods: { xp: 0.05 } },
   dice: { name: "Bone Dice", text: "+1 redraw each run", max: 3, cost: 40, mods: { rerolls: 1 } },
+  hook: { name: "Shepherd's Hook", text: "Tallow comes from a little further away", max: 4, cost: 20, mods: { pickup: 10 } },
+  bandage: { name: "Boiled Linen", text: "Health slowly comes back", max: 4, cost: 35, mods: { regen: 0.12 } },
+  needle: { name: "Surgeon's Needle", text: "+2% chance of double damage", max: 4, cost: 35, mods: { crit: 0.02 } },
+  drawer: { name: "Second Drawer", text: "Carry one more charm", max: 1, cost: 160, mods: { slots: 1 } },
   relight: { name: "Relight", text: "Once per run, get back up", max: 1, cost: 180, mods: { revives: 1 } },
 };
 export const upgradeCost = (id, owned) => Math.round(chandlery[id].cost * (1 + owned * 0.8));

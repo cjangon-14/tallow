@@ -68,7 +68,7 @@ test("offers never repeat, never exceed the slots, and fall back to gifts when a
     const offers = drawOffers(r);
     assert.equal(new Set(offers.map((o) => o.kind + o.id)).size, 3);
     applyUpgrade(r, offers[0]);
-    assert.ok(r.weapons.length <= MAX_WEAPONS && r.charms.length <= MAX_CHARMS);
+    assert.ok(r.weapons.length <= MAX_WEAPONS && r.charms.length <= MAX_CHARMS + r.stats.slots);
     assert.ok(r.weapons.every((w) => w.level <= MAX_LEVEL) && r.charms.every((c) => c.level <= MAX_LEVEL));
   }
   assert.ok(upgradePool(r).length === 0 || drawOffers(r).length === 3);
@@ -124,7 +124,7 @@ function duel(type, dist, act) {
 }
 
 test("every attack winds up first, lands if you stand still, and is called off if the attacker is stopped", () => {
-  for (const [type, dist, sign] of [["kneeler", 55, "breath"], ["snuffer", 60, "clamp"], ["tub", 70, "slam"], ["chorister", 70, "snap"], ["weeper", 150, "spit"]]) {
+  for (const [type, dist, sign] of [["kneeler", 55, "breath"], ["snuffer", 60, "clamp"], ["tub", 70, "slam"], ["chorister", 70, "snap"], ["weeper", 150, "spit"], ["blister", 40, "pop"]]) {
     let wound = 0;
     const { seen } = duel(type, dist, (run, e) => { if (e.state === "wind") wound++; });
     assert.ok(wound >= 20, `${type} gives at least a third of a second of warning`);
@@ -132,6 +132,29 @@ test("every attack winds up first, lands if you stand still, and is called off i
     const stopped = duel(type, dist, (run, e) => { if (e.state === "wind") e.stun = 9; });
     assert.ok(!stopped.seen.includes(sign) && !stopped.seen.includes("hurt"), `${type} is called off`);
   }
+});
+
+test("a Pallbearer runs you down, a Candlewife calls three Kneelers, and Underfolk are only reachable above ground", () => {
+  let { seen } = duel("bearer", 160); assert.ok(seen.includes("hurt"));
+  let r = quietRun({ seed: 5 }); r.weapons = []; const w = spawnEnemy(r, "wife", 200, 0); w.cd = 0; r.player.hp = r.player.maxHp = 1e6;
+  run(r, 1.6); assert.equal(r.enemies.filter((e) => e.type === "kneeler").length, 3);
+  r = quietRun({ seed: 5 }); r.weapons = []; r.player.hp = r.player.maxHp = 1e6; const u = spawnEnemy(r, "under", 150, 0);
+  step(r, STEP); hurtEnemy(r, u, 10); assert.ok(u.hidden && u.hp === u.maxHp, "safe below");
+  let up = false; for (let i = 0; i < 400 && !up; i++) { step(r, STEP); up = u.state === "up"; }
+  assert.ok(up && !u.hidden && r.player.hp < 1e6); hurtEnemy(r, u, 10); assert.ok(u.hp < u.maxHp);
+});
+
+test("a Blister put down early hurts the others and not you", () => {
+  const r = quietRun(); r.weapons = []; const b = spawnEnemy(r, "blister", 60, 0), k = spawnEnemy(r, "tub", 90, 0), hp = r.player.hp;
+  step(r, STEP); hurtEnemy(r, b, 1e6); assert.ok(k.hp < k.maxHp); run(r, 0.1); assert.ok(r.player.hp >= hp);
+});
+
+test("the new charms do what they say, and the Second Drawer holds one more", () => {
+  const r = quietRun(), base = { ...r.stats };
+  for (const id of ["tin", "shroud", "eye", "prayer"]) applyUpgrade(r, { kind: "charm", id });
+  assert.ok(r.stats.oilDrain < base.oilDrain && r.stats.taken < 1 && r.stats.crit > 0 && r.stats.xp > 1);
+  const full = (meta) => { const q = quietRun({ meta }); for (const id of Object.keys(charms).slice(0, MAX_CHARMS)) applyUpgrade(q, { kind: "charm", id }); return upgradePool(q).some((o) => o.kind === "charm" && o.level === 1); };
+  assert.equal(full({}), false); assert.equal(full({ drawer: 1 }), true);
 });
 
 test("damage respects the moment of mercy, relight works once, then the run ends", () => {
