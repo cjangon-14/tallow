@@ -23,7 +23,7 @@ export function botInput(run, skill = 1) {
   const errands = jobSpots(run).filter((s) => run.job.state === "on" || Math.hypot(s.x - p.x, s.y - p.y) < 800), kid = run.job?.child;
   if (kid && run.job.state === "on") { errands.length = 0; errands.push({ x: kid.x, y: kid.y, hold: 60 }); }
   if (run.job?.id === "yard" || run.job?.id === "works") { errands.sort((m, n) => Math.hypot(m.x - p.x, m.y - p.y) - Math.hypot(n.x - p.x, n.y - p.y)); errands.length = Math.min(1, errands.length); for (const s of errands) s.hold = 26; }
-  for (const s of run.stalls) if (s.state === "on") { errands.length = 0; if (s.head) errands.push({ x: s.head.x, y: s.head.y }); else if (s.kind === "scales") errands.push(s.on && Math.abs(needle(s) - s.gold) < 0.1 && s.t > 0.3 ? { x: s.x + 200, y: s.y } : { x: s.x, y: s.y, hold: 16 }); break; } else if (s.state === "open" && !run.bosses.length && Math.hypot(s.x - p.x, s.y - p.y) < 900) errands.push({ x: s.x, y: s.y, hold: STAND - 14 });
+  for (const s of run.stalls) if (s.state === "on") { errands.length = 0; if (s.head) errands.push({ x: s.head.x, y: s.head.y }); else if (s.kind === "scales") errands.push({ x: s.x, y: s.y, hold: 16 }); break; } else if (s.state === "open" && !run.bosses.length && Math.hypot(s.x - p.x, s.y - p.y) < 900) errands.push({ x: s.x, y: s.y, hold: STAND - 14 });
   let best = null, bs = -Infinity;
   for (let i = 0; i <= 16; i++) {
     const a = (i / 16) * Math.PI * 2, still = i === 16;
@@ -77,7 +77,8 @@ export function botInput(run, skill = 1) {
     if (score > bs) { bs = score; best = { x: ux, y: uy }; }
   }
   // A crowd, or trouble.
-  if (run.skillT <= 0) best.skill = close.filter((e) => Math.hypot(e.x - p.x, e.y - p.y) < 115).length > 8 || (p.hp < p.maxHp * 0.4 && close.length > 2);
+  if (run.stalls.some((s) => s.kind === "scales" && s.state === "on" && s.on)) best.skill = run.stalls.some((s) => s.on && !(s.shown > 0) && s.t > 0.3 && Math.abs(needle(s) - s.gold) < 0.06);
+  else if (run.skillT <= 0) best.skill = close.filter((e) => Math.hypot(e.x - p.x, e.y - p.y) < 115).length > 8 || (p.hp < p.maxHp * 0.4 && close.length > 2);
   return best;
 }
 

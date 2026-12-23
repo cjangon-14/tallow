@@ -32,6 +32,9 @@ const dead = {
   barker: "He was paid to shout until everybody had come in. Nobody has told him that they all have.",
   galloper: "Carved in Lynn from a single block. The teeth were added later, and not by the carver.",
   juggler: "He learned with apples, then knives, then fire. He says fire is the only one that wants to be caught.",
+  verger: "He carried the iron staff in front of the coffins. When they ran out of coffins he went on walking.",
+  digger: "He measures people while they are talking to him. He has never been out by more than an inch.",
+  mute: "They were paid to stand at the door and look sorry. A shilling a day, and gloves.",
   dipped: "Forty coats, and between each one and the next she let them have a little rest.",
 };
 /** The ones that are not part of the crowd. */

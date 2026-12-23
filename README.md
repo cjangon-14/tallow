@@ -19,7 +19,7 @@ A night lasts eight minutes, with the place's own boss in the middle and the sam
 - **16 weapons**, each with a five-part bar. Every part adds something new and changes how the weapon looks. Fill it while carrying the right charm and the weapon evolves, and then there is a second, golden bar to fill
 - **8 weapon pairs** that do something extra when carried together, and grow into something stronger once both have evolved, and a **mastery** for every weapon that grows with each enemy it kills
 - **25 relics** in four rarities, from common to legendary, found in chests out in the dark, and a map to find them by. Crowned enemies carry three, and you keep two
-- **25 kinds of enemy, crowned elites and 8 bosses**, each with a second phase. Sixteen of the enemies belong to a single place, and the order they come in changes each night
+- **28 kinds of enemy, crowned elites and 8 bosses**, each with a second phase. Three of the enemies only come out after the first dawn, for anybody who thinks they can stand still. Sixteen of the enemies belong to a single place, and the order they come in changes each night
 - **5 places**, picked at random: the Churchyard, the Sunken Fen and its deep water, the Rendering House, where the floor burns, the Board School, where chalk rings keep things out, and the Martinmas Fair, where the roundabouts start by themselves
 - **Something you cannot hurt**, which walks after you until it gives up
 - **Two companions**, a dog and a child with a lantern, who help you, get better at it the more nights they come home from, and can be lost

@@ -38,6 +38,9 @@ export const blows = {
   juggler: { near: 270, wind: 0.75, hit: 1, rest: [2.8, 4.2], free: true },   // four clubs, landing one after another
   dunce: { near: 230, wind: 0.95, hit: 0.72, rest: [2.6, 4], free: true },     // turns round, and runs
   cloak: { near: 64, wind: 0.55, hit: 0.35, rest: [2.6, 4] },                  // drops over your head
+  verger: { near: 128, wind: 1, hit: 0.4, rest: [1.7, 2.6], free: true },     // brings the staff down in front of it
+  digger: { near: 560, wind: 0.7, hit: 0.35, rest: [2.1, 3.1], free: true },  // earth from a long way off, and a hole for anybody who waits
+  mute: { near: 74, wind: 0.7, hit: 0.35, rest: [3, 4.4] },                    // lays the wand on your shoulder
 };
 const CROWD = 4; // how many of the small ones may wind up at once
 
@@ -45,7 +48,23 @@ const CROWD = 4; // how many of the small ones may wind up at once
 const CLUB = 0.26;
 const strike = (run, e, o) => run.strikes.push({ src: e, ox: 0, oy: 0, x: e.x, y: e.y, t: e.st, max: e.st, by: e.type, ...o });
 
+/** Seconds in one spot before a Gravedigger starts on the hole. */
+export const LINGER = 2.2;
+/** How far a Mute's silence reaches. */
+export const HUSHED = 120;
+
 const windUp = {
+  verger(run, e) { const k = 62; strike(run, e, { ox: e.ax * k, oy: e.ay * k, r: 62 * (e.elite ? 1.2 : 1), dmg: e.dmg, ev: "slam" }); run.events.push({ t: "hoist", x: e.x, y: e.y }); },
+  digger(run, e) {
+    const p = run.player;
+    run.events.push({ t: "spade", x: e.x, y: e.y });
+    // Once he has begun it is dug, whatever becomes of him.
+    // Two spadefuls where you are and where you are going. If you have not moved for a while, he has had time to measure you.
+    const at = (x, y, r, t, ev, k = 1) => run.strikes.push({ x, y, r, t, max: t, dmg: e.dmg * k, by: "digger", ev });
+    if (run.stood > LINGER) { at(p.x, p.y, 58, 1.5, "erupt", 1.35); run.events.push({ t: "digs", x: p.x, y: p.y }); }
+    else { at(p.x + p.mx * 60, p.y + p.my * 60, 34, 1.4, "erupt"); const q = run.rng.next() * TAU; at(p.x + Math.cos(q) * 80, p.y + Math.sin(q) * 80, 34, 1.65, "erupt"); }
+  },
+  mute(run, e) { strike(run, e, { a: Math.atan2(e.ay, e.ax), len: 92, w: 11, dmg: e.dmg, ev: "stab" }); },
   kneeler(run, e) { strike(run, e, { a: Math.atan2(e.ay, e.ax), len: 78, w: 13, dmg: e.dmg, ev: "breath" }); },
   chorister() {},
   snuffer(run, e, d) { const k = Math.min(d, 62); strike(run, e, { ox: e.ax * k, oy: e.ay * k, r: 30, dmg: e.dmg, ev: "clamp" }); },
@@ -117,7 +136,7 @@ function attack(run, e, ux, uy, d, dt) {
     if ((e.st -= dt) <= 0) { e.state = "walk"; e.cd = run.rng.range(...b.rest); if (e.type === "sweep") { e.hidden = false; e.touchT = 0.5; } }
     return true;
   }
-  e.cd = (e.cd ?? run.rng.range(0, 0.8)) - dt;
+  e.cd = (e.cd ?? (e.type === "digger" ? 0.1 : run.rng.range(0, 0.8))) - dt;
   if (e.state !== "walk" || e.cd > 0 || d > b.near * (e.elite ? 1.2 : 1) || (!b.free && run.winding >= CROWD)) return false;
   if (!b.free) run.winding++;
   e.state = "wind"; e.st = e.max = b.wind * (bent(run, "sudden") ? 0.8 : 1); e.ax = ux; e.ay = uy;
@@ -142,6 +161,11 @@ export function snuffed(run, e) {
 }
 
 const mind = {
+  // It does not hurry and it does not go round anything.
+  verger(run, e, ux, uy, d, v, dt) { walk(e, ux, uy, v, dt); },
+  digger(run, e, ux, uy, d, v, dt) { const dir = d > 330 ? 1 : d < 250 ? -0.8 : 0, w = e.phase > 5 ? 1 : -1; walk(e, ux * dir - uy * 0.35 * w, uy * dir + ux * 0.35 * w, v, dt); },
+  // One of a crowd, a pace behind the front of it.
+  mute(run, e, ux, uy, d, v, dt) { walk(e, ux, uy, d < 150 ? v * 0.6 : v, dt); },
   kneeler(run, e, ux, uy, d, v, dt) {
     // They shuffle: a lurch, then a pause.
     walk(e, ux, uy, v * (0.55 + 0.9 * Math.max(0, Math.sin(e.age * 5 + e.phase))), dt);
@@ -241,6 +265,12 @@ export function stepEnemies(run, dt) {
     if (Math.abs(dx) > 3 && e.state !== "hit") e.face = dx > 0 ? 1 : -1;
     if (e.boss) { bosses[e.type](run, e, ux, uy, d, dt); touch(run, e, d); continue; }
     if (e.called > 0) { stepCalled(run, e, dt); continue; }
+    if (e.plate) {
+      e.room = Math.min(e.plate * 0.5, e.room + e.plate * dt);
+      // Only what stops everything stops this: the frost, or somebody playing at a stall.
+      if (e.steady && e.stun > 0.125) e.stun = 0;
+    }
+    if (e.type === "mute" && !(e.called > 0) && (e.veilT = (e.veilT ?? 0) - dt) <= 0) { e.veilT = 0.2; eachInCircle(run, e.x, e.y, HUSHED * (e.elite ? 1.3 : 1), (o) => { if (o.type !== "mute") o.veiled = run.t + 0.3; }); }
     if (e.stun > 0) {
       e.stun -= dt;
       if (e.state === "wind") { e.state = "walk"; e.cd = 1; }

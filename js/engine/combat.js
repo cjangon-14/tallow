@@ -8,6 +8,10 @@ import { bonusOf } from "./mastery.js";
 const TAU = Math.PI * 2;
 const MAX_R = 42; // largest non-boss radius, for grid lookups
 const MAX_DROPS = 260;
+/** How often a great one or a crowned one is carrying an unpicker: about one night in four has one. */
+export const UNPICK = { boss: 0.12, crowned: 0.03 };
+/** How much of a blow gets through to whoever is walking beside a Mute. */
+export const VEIL = 0.3;
 const UNEVEN = ["tub", "blister", "under", "melted", "sweep"];
 
 /** Minutes spent out after a dawn that should have been the end of it. */
@@ -32,6 +36,7 @@ export function spawnEnemy(run, type, x, y, extra = {}) {
     state: "walk", st: 0, face: 1, burnT: 0, phase: run.rng.next() * 10, boss: !!def.boss,
     lit: false, dead: false, ...extra,
   };
+  if (def.plate) { e.plate = hp / def.plate; e.steady = !!def.steady; e.room = e.plate * 0.5; }
   run.enemies.push(e);
   if (def.boss) run.bosses.push(e);
   return e;
@@ -69,6 +74,10 @@ export function hurtEnemy(run, e, amount, kx = 0, ky = 0, weapon = null, quiet =
   if (crit) amount *= 2;
   if (weapon && run.stats.drink) amount *= 1 + run.stats.drink * (1 - run.oil / run.stats.oilMax);
   if (weapon && e.soreT > 0) amount *= 1 + e.sore;
+  // Somebody walking beside a Mute is let off most of it, and is not moved.
+  if (e.veiled > run.t && !e.boss) { amount *= VEIL; kx = ky = 0; }
+  // Iron. So much of it gives way in a second, and no more.
+  if (e.plate) { if (e.room <= 0) { if (!quiet && !(e.rangT > run.t)) { e.rangT = run.t + 0.35; run.events.push({ t: "clank", x: e.x, y: e.y }); } return; } amount = Math.min(amount, e.room); e.room -= amount; }
   const dealt = Math.min(e.hp, amount);
   e.hp -= amount;
   if (weapon && !e.boss && e.hp < e.maxHp * run.stats.cull) e.hp = 0;
@@ -113,6 +122,8 @@ function killEnemy(run, e) {
   run.events.push({ t: "die", type: e.type, x: e.x, y: e.y, r: e.r, face: e.face, elite: !!e.elite, boss: e.boss });
   if (def.xp && !e.risen && !e.again) dropTallow(run, e.x, e.y, def.xp * (e.elite ? 6 : 1));
   if ((e.elite && !e.bare) || (e.boss && e.type !== lastOf(run) && !e.second)) run.drops.push(drop("reliquary", e.x, e.y, e.boss ? 1 : 0));
+  // Once in a long while, something to unpick a coat with. Never two between one dawn and the next.
+  if (!run.tame && run.cutLeg !== run.leg && ((e.elite && !e.bare) || (e.boss && e.type !== lastOf(run) && !e.second)) && run.rng.chance(e.boss ? UNPICK.boss : UNPICK.crowned)) { run.cutLeg = run.leg; run.drops.push(drop("unpicker", e.x + 34, e.y + 10)); }
   if (run.boons.thirst > 0) heal(run, 0.5);
   relicDeaths(run, e);
   // Judith's own. It stands up where it fell, and does not stand up twice.

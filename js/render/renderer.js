@@ -10,7 +10,7 @@ import { weaponStats, lookOf } from "../engine/upgrades.js";
 import { candleSpots } from "../engine/combat.js";
 import { struck } from "./sprites.js";
 import { HALF, DOOR, THICK, TALL, wallAt, floorOf } from "../engine/climb.js";
-import { burnt } from "../engine/ai.js";
+import { burnt, HUSHED } from "../engine/ai.js";
 import { dread } from "../engine/hunter.js";
 import { frightIds } from "./frights.js";
 import { lantern, WAITS } from "../engine/pals.js";
@@ -35,10 +35,11 @@ const EYES = {
   sweep: [[8, -44, 6, 1], [15, -44, 6, 1]], taper: [[3, -92, 24, 0.7]], dipped: [[2, -62, 6, 0.8], [8, -62, 6, 0.8]], morning: [[-12, -203, 13, 0.8], [26, -203, 13, 0.8]],
   barker: [[3, -80, 6, 0.8]], galloper: [[35, -72, 7, 1]], juggler: [[0, -82, 6, 0.8], [7, -82, 6, 0.8]], showman: [[4, -146, 10, 1], [18, -146, 10, 1], [8, -202, 34, 0.4]],
   before: [[45, -62, 26, 0.5]],
+  verger: [[16, -117, 7, 1], [23, -116, 7, 1]], digger: [[-13, -22, 22, 0.6]], mute: [[6, -92, 5, 0.7], [14, -92, 5, 0.7]],
   usher: [[9, -86, 6, 0.8], [14, -86, 6, 0.8]], cloak: [[-3, -60, 6, 1], [4, -60, 6, 1]], headmaster: [[7, -170, 10, 1], [19, -170, 10, 1]],
 };
-const TOP = { kneeler: 74, chorister: 38, snuffer: 86, handmaid: 42, still: 82, weeper: 70, tub: 102, bearer: 98, wife: 98, saint: 100, drowned: 78, stilt: 112, stoker: 82, melted: 76, sweep: 60, taper: 106, dipped: 92, usher: 100, dunce: 114, cloak: 82, barker: 98, galloper: 92, juggler: 100 };
-const GAIT = { chorister: 18, snuffer: 9, handmaid: 15, weeper: 7, tub: 6, deacon: 9, render: 4, bearer: 9, wife: 6, blister: 15, saint: 4, drowned: 9, stilt: 8, stoker: 8, melted: 7, ferryman: 6, overseer: 8, sweep: 13, taper: 9, dipped: 6, morning: 4, usher: 8, dunce: 6, cloak: 6, headmaster: 6, before: 6, barker: 8, galloper: 13, juggler: 9, showman: 6 }; // frames a second
+const TOP = { verger: 146, digger: 96, mute: 132, kneeler: 74, chorister: 38, snuffer: 86, handmaid: 42, still: 82, weeper: 70, tub: 102, bearer: 98, wife: 98, saint: 100, drowned: 78, stilt: 112, stoker: 82, melted: 76, sweep: 60, taper: 106, dipped: 92, usher: 100, dunce: 114, cloak: 82, barker: 98, galloper: 92, juggler: 100 };
+const GAIT = { verger: 5, digger: 8, mute: 5, chorister: 18, snuffer: 9, handmaid: 15, weeper: 7, tub: 6, deacon: 9, render: 4, bearer: 9, wife: 6, blister: 15, saint: 4, drowned: 9, stilt: 8, stoker: 8, melted: 7, ferryman: 6, overseer: 8, sweep: 13, taper: 9, dipped: 6, morning: 4, usher: 8, dunce: 6, cloak: 6, headmaster: 6, before: 6, barker: 8, galloper: 13, juggler: 9, showman: 6 }; // frames a second
 const at = (list, k) => list[clamp(Math.floor(k * list.length), 0, list.length - 1)];
 
 /** Which drawing something is, right now. */
@@ -70,6 +71,8 @@ function pose(e, s, time, frozen) {
 
 export function createRenderer(canvas, sprites, settings, look = {}) {
   const g = canvas.getContext("2d", { alpha: false });
+  const keyName = document.querySelector("#skill .keys"), thumbs = matchMedia("(pointer: coarse)");
+  const pressing = () => (thumbs.matches && !document.body.classList.contains("pad") ? "the skill button" : keyName?.textContent || "Space");
   const dark = document.createElement("canvas"), d = dark.getContext("2d");
   let land = sprites.land("yard"), features = [], stepped = null, foot = 1, prints = [];
   let W = 1, H = 1, dpr = 1, quality = 1, zoom = 1, time = 0;
@@ -93,7 +96,7 @@ export function createRenderer(canvas, sprites, settings, look = {}) {
   function note([title, line, rgb], low = false) { if (low) notes = []; notes = [{ low, title: title.replaceAll("0", "O"), line, rgb, t: 0 }, ...notes].slice(0, W < 680 || H < 480 ? 1 : 3); }
   /** Outlined, so it can be read over anything. */
   function words(s, x, y, font, fill, edge) { g.font = font; g.lineJoin = "round"; g.lineWidth = edge; g.strokeStyle = "rgba(8,4,2,.9)"; g.strokeText(s, x, y); g.fillStyle = fill; g.fillText(s, x, y); }
-  const loose = (d) => boons[d.kind] || ["oil", "broth", "lure", "passing"].includes(d.kind);
+  const loose = (d) => boons[d.kind] || ["oil", "broth", "lure", "passing", "unpicker"].includes(d.kind);
   function signs(run, px, py, dt) {
     g.textAlign = "center"; g.textBaseline = "alphabetic";
     if (run.status !== "dead") for (const d of run.drops) {
@@ -138,7 +141,10 @@ export function createRenderer(canvas, sprites, settings, look = {}) {
       if (stains.length > 130) stains.shift();
       if (e.boss || e.elite) corpseLights.push({ x: e.x, y: e.y, t: 1.4, r: e.boss ? 380 : 170 });
       if (e.boss) shake = Math.max(shake, 18);
-    } else if (e.t === "swing") fx.push({ k: "swing", a: e.a, arc: e.arc, r: e.reach, look: e.k ?? 0, t: 0, life: 0.24 });
+    } else if (e.t === "clank") puff(e.x, e.y - 40, 3, "#ffd58a", 150, 1.8, 0.28, 30);
+    else if (e.t === "spade") puff(e.x + 10, e.y, 8, "#4a3826", 130, 3.2, 0.7, 90);
+    else if (e.t === "digs") { puff(e.x, e.y, 12, "#4a3826", 70, 3.2, 1.2, 20); shake = Math.max(shake, 3); }
+    else if (e.t === "swing") fx.push({ k: "swing", a: e.a, arc: e.arc, r: e.reach, look: e.k ?? 0, t: 0, life: 0.24 });
     else if (e.t === "toll") { fx.push({ k: "toll", x: e.x, y: e.y, r: e.r, t: 0, life: e.big ? 0.7 : 0.45, big: e.big, bell: e.bell }); if (e.big) shake = Math.max(shake, 5); }
     else if (e.t === "bolt") { fx.push({ k: "bolt", x: e.x, y: e.y, pts: e.pts, r: e.r, look: e.k, seed: Math.random() * 9, t: 0, life: 0.3 }); puff(e.x, e.y, 5, "#bcd0ff", 130, 2.2, 0.4, 60); if (e.r) shake = Math.max(shake, 3); }
     else if (e.t === "grab") puff(e.x, e.y, 7, "#2f2740", 80, 3, 0.5, 50);
@@ -386,6 +392,7 @@ export function createRenderer(canvas, sprites, settings, look = {}) {
     if (run.dash) puff(run.player.x, run.player.y + 6, 3, "#8a7350", 110, 3.4, 0.5, 20);
     for (const s of stains) { const w = 70 * s.s * zoom; g.drawImage(sprites.stain, toX(s.x) - w / 2, toY(s.y) - w / 2, w, w); }
     zones(run);
+    if (dawn <= 0) hushed(run);
     marks(run, 1);
 
     // Collect what is on screen, sorted from back to front.
@@ -473,6 +480,15 @@ export function createRenderer(canvas, sprites, settings, look = {}) {
         for (let i = -2; i <= 2; i++) { g.lineWidth = (i % 2 ? 1.3 : 2) * zoom; g.beginPath(); g.moveTo(6 * zoom, i * s.w * 0.22 * zoom); g.lineTo(s.len * k * (1 - Math.abs(i) * 0.05) * zoom, i * s.w * 0.46 * zoom); g.stroke(); }
       }
       g.restore();
+    }
+  }
+
+  /** The ground a Mute has made quiet: everything on it is hard to hurt. */
+  function hushed(run) {
+    for (const e of run.enemies) if (e.type === "mute" && !e.dead) {
+      const x = toX(e.x), y = toY(e.y + e.r * 0.6), r = HUSHED * (e.elite ? 1.3 : 1) * zoom; if (x < -r || x > W + r || y < -r || y > H + r) continue;
+      g.globalAlpha = 0.34; g.fillStyle = "#0b0710"; g.beginPath(); g.ellipse(x, y, r, r * 0.92, 0, 0, TAU); g.fill();
+      g.globalAlpha = 0.6; g.strokeStyle = "#8d7aa6"; g.lineWidth = 1.6 * zoom; g.setLineDash([3 * zoom, 8 * zoom]); g.lineDashOffset = -time * 9; g.beginPath(); g.ellipse(x, y, r, r * 0.92, 0, 0, TAU); g.stroke(); g.setLineDash([]); g.globalAlpha = 1;
     }
   }
 
@@ -712,15 +728,18 @@ export function createRenderer(canvas, sprites, settings, look = {}) {
     if (j?.state === "on" || (j && !settings.map)) for (const s of jobSpots(run)) edge(s.x, s.y, "#ffcf7a");
     if (!settings.map) for (const s of run.stalls) if (s.state === "open") edge(s.x, s.y, "#e0a04a");
     for (const s of run.stalls) if (s.state === "on") {
-      const X = toX(s.x), Y = Math.max(66 + 25 * zoom, toY(s.y - (s.kind === "shy" ? 150 : 126))), w = 74 * zoom, h = 13 * zoom;
+      const X = toX(s.x), Y = Math.max(78 + 25 * zoom, toY(s.y - (s.kind === "shy" ? 150 : 126))), w = 74 * zoom, h = 13 * zoom;
       g.save(); g.textAlign = "center"; g.textBaseline = "middle"; g.lineJoin = "round";
       if (s.kind === "scales") {
         g.fillStyle = "#120805"; g.fillRect(X - w - 4 * zoom, Y - h / 2 - 4 * zoom, w * 2 + 8 * zoom, h + 8 * zoom); g.fillStyle = "#5d3a26"; g.fillRect(X - w, Y - h / 2, w * 2, h);
         g.fillStyle = "#f3c14f"; g.fillRect(X - w + (s.gold - BAND / 2) * w * 2, Y - h / 2, BAND * w * 2, h);
-        const n = X - w + needle(s) * w * 2; g.fillStyle = "#fff6e0"; g.strokeStyle = "#120805"; g.lineWidth = 2 * zoom; g.beginPath(); g.moveTo(n, Y + h * 0.7); g.lineTo(n - 6 * zoom, Y - h * 1.1); g.lineTo(n + 6 * zoom, Y - h * 1.1); g.closePath(); g.stroke(); g.fill();
+        const n = X - w + (s.shown > 0 ? s.at : needle(s)) * w * 2; g.fillStyle = s.shown > 0 ? (s.good ? "#9fe08a" : "#ff7a5c") : "#fff6e0"; g.strokeStyle = "#120805"; g.lineWidth = 2 * zoom; g.beginPath(); g.moveTo(n, Y + h * 0.7); g.lineTo(n - 6 * zoom, Y - h * 1.1); g.lineTo(n + 6 * zoom, Y - h * 1.1); g.closePath(); g.stroke(); g.fill();
       }
-      const say = s.kind === "shy" ? `${s.won} down, ${HEADS - s.n} to come` : s.on ? `${s.won} right. Go ${Math.min(GOES, s.n + 1)} of ${GOES}` : `${s.won} right. Step back on`;
-      g.font = `${Math.max(14, 17 * zoom)}px Fell, Georgia, serif`; g.strokeStyle = "rgba(10,5,3,.9)"; g.lineWidth = 4; g.fillStyle = "#ffe6b0"; const ty = Y - 25 * zoom; g.strokeText(say, X, ty); g.fillText(say, X, ty); g.restore();
+      const say = s.kind === "shy" ? `${s.won} down, ${HEADS - s.n} to come` : s.on || s.shown > 0 ? `${s.won} right. Go ${Math.min(GOES, s.n + (s.shown > 0 ? 0 : 1))} of ${GOES}` : `${s.won} right. Step back on`;
+      g.font = `${Math.max(14, 17 * zoom)}px Fell, Georgia, serif`; g.strokeStyle = "rgba(10,5,3,.9)"; g.lineWidth = 4; g.fillStyle = "#ffe6b0"; const ty = Y - 25 * zoom; g.strokeText(say, X, ty); g.fillText(say, X, ty);
+      // Which button it is, on whatever is being played with.
+      if (s.kind === "scales" && s.on) { const tell = s.shown > 0 ? (s.good ? "On the gold" : "Missed") : `Press ${pressing()}`, by = Y + 27 * zoom; g.font = `${Math.max(16, 21 * zoom)}px "Pirata One", serif`; g.fillStyle = s.shown > 0 && !s.good ? "#ff9a80" : "#fff3cf"; g.strokeText(tell, X, by); g.fillText(tell, X, by); }
+      g.restore();
     }
     if (run.juggle) {
       // Everything he has caught so far, going round.
@@ -1070,7 +1089,7 @@ export function createRenderer(canvas, sprites, settings, look = {}) {
     const pad = 30, top = Math.min(150, H * 0.24), low = Math.min(W < 680 ? 170 : 110, H * 0.24);
     for (const it of [...run.drops, ...run.sites.filter((s) => !s.used), ...(run.hap?.lamps ?? []).filter((l) => !l.lit).map((l) => ({ ...l, kind: "lamp" }))]) {
       const place = !!sprites.sites[it.kind] || it.kind === "lamp";
-      if (!place && it.kind !== "poorbox" && it.kind !== "reliquary" && it.kind !== "cursebox" && it.kind !== "leaf" && it.kind !== "oldlamp") continue;
+      if (!place && it.kind !== "poorbox" && it.kind !== "reliquary" && it.kind !== "cursebox" && it.kind !== "leaf" && it.kind !== "oldlamp" && it.kind !== "unpicker") continue;
       const x = toX(it.x), y = toY(it.y - 14);
       if (x > 8 && x < W - 8 && y > 8 && y < H - 8) continue;
       // Slide it in along the line from the middle of the screen until it fits.

@@ -168,6 +168,13 @@ export function createAudio(settings) {
       if (every("die", 0.055)) { strikeOf("kill", { gain: 0.21, pan, rate: 1 + Math.min(row.kill, 40) * 0.004, vary: 0.1 }); dip(0.5, 0.22); if (Math.random() < 0.13) tone({ type: "sawtooth", f: rnd(170, 260), to: rnd(80, 120), dur: 0.36, gain: 0.03, a: 0.04, pan, send: 0.7 }); } },
     throw: () => every("throw", 0.12) && hiss({ f: 900, to: 420, q: 1.4, dur: 0.14, gain: 0.3 }),
     nails: () => every("nails", 0.12) && [0, 0.025].forEach((at) => tone({ type: "triangle", f: rnd(2100, 2700), to: 1500, dur: 0.08, gain: 0.035, at })),
+    // The late ones. Iron that does not give, a mace going up, a spade going in, and earth that is about to.
+    clank: (e, pan) => every("clank", 0.16) && [523, 811, 1190].forEach((f, i) => tone({ type: "triangle", f: f * rnd(0.96, 1.04), to: f * 0.97, dur: 0.22 - i * 0.05, gain: 0.05 - i * 0.012, a: 0.003, pan, send: 0.3 })),
+    hoist: (e, pan) => { if (every("hoist", 0.25)) { [0, 0.16, 0.33].forEach((at) => tone({ type: "sawtooth", f: 74 + at * 60, to: 92 + at * 80, dur: 0.24, gain: 0.07, a: 0.06, at, pan, send: 0.3 })); bell(98, 0.06, 1.6, pan, 0.2); } },
+    spade: (e, pan) => every("spade", 0.2) && [0, 0.3].forEach((at) => { hiss({ f: 900, to: 320, q: 1.4, dur: 0.22, gain: 0.3, a: 0.03, at, pan }); tone({ type: "triangle", f: 480, to: 390, dur: 0.12, gain: 0.05, at, pan }); }),
+    digs: () => { hiss({ kind: "lowpass", f: 150, to: 420, dur: 1.4, gain: 0.3, a: 0.9 }); tone({ f: 48, to: 70, dur: 1.4, gain: 0.18, a: 0.8 }); },
+    // Four stitches, one after another, and something small dropped on the floor.
+    unpicked: () => { [0, 0.12, 0.23, 0.33].forEach((at) => hiss({ f: 1900, to: 1200, q: 5, dur: 0.06, gain: 0.4, a: 0.004, at })); hiss({ kind: "lowpass", f: 900, to: 300, dur: 0.3, gain: 0.2, a: 0.06, at: 0.42 }); tone({ type: "triangle", f: 390, to: 210, dur: 0.14, gain: 0.14, at: 0.7 }); },
     swing: () => every("swing", 0.1) && hiss({ f: 340, to: 1300, q: 1.1, dur: 0.2, gain: 0.24, a: 0.05 }),
     toll: (e) => every("toll", 0.2) && bell(e.big ? 98 : 262, e.big ? 0.2 : 0.075, e.big ? 3.6 : 1.7),
     salt: () => every("salt", 0.2) && hiss({ kind: "highpass", f: 4200, dur: 0.26, gain: 0.045, a: 0.03 }),
@@ -410,6 +417,56 @@ export function createAudio(settings) {
     sounds[e.t](e, pan);
   }
 
+  const clicks = (list, f, gain, pan, q = 7, dur = 0.035) => list.forEach((at) => hiss({ f: f * rnd(0.85, 1.15), q, dur, gain, at, pan, send: 0.3 }));
+  /** A throat with nobody's words in it. */
+  function throat(f, to, dur, gain, pan, vowel = 620, at = 0) {
+    const t = ctx.currentTime + at, o = ctx.createOscillator(), x = filter("bandpass", vowel, 3.4), g = ctx.createGain(), w = ctx.createOscillator(), wg = ctx.createGain();
+    o.type = "sawtooth"; o.frequency.setValueAtTime(f, t); o.frequency.linearRampToValueAtTime(to, t + dur); w.frequency.value = rnd(4, 7); wg.gain.value = f * 0.02; w.connect(wg); wg.connect(o.frequency);
+    env(g, t, gain, dur * 0.3, dur); o.connect(x); x.connect(g); g.connect(out(pan, 0.5)); count(o); o.start(t); w.start(t); o.stop(t + dur + 0.05); w.stop(t + dur + 0.05);
+  }
+  /** What each of them sounds like when it is only walking about. One at a time, from wherever it is. `v` is louder when it is close. */
+  const murmurs = {
+    kneeler: (v, p) => [0, 0.42, 0.78].forEach((at, i) => throat([98, 104, 92][i], [101, 98, 87][i], 0.4, 0.22 * v, p, 420, at)),                 // the same three words
+    chorister: (v, p) => clicks([0, 0.05, 0.1, 0.15, 0.2, 0.25], 2300, 0.45 * v, p),                                                          // teeth
+    snuffer: (v, p) => { tone({ type: "triangle", f: 392, to: 370, dur: 0.7, gain: 0.05 * v, a: 0.2, pan: p, send: 0.6 }); hiss({ f: 520, to: 300, q: 2, dur: 0.6, gain: 0.16 * v, a: 0.2, pan: p }); }, // breathing into a bell
+    handmaid: (v, p) => { clicks([0, 0.07, 0.17, 0.22], 1500, 0.4 * v, p); [0.1, 0.24].forEach((at) => tone({ type: "triangle", f: rnd(1500, 1900), to: 1300, dur: 0.09, gain: 0.025 * v, at, pan: p })); },   // knuckles, and her keys
+    weeper: (v, p) => [0, 0.34, 0.6].forEach((at, i) => throat(340 - i * 22, 262 - i * 14, 0.3, 0.12 * v, p, 900, at)),                            // trying not to
+    still: (v, p) => { hiss({ kind: "lowpass", f: 1500, to: 500, dur: 0.12, gain: 0.3 * v, pan: p }); clicks([0, 0.34], 1100, 0.45 * v, p, 4, 0.05); },    // a shutter
+    tub: (v, p) => [0, 0.2, 0.52].forEach((at) => tone({ f: rnd(62, 84), to: rnd(110, 150), dur: 0.22, gain: 0.1 * v, a: 0.05, at, pan: p })),      // something moving about in there
+    bearer: (v, p) => [0, 0.17, 0.5].forEach((at) => { tone({ f: 168, to: 112, dur: 0.09, gain: 0.26 * v, a: 0.003, at, pan: p, send: 0.4 }); clicks([at], 700, 0.2 * v, p, 3); }), // knocking, from inside the lid
+    wife: (v, p) => { hiss({ f: 2100, to: 900, q: 1.2, dur: 0.24, gain: 0.2 * v, a: 0.02, pan: p }); throat(247, 233, 0.8, 0.09 * v, p, 760, 0.2); },     // a match, and a tune
+    blister: (v, p) => [0, 0.11, 0.19, 0.33].forEach((at) => tone({ f: rnd(200, 290), to: rnd(330, 430), dur: 0.07, gain: 0.12 * v, a: 0.01, at, pan: p })),
+    under: (v, p) => [0, 0.16, 0.34].forEach((at) => hiss({ kind: "lowpass", f: rnd(260, 400), to: 120, dur: 0.12, gain: 0.26 * v, a: 0.02, at, pan: p })),
+    saint: (v, p) => hiss({ kind: "lowpass", f: 380, to: 210, dur: 0.9, gain: 0.14 * v, a: 0.3, pan: p, send: 0.4 }),                              // stone on stone
+    drowned: (v, p) => { throat(110, 82, 0.8, 0.16 * v, p, 360); [0.1, 0.3, 0.44, 0.6].forEach((at) => tone({ f: rnd(260, 380), to: rnd(420, 600), dur: 0.06, gain: 0.08 * v, at, pan: p })); },
+    stilt: (v, p) => { clicks([0, 0.09], 1300, 0.5 * v, p, 6, 0.05); throat(208, 156, 0.36, 0.12 * v, p, 1100, 0.16); },
+    stoker: (v, p) => { hiss({ f: 1100, to: 500, q: 1.2, dur: 0.34, gain: 0.22 * v, a: 0.06, pan: p }); hiss({ kind: "lowpass", f: 500, to: 900, dur: 0.4, gain: 0.16 * v, a: 0.12, at: 0.4, pan: p }); }, // a shovel, and what it feeds
+    melted: (v, p) => [0, 0.26, 0.4].forEach((at) => hiss({ kind: "lowpass", f: 620, to: 180, dur: 0.18, gain: 0.3 * v, a: 0.03, at, pan: p })),
+    usher: (v, p) => { [0, 0.28].forEach((at) => tone({ f: 330, to: 210, dur: 0.05, gain: 0.2 * v, a: 0.002, at, pan: p, send: 0.4 })); throat(131, 123, 0.3, 0.12 * v, p, 700, 0.5); }, // a cane on a desk, and somebody's surname
+    dunce: (v, p) => throat(196, 185, 0.9, 0.1 * v, p, 480),
+    cloak: (v, p) => hiss({ kind: "lowpass", f: 700, to: 260, dur: 0.6, gain: 0.13 * v, a: 0.2, pan: p }),
+    barker: (v, p) => [0, 0.16, 0.34].forEach((at, i) => throat(175 + i * 18, 156 + i * 12, 0.18, 0.18 * v, p, 980, at)),
+    galloper: (v, p) => { [0, 0.12, 0.24].forEach((at) => tone({ f: 190, to: 120, dur: 0.06, gain: 0.2 * v, a: 0.003, at, pan: p })); tone({ type: "triangle", f: 392, to: 380, dur: 0.4, gain: 0.05 * v, a: 0.05, at: 0.3, pan: p, send: 0.6 }); },
+    juggler: (v, p) => [330, 415, 392].forEach((f, i) => throat(f, f * 0.94, 0.13, 0.1 * v, p, 1200, i * 0.13)),
+    sweep: (v, p) => [0, 0.13, 0.27].forEach((at) => hiss({ f: 1200, to: 800, q: 1.5, dur: 0.1, gain: 0.2 * v, a: 0.03, at, pan: p })),
+    taper: (v, p) => hiss({ kind: "lowpass", f: 420, to: 1000, dur: 0.6, gain: 0.14 * v, a: 0.2, pan: p }),
+    dipped: (v, p) => { throat(87, 78, 0.8, 0.16 * v, p, 300); hiss({ kind: "lowpass", f: 420, to: 160, dur: 0.4, gain: 0.24 * v, a: 0.1, pan: p }); },
+    verger: (v, p) => { [0, 0.62].forEach((at) => { tone({ f: 74, to: 44, dur: 0.24, gain: 0.2 * v, a: 0.004, at, pan: p }); tone({ type: "triangle", f: 640, to: 600, dur: 0.16, gain: 0.04 * v, at: at + 0.02, pan: p, send: 0.4 }); }); }, // two iron steps
+    digger: (v, p) => { throat(123, 110, 0.34, 0.14 * v, p, 520); hiss({ f: 800, to: 300, q: 1.4, dur: 0.24, gain: 0.26 * v, a: 0.04, at: 0.4, pan: p }); },
+    mute: (v, p) => { dip(0.45, 0.8); tone({ f: 58, to: 55, dur: 1.1, gain: 0.05 * v, a: 0.4, pan: p }); },                                       // everything else, a little quieter
+  };
+  let talkT = 2, lastTalk = null;
+  /** Whoever is nearest that has not just had a turn. A phone has room for fewer. */
+  function talk(run, dt) {
+    if ((talkT -= dt) > 0) return;
+    talkT = phone ? rnd(2.2, 3.8) : rnd(1.1, 2.4);
+    if (voices > MANY * 0.6) return;
+    let who = null, best = 420;
+    for (const e of run.enemies) { if (e.dead || e.hidden || e.boss || !murmurs[e.type]) continue; const d = Math.hypot(e.x - run.player.x, e.y - run.player.y) + (e.type === lastTalk ? 260 : 0) - (e.elite ? 80 : 0); if (d < best) { best = d; who = e; } }
+    if (!who) return;
+    lastTalk = who.type; const d = Math.hypot(who.x - run.player.x, who.y - run.player.y); murmurs[who.type](0.35 + 0.65 * Math.max(0, 1 - d / 420), (who.x - run.player.x) / 260);
+  }
+
   /** Somebody else's feet, a little behind yours. When you stop, they need one more step to notice. */
   let followT = 0, pace = 0, went = 0;
   function walkers(run, dt) {
@@ -431,6 +488,7 @@ export function createAudio(settings) {
     set(wind, quiet ? 0 : 0.17 - tension * 0.05, quiet ? 0.06 : 0.9);
     set(dread, quiet ? 0 : live ? Math.pow(tension, 1.7) * 0.085 : 0.004, quiet ? 0.05 : 1.1);
     if (live) walkers(run, dt);
+    if (live && !quiet && !run.hush) talk(run, dt);
     set(ring, quiet ? 0.0045 : 0, 0.25);
     if (!live) return;
 

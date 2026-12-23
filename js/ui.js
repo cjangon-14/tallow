@@ -159,6 +159,13 @@ export function createUi({ store, sprites, act }) {
   const settingRows = () => controlRows() + soundRows() + sightRows();
   const onGround = () => `<div class="ground">${Object.entries(text.pickups).map(([id, [name, line]]) => `<div ${boons[id] ? `style="--c:${boons[id].rgb}"` : ""}><canvas data-fig="items:${id}"></canvas><p><b>${zero(name)}</b><span class="long">${line}</span><span class="short">${text.inShort[id]}</span></p></div>`).join("")}</div>`;
 
+  /** What there is to press under a charm, for somebody carrying an unpicker. Asked twice, and it says what would be lost. */
+  function cutOut(run, c, mine) {
+    if (!(run.unpickers > 0)) return "";
+    if (cutting !== c.id) return `<button data-mat="skin" class="btn cut" type="button" data-do="unpick:${c.id}">Cut it out (${num(run.unpickers)})</button>`;
+    const lost = mine?.evolved ? `${evolutions[mine.evolved].name} stays evolved.` : mine ? `<strong>${weapons[mine.id].name} still needs this to evolve.</strong>` : "";
+    return `<p class="warn">All ${c.level > 1 ? `${zero(c.level)} levels of it are` : "of it is"} lost, and the pocket is empty again. ${lost}</p><div class="row"><button data-mat="skin" class="btn cut" type="button" data-do="cut:${c.id}">Cut it out</button><button class="btn bare" type="button" data-do="item:${item}">Leave it</button></div>`;
+  }
   /** Everything carried, as a row of marks with one of them explained. */
   function bag(run) {
     const k = keepers[run.keeper], turned = k.paths.find((p) => p.id === run.path);
@@ -172,7 +179,7 @@ export function createUi({ store, sprites, act }) {
       }),
       ...(run.pal && run.pal.state !== "lost" ? [{ icon: "", art: `<canvas class="icon art" data-fig="pals:${run.pal.id}"></canvas>`, name: pals[run.pal.id].name, kind: "Your companion", line: `${pals[run.pal.id].text}.`, more: [...learns[run.pal.id].slice(0, run.pal.rank ?? 0), "If your companion goes down, stand close by for a moment to help"] }] : []),
       { icon: k.skill.id, cls: "skill", name: k.skill.name, kind: `Your skill, ready every ${Math.round(k.skill.cd * Math.max(0.4, 1 - run.stats.quick))} seconds`, line: `${k.skill.text}.`, more: turned ? [`<strong>${turned.name}.</strong> ${turned.text}`] : [] },
-      ...run.charms.map((c) => { const w = Object.values(weapons).find((x) => x.charm === c.id); return { icon: c.id, bar: bar(c.level), name: charms[c.id].name, kind: "Charm", line: `${comesTo(charms[c.id].text, c.level)}.`, more: [helps(c.id, run), w ? `Evolves ${w.name} into ${evolutions[w.evo].name} once its bar is full` : ""] }; }),
+      ...run.charms.map((c) => { const w = Object.values(weapons).find((x) => x.charm === c.id), mine = run.weapons.find((x) => weapons[x.id].charm === c.id); return { extra: cutOut(run, c, mine), icon: c.id, bar: bar(c.level), name: charms[c.id].name, kind: "Charm", line: `${comesTo(charms[c.id].text, c.level)}.`, more: [helps(c.id, run), mine?.evolved ? `It has already turned ${w.name} into ${evolutions[w.evo].name}, and that is for good` : w ? `Evolves ${w.name} into ${evolutions[w.evo].name} once its bar is full` : ""] }; }),
       ...run.vows.map((id) => ({ icon: vows[id].icon, name: vows[id].name, kind: "A vow you swore", line: `${vows[id].text}.`, more: [] })),
       ...[...run.relics].sort((a, b) => RANKS.indexOf(relics[b.id].rarity) - RANKS.indexOf(relics[a.id].rarity)).map((r) => { const d = relics[r.id]; return { icon: r.id, badge: r.n > 1 ? `×${r.n}` : "", rarity: d.rarity, name: d.name, kind: `${rarities[d.rarity].name} relic`, line: `${comesTo(d.text, r.n)}.`, more: [d.cost ?? "", helps(r.id, run)] }; }),
     ];
@@ -186,11 +193,11 @@ export function createUi({ store, sprites, act }) {
       return `<div class="${w ? "mine" : ""}"><span class="grows">${armArt(id, w && !w.evolved ? w.level : 1, null)}<i aria-hidden="true"></i>${armArt(id, MAX_LEVEL, d.evo)}</span><p><b>${d.name}</b><strong>${w?.evolved ? "Has become" : "Becomes"} ${e.name}</strong>${w?.evolved ? "" : `${tick(w?.level >= MAX_LEVEL, w ? (w.level >= MAX_LEVEL ? "Bar full" : `Fill its bar (${zero(w.level)} of ${MAX_LEVEL})`) : "Take it, and fill its bar")}${tick(charm, `${icon(d.charm)}${charm ? `You have ${c.name}` : locked ? `Needs ${c.name}, still locked` : `Needs ${c.name}`}`)}`}${tick(other && w, `Pairs with ${weapons[mate].name} to make ${p.name}`)}</p></div>`;
     }).join("")}</div>`;
   }
-  let tab = "items", item = 0, page = 0;
+  let tab = "items", item = 0, page = 0, cutting = null;
   const panels = {
     items(run) {
       const all = bag(run), x = all[item] ?? all[0];
-      return `<div class="bag ${all.length > 28 ? "full" : ""}"><div class="marks2">${all.map((o, i) => `<button type="button" class="${o.cls ?? ""}" ${o.rarity ? `data-rarity="${o.rarity}"` : ""} aria-pressed="${o === x}" aria-label="${o.name}" data-do="item:${i}">${o.art ?? icon(o.icon)}${o.bar ?? ""}${o.badge ? `<b>${zero(o.badge)}</b>` : ""}</button>`).join("")}</div><div class="about" role="status" ${x.rarity ? `data-rarity="${x.rarity}"` : ""}><h2>${x.name}</h2><small>${x.kind}</small><p>${x.line}</p>${x.more.filter(Boolean).map((l) => `<p class="soft">${l}${/[.!?>]$/.test(l) ? "" : "."}</p>`).join("")}</div></div>`;
+      return `<div class="bag ${all.length > 28 ? "full" : ""}"><div class="marks2">${all.map((o, i) => `<button type="button" class="${o.cls ?? ""}" ${o.rarity ? `data-rarity="${o.rarity}"` : ""} aria-pressed="${o === x}" aria-label="${o.name}" data-do="item:${i}">${o.art ?? icon(o.icon)}${o.bar ?? ""}${o.badge ? `<b>${zero(o.badge)}</b>` : ""}</button>`).join("")}</div><div class="about" role="status" ${x.rarity ? `data-rarity="${x.rarity}"` : ""}><h2>${x.name}</h2><small>${x.kind}</small><p>${x.line}</p>${x.more.filter(Boolean).map((l) => `<p class="soft">${l}${/[.!?>]$/.test(l) ? "" : "."}</p>`).join("")}${x.extra ?? ""}</div></div>`;
     },
     pickups: () => onGround(),
     evolve: (run) => evolving(run),
@@ -349,7 +356,8 @@ export function createUi({ store, sprites, act }) {
     pause(run, go) {
       if (!go) { tab = "items"; item = 0; page = 0; }
       if (go?.tab) tab = go.tab;
-      if (go?.item) item = Number(go.item);
+      cutting = go?.cutting ?? null;
+      if (go?.item !== undefined) item = Number(go.item);
       if (go?.page) page = Number(go.page);
       const tabs = [["items", "Items"], ["evolve", "Evolve"], ["pickups", "Pickups"], ...(run.read?.length ? [["pages", "Pages"]] : []), ["sound", "Sound"], ["options", "Options"]];
       show(`<div data-mat="leather" class="sheet wide paused"><header><h1>${run.practice ? "Practice" : "Paused"}</h1><p class="soft">${places[run.place].name}, ${nights[run.nightIndex].name.toLowerCase()}. Level ${run.level}, ${run.kills} killed.${run.omen ? ` Omen: ${omens[run.omen].name}.` : ""}</p></header>
@@ -532,7 +540,7 @@ export function createUi({ store, sprites, act }) {
         <p><strong>Poor boxes</strong> are scattered in the dark, and the map shows where. Rattling means another has turned up. Each one holds a <strong>relic</strong>: common, rare, epic or legendary. Relics stack and last until the night ends. Some boxes are watched.</p>
         <p>Some boxes are nailed shut and <strong>cursed</strong>. They show you what they give and what they take, and you can leave them alone.</p>
         <p><strong>Four things cannot be killed</strong>: ${Object.values(terrors).map((t) => t.name).join(", ")}. Each one tells you what to do when it comes. Do that, and it leaves.</p>
-        <p>When you level up you can <strong>redraw</strong> all three cards, or <strong>banish</strong> one so that it is not offered again that night. If your light goes out, your lamp stays where you fell, with the best relic you had. You can go back for it.</p>
+        <p>When you level up you can <strong>redraw</strong> all three cards, or <strong>banish</strong> one so that it is not offered again that night. Very rarely, a crowned enemy or a boss drops an <strong>unpicker</strong>, which cuts one charm out of your coat from the pause menu. A weapon that has already evolved stays evolved without its charm. If your light goes out, your lamp stays where you fell, with the best relic you had. You can go back for it.</p>
         <h2>On the ground</h2><p>Walk into these to pick them up. The glowing ones make you stronger for a few seconds.</p>${onGround()}
         <p>Reach the dawn and you can go in, or <strong>stay out</strong>: another eight minutes, somewhere else, with everything you are carrying. Do it as many times as you can.</p>
         <h2>Places worth walking to</h2><p>Stand still inside the ring until it closes. The map shows where they are.</p><div class="cast">${Object.entries(siteKinds).map(([id, s]) => `<div><canvas data-fig="sites:${id}"></canvas><p><b>${s.name}</b>${s.text}</p></div>`).join("")}</div>

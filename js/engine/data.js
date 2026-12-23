@@ -304,6 +304,11 @@ export const enemies = {
   barker: { name: "Barker", hp: 62, speed: 44, dmg: 12, r: 14, xp: 4, mass: 1.7 },
   galloper: { name: "Galloper", hp: 70, speed: 118, dmg: 12, r: 16, xp: 4, mass: 2.4 },
   juggler: { name: "Juggler", hp: 54, speed: 54, dmg: 12, r: 13, xp: 4, mass: 1.3 },
+  // These only come out after the first dawn, for anybody still standing about. `late` is what keeps them out of an ordinary night.
+  // `plate` is how many seconds it takes to get through one, however hard it is hit. Nothing stuns or pushes the ones that are `steady`.
+  verger: { name: "Iron Verger", hp: 230, speed: 50, dmg: 15, r: 22, xp: 14, mass: 60, late: true, plate: 6, steady: true },
+  digger: { name: "Gravedigger", hp: 110, speed: 58, dmg: 13, r: 15, xp: 8, mass: 2.4, late: true, plate: 4.5 },
+  mute: { name: "Mute", hp: 150, speed: 46, dmg: 12, r: 14, xp: 9, mass: 2.6, late: true },
   showman: { name: "The Showman", hp: 5600, speed: 52, dmg: 22, r: 36, xp: 60, mass: 100, boss: true },
   deacon: { name: "The Long Deacon", hp: 5000, speed: 96, dmg: 22, r: 26, xp: 60, mass: 60, boss: true },
   ferryman: { name: "The Ferryman", hp: 5200, speed: 50, dmg: 22, r: 34, xp: 60, mass: 90, boss: true },

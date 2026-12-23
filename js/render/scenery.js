@@ -94,6 +94,8 @@ export const items = {
     blob(g, C.brassDark, [[-6, -16], [5, -16], [6, -5], [0, -1], [-6, -5]]); blob(g, C.brass, [[-1, -15], [4, -15], [4, -6], [0, -3]]); oval(g, C.hole, 0, -11, 1.8); line(g, C.hole, 1.6, [0, -10], [0, -6]);
     curve(g, C.blood, 2, [-8, -23], [-9, -16], [-8, -9]);
   },
+  // For taking out stitches. It is very sharp, and somebody has been taking out their own.
+  unpicker(g) { oval(g, "rgba(0,0,0,.4)", 0, 3, 17, 4); g.save(); g.translate(0, -13); g.rotate(0.62); limb(g, C.woodDark, [[0, 21], [0, 3]], 8.5, 7); limb(g, C.raw, [[0.6, 20], [0.6, 4]], 5, 4); for (const y of [7, 12, 17]) line(g, C.woodDark, 1.2, [-3, y], [3.6, y]); line(g, C.brass, 6, [0, 2], [0, -1]); line(g, C.ironDark, 4.6, [0, -2], [0, -11]); line(g, "#d8d0bd", 2.2, [0.5, -2], [0.5, -11]); curve(g, C.ironDark, 4.4, [0, -10], [0, -17], [6, -24]); curve(g, "#eee6d2", 2, [0.4, -10], [0.6, -17], [6, -23.4]); curve(g, C.ironDark, 4, [0, -10], [-3, -14], [-7, -15]); oval(g, "#b3231a", -7, -15.5, 2.8); g.restore(); curve(g, "#e8dfc4", 1.4, [12, -30], [20, -20], [9, -9], [17, 0], [6, 5]); },
   // The one you had last time. Whoever dropped it has not quite let go.
   oldlamp(g) {
     blob(g, C.skinDark ?? C.skinMid, [[-30, 5], [-16, -2], [-2, 1], [-4, 7], [-18, 9]]); blob(g, C.skinMid, [[-26, 3], [-14, -1], [-3, 1], [-12, 5]]); line(g, C.linenDark, 9, [-32, 5], [-24, 4]);
@@ -193,7 +195,7 @@ export function groundTile(size, look = {}) {
   const layers = [[4, 0.42], [9, 0.26], [23, 0.18], [64, 0.14]].map(([n, a]) => ({ n, a, v: Float32Array.from({ length: n * n }, () => r.next()) })), ease = (t) => t * t * (3 - 2 * t);
   const wet = { n: 6, v: Float32Array.from({ length: 36 }, () => r.next()) };
   const at = ({ n, v }, x, y) => { const fx = (x / size) * n, fy = (y / size) * n, ix = Math.floor(fx), iy = Math.floor(fy), tx = ease(fx - ix), ty = ease(fy - iy), a = v[(iy % n) * n + (ix % n)], b = v[(iy % n) * n + ((ix + 1) % n)], e = v[((iy + 1) % n) * n + (ix % n)], f = v[((iy + 1) % n) * n + ((ix + 1) % n)]; return a + (b - a) * tx + (e - a) * ty + (a - b - e + f) * tx * ty; };
-  for (let y = 0; y < size; y++) for (let x = 0; x < size; x++) { let v = 0; for (const l of layers) v += at(l, x, y) * l.a; const m = at(wet, x, y), k = 0.42 + v * 0.95 + (r.next() - 0.5) * 0.09, blood = Math.max(0, m - 0.74) * 1.2 * gore, i = (y * size + x) * 4; d[i] = rgb[0] * k * (1 - blood * 0.1); d[i + 1] = rgb[1] * k * Math.max(0.2, 1 - blood * 1.6); d[i + 2] = rgb[2] * k * Math.max(0.2, 1 - blood * 1.4); d[i + 3] = 255; }
+  for (let y = 0; y < size; y++) for (let x = 0; x < size; x++) { let v = 0; for (const l of layers) v += at(l, x, y) * l.a; const m = at(wet, x, y), k = 0.42 + v * 0.95 + (r.next() - 0.5) * 0.09, blood = Math.min(0.44, Math.max(0, m * 0.72 + at(layers[2], x, y) * 0.17 + at(layers[3], x, y) * 0.19 - 0.76) * 3) * Math.min(1.25, gore), i = (y * size + x) * 4; d[i] = rgb[0] * k * (1 - blood * 0.62); d[i + 1] = rgb[1] * k * Math.max(0.2, 1 - blood * 1.6); d[i + 2] = rgb[2] * k * Math.max(0.2, 1 - blood * 1.4); d[i + 3] = 255; }
   g.putImageData(img, 0, 0);
   const wrap = (x, y, m, fn) => { for (const ox of [0, x < m ? size : x > size - m ? -size : null]) for (const oy of [0, y < m ? size : y > size - m ? -size : null]) if (ox !== null && oy !== null) fn(x + ox, y + oy); };
   floor?.(g, r, size, wrap);
@@ -201,6 +203,11 @@ export function groundTile(size, look = {}) {
   for (let i = 0; i < blades; i++) { const x = r.next() * size, y = r.next() * size, h = r.range(3, 10), l = r.range(-5, 5), col = r.pick(grass); wrap(x, y, 14, (u, v) => curve(g, col, 1, [u, v], [u + l * 0.2, v - h * 0.7], [u + l, v - h])); }
   for (let i = 0; i < stones; i++) { const x = r.next() * size, y = r.next() * size, a = r.range(1.4, 4.4); wrap(x, y, 8, (u, v) => { oval(g, "rgba(8,5,4,0.7)", u - 0.8, v + 1.3, a * 1.1, a * 0.75); oval(g, "#5a5142", u, v, a, a * 0.66); oval(g, "#7b705a", u + a * 0.25, v - a * 0.2, a * 0.4, a * 0.22); }); }
   for (let i = 0; i < leaves; i++) { const x = r.next() * size, y = r.next() * size, a = r.next() * TAU; wrap(x, y, 10, (u, v) => { oval(g, r.chance(0.5) ? "#3b2415" : "#4a2f18", u, v, 4, 1.8, a); line(g, "#1d120b", 0.6, [u - Math.cos(a) * 4, v - Math.sin(a) * 4], [u + Math.cos(a) * 4, v + Math.sin(a) * 4]); }); }
+  // Tallow, wherever somebody stood too long with a candle. It never quite washes out.
+  for (let i = 0; i < 9; i++) {
+    const x = r.next() * size, y = r.next() * size, n = r.range(5, 12), q = r.next() * 9, stub = i % 3 === 0, pts = Array.from({ length: 9 }, (_, k) => { const b = (k / 9) * TAU, l = n * (1 + Math.sin(b * 3 + q) * 0.28); return [Math.cos(b) * l * 1.4, Math.sin(b) * l * 0.72]; });
+    wrap(x, y, 30, (u, v) => { g.globalAlpha = 0.34; blob(g, "#1a100a", pts.map(([p, o]) => [u + p * 1.08, v + o * 1.1 + 1.2])); g.globalAlpha = 0.3; blob(g, C.waxMid, pts.map(([p, o]) => [u + p, v + o])); g.globalAlpha = 0.26; blob(g, C.wax, pts.map(([p, o]) => [u + p * 0.6 + 1.5, v + o * 0.55 - 0.8])); g.globalAlpha = 0.75; if (stub) candle(g, u, v, 4 + n * 0.3, 3.4, false); g.globalAlpha = 1; });
+  }
   for (let i = 0; i < 7; i++) { const x = r.next() * size, y = r.next() * size, a = r.next() * 3; wrap(x, y, 14, (u, v) => bone(g, u, v, a, 11, 1.7)); }
   return c;
 }

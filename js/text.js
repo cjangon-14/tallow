@@ -43,6 +43,9 @@ export const arrivals = {
   cloak: ["Lost Coats", "Do not let one drop over your head. It slows you."],
   barker: ["Barkers", "When one shouts, everybody near him hurries. Get him first."],
   galloper: ["Gallopers", "They cannot stop and they cannot turn quickly. Let them go by."],
+  verger: ["Iron Vergers", "Nothing pushes them back and nothing stops them. Move."],
+  digger: ["Gravediggers", "Do not stand in one place. They are measuring you."],
+  mute: ["Mutes", "Whoever walks beside one is hard to hurt. Kill it first."],
   juggler: ["Jugglers", "The clubs come down in a line, one after another. Step off the line."],
 };
 
@@ -115,6 +118,9 @@ const killers = {
   barker: "The Barker had been calling you for some time.",
   galloper: "The Galloper did not see you. It does not have to.",
   juggler: "You were the one he dropped.",
+  verger: "The Iron Verger did not even slow down.",
+  digger: "The Gravedigger had your measurements. You held still for him.",
+  mute: "The Mute was very sorry for your loss.",
   showman: "The Showman thanks you for coming. Please leave by the way you came in.",
   before: "The One Before wanted its lamp back.",
   listener: "The Listener heard you.",
@@ -236,6 +242,9 @@ export const bestiary = [
   ["barker", "Barkers", "They hang back and shout. It hurts in a line, and hurries everybody standing near them.", "fair"],
   ["galloper", "Gallopers", "They run straight past you and come round again. They can only hurt you by touching you.", "fair"],
   ["juggler", "Jugglers", "They throw four clubs that land one after another, along a line that goes through you.", "fair"],
+  ["verger", "Iron Vergers", "Only after the first dawn. However hard you hit one it takes six seconds to fall, and nothing pushes or stuns it.", "late"],
+  ["digger", "Gravediggers", "Only after the first dawn. They throw earth from a long way off, and dig a hole under anybody who stands still.", "late"],
+  ["mute", "Mutes", "Only after the first dawn. Everybody near one takes a third of the damage and cannot be pushed.", "late"],
   ["sweep", "Sweeps", "They jump up out of sight and come down where you were going. Watch for the shadow.", "chimney"],
   ["taper", "Wicks", "They burn down as they walk, and get faster. They throw their fire in a line.", "chimney"],
   ["dipped", "The Dipped", "They come up out of the wax, which heals them. They fall on whoever is in front.", "chimney"],
@@ -323,6 +332,7 @@ export const pickups = {
   broth: ["Bone Broth", "Heals 28 health"],
   lure: ["Candle Hand", "Pulls in all the XP on the ground"],
   passing: ["Passing Bell", "Kills everything near you, and hurts bosses"],
+  unpicker: ["Unpicker", "Rare. Cuts one charm out of your coat, from the pause menu"],
   tallow: ["Tallow", "XP, and a little oil for your lamp"],
   poorbox: ["Poor Box", "A chest. Gives you one relic"],
   reliquary: ["Reliquary", "A chest with three relics. Keep two of them"],
@@ -334,11 +344,12 @@ export const oldlamp = {
   found: "It is yours. Your hand is still on the handle.",
 };
 /** In a word or two, for the pause menu on a small screen. */
+export const unpicker = ["An unpicker", "Your charms are sewn into your coat. Pause, choose one, and you can cut it out."];
 export const inShort = {
   ...Object.fromEntries(Object.entries(boons).map(([id, b]) => [id, `For ${b.lasts} seconds`])),
   shield: "Blocks 3 hits", thirst: "Kills heal you", freeze: "Enemies stop",
   oil: "Fills your lamp", broth: "Heals 28 health", lure: "Pulls in all XP", passing: "Kills all near you", tallow: "XP and some oil",
-  poorbox: "One relic", reliquary: "Keep 2 of 3 relics", cursebox: "Relic at a price",
+  unpicker: "Removes a charm", poorbox: "One relic", reliquary: "Keep 2 of 3 relics", cursebox: "Relic at a price",
 };
 /** The same, for the things that come and go during a night. */
 export function told(e) {

@@ -49,10 +49,12 @@ export const swarmTarget = (run) => {
   return (12 + 21 * m + 1.9 * m * m) * (1 + 0.03 * past(run)) * ease(run, 0.85) * run.night.swarm * run.stats.swarm;
 };
 
+/** The most there may be of each of the late ones at a time. One more of each with every dawn. */
+const latest = (run, type) => ({ verger: 3, digger: 2, mute: 3 }[type] + run.leg);
 function pickType(run) {
   const bag = [["kneeler", 10], ["chorister", run.t > 32 ? 6 + run.t / 60 : 0]];
-  const weight = { snuffer: 2.2, handmaid: 2.4, weeper: 1.6, still: 1.8, tub: 0.8, bearer: 1.2, wife: 0.6, blister: 2, under: 1, saint: 0.7, drowned: 1.9, stilt: 1.4, stoker: 1.9, melted: 2.1, sweep: 1.4, taper: 1.9, dipped: 1.8, usher: 1.9, dunce: 1.6, cloak: 1.6, barker: 1.3, galloper: 1.5, juggler: 1.7 };
-  for (const j of run.plan.joins) if (run.t >= j.at) bag.push([j.type, weight[j.type]]);
+  const weight = { verger: 0.55, digger: 0.8, mute: 0.7, snuffer: 2.2, handmaid: 2.4, weeper: 1.6, still: 1.8, tub: 0.8, bearer: 1.2, wife: 0.6, blister: 2, under: 1, saint: 0.7, drowned: 1.9, stilt: 1.4, stoker: 1.9, melted: 2.1, sweep: 1.4, taper: 1.9, dipped: 1.8, usher: 1.9, dunce: 1.6, cloak: 1.6, barker: 1.3, galloper: 1.5, juggler: 1.7 };
+  for (const j of run.plan.joins) if (run.t >= j.at && !(enemies[j.type].late && run.enemies.filter((e) => e.type === j.type).length >= latest(run, j.type))) bag.push([j.type, weight[j.type]]);
   let r = run.rng.next() * bag.reduce((a, b) => a + b[1], 0);
   for (const [type, w] of bag) if ((r -= w) <= 0) return type;
   return "kneeler";
@@ -195,7 +197,7 @@ export function stepDirector(run, dt) {
   if (!d.render && now >= NIGHT_LENGTH) { d.render = true; bossIn(run, lastOf(run)); company(run, lastOf(run)); if (bent(run, "mothers") && !sworn(run, "two")) later(run, 14, "another", { type: run.rng.pick(GREAT) }); }
   while (run.plan.elites.length && run.t >= run.plan.elites[0]) {
     run.plan.elites.shift();
-    const types = ["kneeler", "chorister", ...run.plan.joins.filter((j) => run.t >= j.at && !["tub", "still", "blister", "under", "sweep"].includes(j.type)).map((j) => j.type)];
+    const types = ["kneeler", "chorister", ...run.plan.joins.filter((j) => run.t >= j.at && !["tub", "still", "blister", "under", "sweep", "mute"].includes(j.type)).map((j) => j.type)];
     const type = run.rng.pick(types);
     const a = run.rng.next() * TAU;
     spawnEnemy(run, type, ...outside(run, a, type), { elite: true });
@@ -350,7 +352,7 @@ function gifts(run, dt) {
   const d = run.director, p = run.player;
   if ((d.giftT -= dt) > 0) return;
   d.giftT = run.rng.range(15, 22);
-  const loose = run.drops.filter((x) => x.kind !== "tallow" && x.kind !== "reliquary" && x.kind !== "poorbox" && x.kind !== "cursebox" && x.kind !== "leaf" && x.kind !== "oldlamp" && !BOONS[x.kind]);
+  const loose = run.drops.filter((x) => x.kind !== "tallow" && x.kind !== "reliquary" && x.kind !== "poorbox" && x.kind !== "cursebox" && x.kind !== "leaf" && x.kind !== "oldlamp" && x.kind !== "unpicker" && !BOONS[x.kind]);
   if (loose.length >= 4) {
     const far = loose.find((x) => Math.hypot(x.x - p.x, x.y - p.y) > 900);
     if (!far) return;

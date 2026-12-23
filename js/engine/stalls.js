@@ -9,9 +9,9 @@ const TAU = Math.PI * 2;
 export const STAND = 46, WATCH = 330, HEADS = 10, GOES = 3, BAND = 0.17, HIT = 27;
 export const stalls = {
   shy: { name: "Knock Them Down", text: "Ten heads, one at a time. Run over each before it goes down. Six wins a prize.", win: 6, great: 9 },
-  scales: { name: "Guess Your Weight", text: "Step off the scales while the needle is on the gold. Two out of three wins a prize.", win: 2, great: 3 },
+  scales: { name: "Guess Your Weight", text: "Press the skill button while the needle is on the gold. Two out of three wins a prize.", win: 2, great: 3 },
 };
-const LONGEST = 45, AGAIN = 40;
+const LONGEST = 45, AGAIN = 40, SHOWN = 0.7;
 
 function place(run, kind) {
   const p = run.player; let x, y;
@@ -23,6 +23,12 @@ function place(run, kind) {
   run.stalls.push({ kind, x, y, state: "open", k: 0, n: 0, won: 0, t: 0, met: false });
 }
 
+/** Stops the needle, for somebody standing on the scales. True if that is what the press was for. */
+export function weigh(run) {
+  const s = run.stalls.find((q) => q.kind === "scales" && q.state === "on" && q.on);
+  if (s) s.press = true;
+  return !!s;
+}
 /** Where the needle is, from 0 to 1 and back again. It gets quicker with every go. */
 export const needle = (s) => { const u = (s.t * (0.42 + s.n * 0.1)) % 2; return u < 1 ? u : 2 - u; };
 const aim = (run, s) => { s.gold = run.rng.range(0.16, 0.84); s.on = false; };
@@ -42,14 +48,18 @@ const play = {
     return false;
   },
   scales(run, s, dt) {
+    // Long enough to see where it stopped.
+    if (s.shown > 0) { s.press = false; if ((s.shown -= dt) > 0) return false; if (s.n >= GOES) return true; aim(run, s); }
     const p = run.player, on = Math.hypot(p.x - s.x, p.y - s.y) < STAND;
     if (on && !s.on) { s.on = true; s.t = 0; }
     if (!s.on) return false;
-    if (on) { s.t += dt; return false; }
+    // Stepping off counts as a press too, as it always has.
+    if (on && !s.press) { s.t += dt; return false; }
+    s.press = false; s.at = needle(s);
     const good = Math.abs(needle(s) - s.gold) < BAND / 2 + 0.02; s.n++; if (good) s.won++;
     run.events.push({ t: "weighed", x: s.x, y: s.y, good, n: s.won, of: GOES });
-    aim(run, s);
-    return s.n >= GOES;
+    s.shown = SHOWN; s.good = good;
+    return false;
   },
 };
 
@@ -66,7 +76,7 @@ export function stepStalls(run, dt) {
       if (!s.met) { s.met = true; run.events.push({ t: "stallmet", kind: s.kind }); }
       // Long enough to read what it is, the first time.
       if ((s.k += dt / (s.read ? 1.1 : 3)) < 1) continue;
-      Object.assign(s, { state: "on", n: 0, won: 0, t: 0, left: LONGEST, read: true, head: null, wait: 1.1 }); aim(run, s);
+      Object.assign(s, { state: "on", press: false, shown: 0, n: 0, won: 0, t: 0, left: LONGEST, read: true, head: null, wait: 1.1 }); aim(run, s);
       run.events.push({ t: "stall", kind: s.kind, x: s.x, y: s.y });
       continue;
     }

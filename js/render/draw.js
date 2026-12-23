@@ -99,6 +99,9 @@ export function finish(src, scale, rough = 1, front = 1) {
   const n = Math.round((w * h) / (scale * scale) / 34 * rough ** 0.3);
   for (let i = 0; i < n; i++) { const k = rand.next(), x = (front ? k * k : k) * w * 0.8, y = rand.next() * h, l = rand.range(2, 5.5) * scale; g.moveTo(x, y); g.lineTo(x + l * 0.75, y - l * 0.6); }
   g.stroke();
+  // Roundness: the side away from the lamp falls off in two soft steps, and the side towards it has a sheen, because it is all tallow underneath.
+  const turn = (dx, dy, col, k) => { const t = canvas(w, h), q = t.getContext("2d"); q.drawImage(shape, 0, 0); q.globalCompositeOperation = "source-in"; q.fillStyle = col; q.fillRect(0, 0, w, h); q.globalCompositeOperation = "destination-out"; q.drawImage(shape, dx * scale, dy * scale); g.globalAlpha = k; g.drawImage(t, 0, 0); g.globalAlpha = 1; };
+  turn(2.6, -2.4, "#0b0406", 0.42); turn(5.6, -4.6, "#160709", 0.26); if (front) turn(-3.4, 2.6, "#ffd9a0", 0.13);
   // Rim of lamplight.
   const rim = canvas(w, h), r = rim.getContext("2d"); r.drawImage(shape, 0, 0); r.globalCompositeOperation = "source-in"; r.fillStyle = "#ffcf8a"; r.fillRect(0, 0, w, h);
   r.globalCompositeOperation = "destination-out"; r.drawImage(shape, (front ? -1.5 : -0.5) * scale, 1.1 * scale);

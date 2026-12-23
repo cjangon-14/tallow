@@ -3,6 +3,18 @@
 To release a version: add a section here, then change the number in `js/version.js` and `package.json`. Players read this in the game, so run `npm run offline` afterwards.
 Fixes raise the last number (1.0.1), new content the middle one (1.1.0), and a big overhaul the first (2.0.0).
 
+## 3.8.0 (24 December 2026)
+
+- Three new enemies come out after the first dawn. The Iron Verger cannot be pushed or stunned, and takes six seconds to bring down however hard you hit it. The Gravedigger throws earth from far away, and digs a hole under you if you stand still. The Mute protects everybody walking near it, so kill it first
+- Standing still no longer keeps you safe after the first dawn, however strong your weapons are
+- Unpickers: a rare drop from crowned enemies and bosses. Each one cuts one charm out of your coat, from the pause menu, and leaves the pocket empty. The charm's levels are lost. A weapon that has already evolved stays evolved
+- Guess Your Weight has a button. Stand on the scales and press Space, A or Cross, or the skill button on a phone, while the needle is on the gold. The screen tells you which one. Pressing it there does not use your skill
+- Every enemy looks rounder and more solid. Some carry more of who they used to be: hoops on the Tubs, an apron and cap on the Handmaids, a photographer's stand on the Stillfolk, hymn numbers on the Choristers
+- Every ordinary enemy makes a sound of its own as it walks about, from wherever it is
+- The ground has dried blood, spilled tallow and candle ends on it
+- Daily nights and weekly challenges that had already begun do not get the new enemies or unpickers
+- A night you had left unfinished cannot be carried on after this update. It pays what it had earned
+
 ## 3.7.0 (24 December 2026)
 
 - Four new horrors come for you during the night: the Listener, the Tall One, Something Has Your Feet, and It Has Your Lamp. You cannot kill any of them. Each one tells you what to do about it, and doing it is always enough

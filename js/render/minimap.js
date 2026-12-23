@@ -82,7 +82,7 @@ export function createMinimap(canvas, sprites, settings) {
     g.fill(); g.globalAlpha = 1;
     for (const d of run.drops) {
       if (d.kind === "tallow") continue;
-      const q = plot(d.x - p.x, d.y - p.y), chest = d.kind === "poorbox" || d.kind === "reliquary" || d.kind === "cursebox" || d.kind === "leaf" || d.kind === "oldlamp";
+      const q = plot(d.x - p.x, d.y - p.y), chest = d.kind === "poorbox" || d.kind === "reliquary" || d.kind === "cursebox" || d.kind === "leaf" || d.kind === "oldlamp" || d.kind === "unpicker";
       if (chest) item(d.kind, q, q.out ? 18 : 25, time);
       else if (boons[d.kind]) { const s = 4 + Math.sin(time * 5) * 0.7; g.fillStyle = "#1a0b04"; g.beginPath(); g.arc(q.x, q.y, s + 1.6, 0, TAU); g.fill(); g.fillStyle = `rgb(${boons[d.kind].rgb})`; g.beginPath(); g.arc(q.x, q.y, s, 0, TAU); g.fill(); }
       else if (!q.out) { g.fillStyle = "#1a0b04"; g.fillRect(q.x - 3.2, q.y - 3.2, 6.4, 6.4); g.fillStyle = "#f3cf7a"; g.fillRect(q.x - 2, q.y - 2, 4, 4); }

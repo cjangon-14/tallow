@@ -2,7 +2,7 @@
 import { relics, RANKS } from "./engine/relics.js";
 import { VERSION } from "./version.js";
 import { keepRelics } from "./engine/upgrades.js";
-import { createRun, step, choose, reroll, banish, canBanish, kept, closeReliquary, answer, stayOut, choosePath, stubsEarned, STEP } from "./engine/world.js";
+import { createRun, step, choose, reroll, banish, canBanish, kept, closeReliquary, answer, stayOut, choosePath, stubsEarned, unpick, STEP } from "./engine/world.js";
 import { MAX_WEAPONS, omens, keepers, chandlery, wares, panes, coats, trails, spentOn, upgradeCost, nights } from "./engine/data.js";
 import { places, placeIds } from "./engine/places.js";
 import { lying } from "./engine/leaves.js";
@@ -407,6 +407,9 @@ function act(name, value, el) {
   else if (name === "reteach") { store.taught.length = 0; store.settings.hints = true; save(store); el.textContent = "They will be back tonight"; el.disabled = true; }
   else if (name === "carry") ui.screens.carry(toCode(store));
   else if (name.endsWith("code")) carry(name);
+  // Asked twice, because it cannot be sewn back.
+  else if (name === "unpick") { if (mode === "paused" && run.unpickers > 0) { ui.screens.pause(run, { cutting: value }); refocus(`cut:${value}`); } }
+  else if (name === "cut") { if (mode === "paused" && unpick(run, value)) { audio.play({ t: "unpicked" }); keepNight(run); ui.screens.pause(run, { item: 0 }); refocus("item:0"); } }
   else if (["tab", "item", "page"].includes(name)) { if (mode === "paused") { ui.screens.pause(run, { [name]: value }); refocus(`${name}:${value}`); } }
   else if (name === "resume") resume();
   else if (name === "abandon") { if (!el.dataset.sure) { el.dataset.sure = "1"; el.textContent = "Sure? Press again"; return; } run.status = "dead"; run.by = "fever"; finish(); }
@@ -671,6 +674,8 @@ function present(e) {
   else if (e.t === "box") say(`Something rattles in a box, ${text.side(e.a)}`, 3400);
   else if (e.t === "cursed") say(`Something is scratching at a lid, ${text.side(e.a)}`, 3400);
   else if (e.t === "take" && e.kind === "leaf") ui.caption(`A torn page. ${touch ? "Tap pause" : "Pause"} to read it, or wait until the night is over`, 4600);
+  else if (e.t === "take" && e.kind === "unpicker") ui.card(text.unpicker, 5200);
+  else if (e.t === "digs" && !run.dugUnder) { run.dugUnder = true; ui.caption("The ground is giving way under you. Move", 2400); }
   else if (e.t === "site") ui.caption(text.siteLines[e.kind], 3000);
   else if (e.t === "hap") ui.card([happenings[e.id].name, happenings[e.id].text], 4200);
   else if (e.t === "called" || e.t === "occupied" || e.t === "refused") ui.caption(text[e.t], 3000);

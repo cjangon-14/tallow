@@ -47,6 +47,8 @@ export function chorister(g, { p, w, a }) {
   for (const x of [-6, -2, 3]) line(g, C.linenDark, 0.8, [x, -24], [x * 1.4, -9]);
   blob(g, C.blood, [[-5, -29], [6, -29], [6, -20], [3, -10], [0, -17], [-3, -13], [-4, -21]]); blob(g, C.raw, [[-1, -28], [4, -28], [3.5, -19], [1, -21]]);
   flesh(g, [[4, -25], [11 + a * 6, -17 - a * 5], [13 - s * 7 + a * 12, gy - a * 15]], 3.2, 1.8); hand(g, C.skin, 13 - s * 7 + a * 12, gy - 1 - a * 15, a ? -0.1 : 1.1, 6.5, 5, 1.1, 1.1);
+  // Its number from the hymn board, pinned on.
+  poly(g, C.hole, [[-9.4, -21], [-2.4, -22], [-1.8, -13.4], [-8.8, -12.6]]); poly(g, "#cdbf98", [[-8.6, -20.2], [-3.1, -21], [-2.6, -14.2], [-8, -13.4]]); line(g, C.hole, 1.3, [-6.4, -19], [-6, -15]); line(g, C.hole, 1.3, [-4.4, -19.2], [-4, -15.2]);
   // A pleated ruff, still clean on one side.
   for (let i = 0; i < 9; i++) { const k = (i / 8) * Math.PI; oval(g, i % 2 ? C.linen : C.linenMid, 0.5 - Math.cos(k) * 9, -27.5 + Math.sin(k) * 2.6, 2.4, 3, -Math.cos(k) * 0.5); }
   g.save(); g.translate(1, -31); g.rotate(0.24 + s * 0.12 + a * 0.55); const open = 1 + w * 0.2 + a * 0.4;
@@ -93,12 +95,18 @@ export function handmaid(g, { p, w, a }) {
   blob(g, C.skinDark, [[-18, -17 + y], [-16, -31 + y], [-2, -38 + y], [13, -32 + y], [16, -18 + y], [0, -10 + y]]); blob(g, C.skinMid, [[-11, -25 + y], [-7, -33 + y], [3, -36 + y], [11, -29 + y], [5, -23 + y]]);
   for (let k = -3; k <= 2; k++) { curve(g, C.skinDark, 1.5, [k * 4.5, -34 + y + Math.abs(k)], [k * 5.5 - 2, -24 + y], [k * 5, -15 + y]); oval(g, C.tooth, k * 4.5, -35.5 + y + Math.abs(k), 1.5, 1.1); }
   for (let k = 0; k < 6; k++) line(g, C.rawDark, 1, [-14 + k * 3, -20 + y + (k % 2) * 2], [-12.5 + k * 3, -23 + y + (k % 2) * 2]);
+  // Whatever is left of the uniform: an apron tied across her back, and the keys to the house.
+  poly(g, C.linenDark, [[-17, -19 + y], [-15, -31 + y], [-6, -37.5 + y], [2, -36 + y], [-3, -22 + y], [-7, -11 + y], [-10, -16 + y], [-14, -10 + y]]); blob(g, C.linenMid, [[-13, -21 + y], [-11, -31 + y], [-5, -35 + y], [-1, -33 + y], [-6, -21 + y]]); for (const k of [0, 1]) line(g, C.linenDark, 0.9, [-9 + k * 4, -33 + y], [-11 + k * 4, -18 + y]);
+  curve(g, C.linen, 2.6, [-8, -37 + y], [-14, -43 + y], [-18, -36 + y]); curve(g, C.linen, 2.6, [-8, -37 + y], [-5, -45 + y], [-1, -40 + y]); curve(g, C.linenMid, 2, [-9, -36 + y], [-20, -30 + y], [-22 - Math.sin(p) * 3, -20 + y]);
+  curve(g, C.brass, 1.2, [6, -14 + y], [8, -8 + y], [5 + Math.sin(p) * 2, -4 + y]); for (const k of [-2, 1, 4]) line(g, C.brass, 1.4, [5 + Math.sin(p) * 2, -4 + y], [4 + k + Math.sin(p) * 3, 2 + y]);
   // Hair to the floor, and the face it is keeping from you.
   g.save(); g.translate(13 + a * 5, -27 + y); g.rotate(a * -0.55 + w * 0.2);
   blob(g, C.hair, [[-10, -11], [2, -13], [9, -5], [9, 12], [6, 26 - a * 8], [2, 14], [-2, 25 - a * 5], [-5, 12], [-9, 20], [-12, 2]]);
   blob(g, C.skinMid, [[-2, -7], [5, -8], [7, 1], [4, 10], [0, 9], [-3, 1]]); blob(g, C.skin, [[0, -6], [5, -6], [6, 1], [3, 8], [0, 4]]);
   oval(g, C.hole, 1, -1.5, 1.4, 2.1); oval(g, C.hole, 5, -1.7, 1.1, 1.9); blob(g, C.hole, [[-0.5, 3.5], [5.5, 3], [5, 7 + a * 5 + w * 2], [1.5, 8 + a * 5 + w * 2]]); teeth(g, 0, 3.4, 5.5, 3, 4, 2, 0.7);
   for (let k = 0; k < 9; k++) curve(g, k % 3 ? "#0b0605" : "#33241f", 1, [-8 + k * 1.9, -10], [-9 + k * 2.3, 4], [-9 + k * 2.2 + Math.sin(p + k) * 1.6 - a * 7, 18 + ((k * 5) % 9) - a * 8]);
+  // Her cap, still pinned on straight.
+  blob(g, C.linenMid, [[-11, -8], [-9, -16], [1, -19], [9, -13], [9, -8], [0, -10]]); blob(g, C.linen, [[-3, -11], [-1, -17], [6, -14], [7, -10]]); for (let k = 0; k < 6; k++) oval(g, k % 2 ? C.linen : C.linenMid, -10 + k * 3.8, -8.4 - Math.sin((k / 5) * 3.1) * 2, 2.3, 1.8);
   g.restore();
 }
 
@@ -106,6 +114,9 @@ export function handmaid(g, { p, w, a }) {
 export function still(g, { p, held = -1 }) {
   const run = held < 0, s = run ? Math.sin(p) : 0, c = run ? Math.cos(p) : 0, lean = run ? 11 : 0, tilt = run ? 0.3 + s * 0.1 : [0, 0.12, 0.34, 0.2][held];
   const up = run ? Math.abs(c) * 3 : 0; g.translate(0, -up);
+  // The photographer's stand, to keep them from moving. It is still clamped on.
+  if (!run) { line(g, C.hole, 4.4, [-13, 0], [-13, -64]); line(g, C.iron, 2.2, [-13, 0], [-13, -64]); line(g, C.ironDark, 3.4, [-21, 1], [-5, 1]); line(g, C.iron, 1.8, [-13, -40], [-6, -40]); curve(g, C.iron, 2.6, [-13, -64], [-9, -70], [0, -69]); }
+  else { line(g, C.iron, 2.4, [lean - 3, -66], [lean - 17, -50 - s * 4]); line(g, C.iron, 2.4, [lean - 17, -50 - s * 4], [lean - 24, -26 - s * 6]); }
   const leg = (d, x) => (run ? [[x, -35], [x + 8 + d * 13, -20 - Math.max(0, d) * 4], [x - 2 + d * 20, up - Math.max(0, -c * d) * 9]] : [[x, -35], [x * 1.5 + (held === 2 ? 2 : 0), -18], [x * 1.3, 0]]);
   flesh(g, leg(-s, -3), 5, 2.8, "#54463a", C.skinMid); hand(g, C.skinMid, ...leg(-s, -3)[2].map((v, i) => v - (i ? 1 : 0)), 0.1, 6, 4, 0.5, 1.2, 0);
   flesh(g, leg(s, 3), 5, 2.8); hand(g, C.skin, ...leg(s, 3)[2].map((v, i) => v - (i ? 1 : 0)), 0.1, 6, 4, 0.5, 1.2, 0);
@@ -117,6 +128,8 @@ export function still(g, { p, held = -1 }) {
   const near = run ? [[lean + 7, -57], [lean + 13 + s * 9, -45], [lean + 28 + s * 6, -52 - c * 3]] : [[8, -58], [12, -39], [10, -17]];
   flesh(g, near, 3.4, 2); hand(g, C.skin, ...near[2], run ? -0.15 : 1.5, 12, 4, run ? 1.2 : 0.45, 1.3);
   curve(g, C.skinDark, 4.2, [lean, -61], [lean - 2, -65], [lean + 3, -68]); for (let k = 0; k < 3; k++) line(g, C.rawDark, 0.9, [lean - 2 + k, -62 - k * 2], [lean + 3 + k, -63 - k * 2]);
+  // A number on a card, for the album.
+  if (!run) { line(g, C.linenDark, 0.8, [-5, -57], [0, -46]); line(g, C.linenDark, 0.8, [6, -57], [1, -46]); poly(g, C.hole, [[-6.6, -46.6], [7, -47.4], [7.4, -37], [-6, -36.4]]); poly(g, C.linen, [[-5.4, -45.6], [5.8, -46.2], [6.2, -38], [-4.8, -37.6]]); for (const y of [-43.4, -40.6]) line(g, C.hole, 1, [-3, y], [3.6, y - 0.3]); }
   g.save(); g.translate(lean + 5, -71); g.rotate(1.25 + tilt);
   blob(g, C.skinMid, [[-8, 6], [-9, -6], [0, -13], [9, -6], [8, 6], [0, 13]]); blob(g, "#d5c5a2", [[-6, 4], [-7, -5], [0, -10], [7, -5], [6, 4], [0, 10]]);
   for (const x of [-3.5, 3.5]) { oval(g, C.rawDark, x, -2.3, 2.9, 3.1); oval(g, C.hole, x, -2.3, 2.2, 2.5); }
@@ -160,6 +173,8 @@ export function tub(g, { p, w, a }) {
   blob(g, C.skinDark, [[-42, -30 + j], [-41, -58], [-24, -80], [6, -84], [32, -74], [44, -48], [40, -20 + j], [16, -7], [-18, -8]]);
   blob(g, C.skinMid, [[-30, -34 + j], [-28, -60], [-10, -77], [16, -78], [36, -58], [38, -32 + j], [18, -14], [-12, -15]]); blob(g, C.skin, [[4, -34], [8, -64], [22, -70], [34, -50], [32, -30], [16, -22]]);
   for (const [x, y, z, r, o] of [[-27, -54, 1, -0.4, 0.7], [-24, -30, 1.15, 0.2, 1], [22, -62, 0.95, 0.35, 0.3], [27, -38, 1.3, 0.15, 1], [12, -20, 0.9, -0.3, 0.6], [-9, -66, 0.8, -0.2, 0.5], [-13, -18, 0.85, 0.4, 0.8]]) pressedFace(g, x + Math.sin(p + x) * 1, y + Math.cos(p + y) * 0.9, z * (1 + up * 0.14), r, o * (0.65 + 0.5 * Math.abs(Math.sin(p + x))) + up * 0.6);
+  // Three iron hoops off a barrel, because it would not hold.
+  for (const [y, x0, x1, dip] of [[-62, -38, 38, 9], [-40, -42, 43, 11], [-18, -36, 39, 8]]) { curve(g, C.hole, 6.4, [x0, y + j * 0.5], [0, y + dip + j], [x1, y - 2 + j * 0.5]); curve(g, C.ironDark, 4.6, [x0, y + j * 0.5], [0, y + dip + j], [x1, y - 2 + j * 0.5]); curve(g, C.iron, 1.6, [x0 + 4, y - 0.6 + j * 0.5], [2, y + dip - 1.4 + j], [x1 - 1, y - 3.2 + j * 0.5]); for (const k of [0.2, 0.5, 0.8]) oval(g, C.brass, mix(x0, x1, k), y + dip * 2 * k * (1 - k) + j, 1.4); }
   // Hands pressing from the inside.
   g.globalAlpha = 0.55; hand(g, "#d8c7a0", 14, -48, -1.2 + s * 0.1, 11, 5, 1.2, 2.4); hand(g, "#d8c7a0", -20, -44, -2 - s * 0.1, 10, 5, 1.2, 2.2); g.globalAlpha = 1;
   const gape = 1.6 + up * 5 + a * 2; blob(g, C.rawDark, [[0 - gape, -76], [1 + gape, -76], [3 + gape * 1.2, -44], [gape, -12], [-gape, -12], [-gape * 1.2 - 2, -44]]); blob(g, C.raw, [[-gape * 0.4, -70], [1 + gape * 0.5, -70], [2 + gape * 0.5, -44], [0, -18], [-gape * 0.6, -44]]);
