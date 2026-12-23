@@ -10,7 +10,7 @@ import { keepers, nights, omens, weapons } from "./data.js";
 import { recalc, drawOffers, applyUpgrade, openReliquary, openPoorBox, offerCurse, answer, xpNeed } from "./upgrades.js";
 import { stepWeapons, stepShots, stepZones, hurtEnemy, eachInCircle, enemyScale } from "./combat.js";
 import { stepEnemies, snuffed } from "./ai.js";
-import { planNight, createDirector, stepDirector, wakeGuards, stayOut } from "./director.js";
+import { planNight, createDirector, stepDirector, wakeGuards, stayOut, ease } from "./director.js";
 import { stepSites } from "./sites.js";
 import { useSkill, stepDash, stepWard, sheltered } from "./skills.js";
 import { stepPlace, placeIds, WADE } from "./places.js";
@@ -18,10 +18,10 @@ import { stepPlace, placeIds, WADE } from "./places.js";
 export { answer, stayOut };
 export const STEP = 1 / 60;
 
-export function createRun({ seed = 1, keeper = "maud", night = 0, meta = {}, omen = null, unlocked = [], place = placeIds[(seed >>> 0) % placeIds.length] } = {}) {
+export function createRun({ seed = 1, keeper = "maud", night = 0, meta = {}, omen = null, unlocked = [], gentle = false, place = placeIds[(seed >>> 0) % placeIds.length] } = {}) {
   const rng = createRng(seed);
   const run = {
-    seed, rng, keeper, place, near: [], nearT: 0, beat: 0, wading: false, snag: 0, pull: null, skillT: 0, skillMax: 1, unlocked, sites: [], bargain: null, endless: false, dawnAt: 0, hurtAt: 0,
+    seed, rng, keeper, place, near: [], nearT: 0, beat: 0, wading: false, snag: 0, pull: null, skillT: 0, skillMax: 1, unlocked, gentle, sites: [], bargain: null, endless: false, dawnAt: 0, hurtAt: 0,
     deeds: { boxes: 0, curses: 0, grave: 0, bell: 0, shrine: 0, unhurt: 0 }, dash: null, ward: null, tally: {}, floods: [], stoke: -99, nightIndex: night, night: nights[night], meta, omen,
     status: "play", t: 0, clock: 0, kills: 0, level: 1, xp: 0, need: xpNeed(1), nextId: 0,
     player: { x: 0, y: 0, px: 0, py: 0, r: 11, fx: 1, fy: 0, mx: 0, my: 0, hurtT: 0, hp: undefined, maxHp: undefined, moving: false },
@@ -116,7 +116,7 @@ function stepLamp(run, dt) {
 function hurtPlayer(run, amount, by) {
   const p = run.player;
   if (p.hurtT > 0 || amount <= 0 || run.status !== "play" || sheltered(run, by)) return;
-  p.hp -= amount * run.stats.taken;
+  p.hp -= amount * run.stats.taken * ease(run, 0.45);
   p.hurtT = 0.5;
   run.by = by; run.hurtAt = run.t;
   run.events.push({ t: "hurt", amount, by });
@@ -192,7 +192,7 @@ function take(run, d) {
   const p = run.player;
   run.events.push({ t: "take", kind: d.kind, v: d.v });
   if (d.kind === "tallow") {
-    run.xp += d.v * run.stats.xp;
+    run.xp += d.v * run.stats.xp * (2 - ease(run, 0.4));
     // Fat burns worse as the night goes on, so a big crowd never means free light.
     run.oil = Math.min(run.stats.oilMax, run.oil + (1.5 * d.v) / (1 + Math.pow(run.t / 65, 1.35)));
   } else if (d.kind === "oil") run.oil = run.stats.oilMax;

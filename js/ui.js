@@ -67,7 +67,7 @@ export function createUi({ store, sprites, act }) {
   const toggle = (key, label, note) => `<div class="set"><span>${label}${note ? `<small>${note}</small>` : ""}</span><button class="toggle" type="button" aria-pressed="${store.settings[key]}" aria-label="${label}" data-do="toggle:${key}">${store.settings[key] ? "On" : "Off"}</button></div>`;
   const slider = (key, label, note) => `<label class="set"><span>${label}${note ? `<small>${note}</small>` : ""}</span><input type="range" min="0" max="1" step="0.05" value="${store.settings[key]}" data-set="${key}"></label>`;
   const settingRows = () => slider("volume", "Volume") + slider("ambience", "Ambience", "Drones, wind, voices") + slider("effects", "Effects", "Weapons, knocks, footfalls") + slider("shake", "Screen shake")
-    + toggle("flashes", "Flashes and flicker", "Off keeps the lamp steady and softens hits") + toggle("scares", "Jump scares", "Off replaces them with a distant sound") + toggle("captions", "Captions", "Describes sounds and where they come from") + toggle("map", "Map", "Shows the dead, chests and supplies around you");
+    + toggle("flashes", "Flashes and flicker", "Off keeps the lamp steady and softens hits") + toggle("scares", "Jump scares", "Off replaces them with a distant sound") + toggle("captions", "Captions", "Describes sounds and where they come from") + toggle("hints", "Hints", "Explains things the first time you meet them") + toggle("map", "Map", "Shows the dead, chests and supplies around you");
 
   const screens = {
     warning() {
@@ -97,7 +97,7 @@ export function createUi({ store, sprites, act }) {
       <div class="row stay"><button data-mat="skin" class="btn main" type="button" data-first data-do="start">Light the lamp</button><button class="btn bare" type="button" data-do="title">Back</button></div></div>`, { mode: "solid" });
     },
     levelup(run) {
-      show(`<div data-mat="leather" class="sheet wide level"><h1>The tallow offers</h1><div class="picks">${run.offers.map((o, i) => {
+      show(`<div data-mat="leather" class="sheet wide level"><h1>The tallow offers</h1>${store.settings.hints && store.runs === 1 && run.level === 2 ? `<p class="soft first">Take one. Picking the same thing again makes it stronger.</p>` : ""}<div class="picks">${run.offers.map((o, i) => {
         const d = describe(o, run);
         return `<button data-mat="skin" data-nails="2" class="pick ${d.gold ? "gold" : ""}" type="button" ${i ? "" : "data-first"} data-do="choose:${i}">${icon(d.icon)}<b>${d.name}</b><small>${d.step}</small><span>${d.body}</span>${d.pair ? `<span class="pair">${d.pair}</span>` : ""}</button>`;
       }).join("")}</div><div class="row"><button data-mat="leather" class="btn" type="button" data-do="reroll" ${run.rerolls ? "" : "disabled"}>Redraw (${num(run.rerolls)} left)</button><span class="soft">Level ${run.level}. <span class="keys">Press 1, 2 or 3 to take one.</span></span></div></div>`);
@@ -191,6 +191,7 @@ export function createUi({ store, sprites, act }) {
         <h2>Listening</h2>
         <p>Listen. Three knocks mean something is coming from that side. Whispers mean the lamp is about to gutter. If everything goes quiet, move.</p>
         <p>Each night is spent in one of three places. Deep water in the <strong>Sunken Fen</strong> slows everyone except the Drowned. Grates in the <strong>Rendering House</strong> glow before they burn, and they burn anyone.</p>
+        <div class="row"><button data-mat="leather" class="btn" type="button" data-do="reteach">Show the hints again</button></div>
         <h2>The congregation</h2><div class="cast">${text.bestiary.map(([id, name, line, where]) => `<div><canvas data-fig="enemies:${id}"></canvas><p><b>${name}</b>${line}${where ? ` <em>Only in ${places[where].name.replace("The", "the")}.</em>` : ""}</p></div>`).join("")}</div>
         <div class="row"><button data-mat="skin" class="btn main" type="button" data-first data-do="title">Back</button></div></div>`, { mode: "solid" });
     },
@@ -244,7 +245,9 @@ export function createUi({ store, sprites, act }) {
   }
   function caption(line, ms = 2600) { const c = $("caption"); c.textContent = line; c.classList.add("on"); clearTimeout(capTimer); capTimer = setTimeout(() => c.classList.remove("on"), ms); }
   function card([name, line], ms = 2800) { const c = $("card"); c.innerHTML = `<b>${name}</b><span>${line}</span>`; c.classList.add("on"); clearTimeout(cardTimer); cardTimer = setTimeout(() => c.classList.remove("on"), ms); }
-  const quiet = () => { $("caption").classList.remove("on"); $("card").classList.remove("on"); };
+  let hinted = null;
+  function hint(line, skill = false) { if (line === hinted) return; hinted = line; if (line) $("hint").textContent = line; $("hint").classList.toggle("on", !!line); $("skill").classList.toggle("look", !!line && skill); }
+  const quiet = () => { hint(null); $("caption").classList.remove("on"); $("card").classList.remove("on"); };
 
-  return { screens, hide, fit: () => dress(screen), hud, caption, card, quiet, showHud: (v) => { $("hud").hidden = !v; kitKey = v ? kitKey : ""; } };
+  return { screens, hide, fit: () => dress(screen), hud, hint, caption, card, quiet, showHud: (v) => { $("hud").hidden = !v; kitKey = v ? kitKey : ""; } };
 }

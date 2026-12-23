@@ -29,9 +29,15 @@ export function createDirector() {
   };
 }
 
+/**
+ * The first night anybody ever plays is forgiving, and becomes an ordinary one over four minutes. Blows are
+ * softer and tallow is worth more. Sending fewer of them instead made it harder: less to eat, so weaker later.
+ */
+export const ease = (run, least) => (run.gentle ? Math.min(1, least + (1 - least) * (run.t / 240)) : 1);
+
 export const swarmTarget = (run) => {
   const m = Math.min(run.t, 520) / 60;
-  return (12 + 21 * m + 1.9 * m * m) * (1 + 0.1 * past(run)) * run.night.swarm * run.stats.swarm;
+  return (12 + 21 * m + 1.9 * m * m) * (1 + 0.1 * past(run)) * ease(run, 0.85) * run.night.swarm * run.stats.swarm;
 };
 
 function pickType(run) {
@@ -228,7 +234,10 @@ function placeBox(run) {
     x = p.x + Math.cos(a) * r; y = p.y + Math.sin(a) * r;
     if (others.every((o) => Math.hypot(o.x - x, o.y - y) > 450)) break;
   }
-  run.drops.push(drop("poorbox", x, y, run.rng.chance(0.35) ? 1 : 0));
+  // The first one anybody ever finds is close by, and nobody is watching it.
+  const first = run.gentle && !others.length && run.t < 1;
+  if (first) { const a = run.rng.next() * TAU; x = p.x + Math.cos(a) * 340; y = p.y + Math.sin(a) * 340; }
+  run.drops.push(drop("poorbox", x, y, run.rng.chance(0.35) && !first ? 1 : 0));
   return Math.atan2(y - p.y, x - p.x);
 }
 function poorBoxes(run, dt) {

@@ -1,3 +1,4 @@
+import { swarmTarget } from "../js/engine/director.js";
 import test from "node:test";
 import assert from "node:assert/strict";
 import { goals, reach, unlocked, goalFor } from "../js/goals.js";
@@ -11,6 +12,7 @@ import { places, placeIds, featuresIn, inPool, grate, WADE } from "../js/engine/
 import { useSkill } from "../js/engine/skills.js";
 import { dayNumber, dateOf, dailyNight, resultOf, keepDaily, settleDaily, playedDaily, shareText } from "../js/daily.js";
 import { pages, TOTAL, record, cleanSeen, foundAll } from "../js/register.js";
+import { createGuide, lessons, lessonIds, basics } from "../js/guide.js";
 import { mergeSave } from "../js/store.js";
 import { lands } from "../js/render/places.js";
 import { iconIds } from "../js/icons.js";
@@ -397,4 +399,25 @@ test("goals are reached once, and what they unlock only then turns up", () => {
   assert.ok(!upgradePool(quietRun()).some((o) => charms[o.id]?.lock)); assert.ok(upgradePool(quietRun({ unlocked: ["penny"] })).some((o) => o.id === "penny"));
   const w = quietRun({ unlocked: ["wick"] }); applyUpgrade(w, { kind: "relic", id: "wick", n: 1 }); w.oil = 1; step(w, STEP); assert.equal(w.oil, 50);
   const c = quietRun(); applyUpgrade(c, { kind: "relic", id: "clapper", n: 1 }); useSkill(c); assert.ok(Math.abs(c.skillT - keepers.maud.skill.cd * 0.8) < 1e-9);
+});
+
+test("hints come one at a time, end when the thing is done, and are given once", () => {
+  const taught = [], g = createGuide(taught), r = quietRun(), tick = (s, o) => { let line = null; for (let i = 0; i < s * 60; i++) { step(r, STEP, still); line = g.step(r, STEP, o); r.events.length = 0; } return line; };
+  r.weapons = []; r.plan.joins = []; r.director.spawnT = 1e9;
+  assert.equal(tick(0.5), null); assert.match(tick(1), /WASD/); assert.deepEqual(taught, []);
+  for (let i = 0; i < 200; i++) { step(r, STEP, { x: 1, y: 0 }); g.step(r, STEP); } assert.deepEqual(taught, ["move"]); assert.equal(g.current, null);
+  r.t = 50; assert.match(tick(1.6, { touch: true }), /round button.*Open the Shutters/); g.hear({ t: "skill" }); tick(3); assert.ok(taught.includes("skill") && g.current !== "skill");
+  g.hear({ t: "take", kind: "poorbox" }); assert.ok(taught.includes("box"), "opened before anybody mentioned it"); r.t = 70; tick(6); assert.ok(g.current !== "box");
+  const told = []; createGuide(told).hear({ t: "take", kind: "tallow" }); assert.deepEqual(told, [], "walking over some by accident explains nothing");
+  const again = createGuide([...lessonIds]); r.player.hp = 5; assert.equal(again.step(r, STEP), null);
+  const boss = createGuide([]); spawnEnemy(r, "deacon", 900, 0); assert.equal(boss.step(r, 1), null, "never during a boss");
+  const q = quietRun(); q.weapons[0].level = MAX_LEVEL; for (const id of lessonIds) for (const o of [{}, { touch: true, map: true }]) { const l = lessons[id].say(q, o); assert.ok(l.length > 20 && l.length < 175 && !/undefined/.test(l), id); }
+  assert.deepEqual(mergeSave({ runs: 4 }).taught, basics); assert.deepEqual(mergeSave({}).taught, []); assert.deepEqual(mergeSave({ runs: 4, taught: ["skill", "x"] }).taught, ["skill"]);
+});
+
+test("the first night of all is forgiving, then becomes an ordinary one", () => {
+  const a = createRun({ seed: 6, place: "yard", gentle: true }), b = createRun({ seed: 6, place: "yard" });
+  const blow = (r, t) => { r.t = t; r.player.hp = 100; r.player.hurtT = 0; r.hurtPlayer(20, "kneeler"); return 100 - r.player.hp; };
+  assert.ok(blow(a, 20) < blow(b, 20) * 0.55 && swarmTarget(a) < swarmTarget(b)); assert.equal(blow(a, 241), blow(b, 241)); assert.equal(swarmTarget(a), swarmTarget(b));
+  const c = quietRun({ gentle: true }); step(c, STEP); const boxes = c.drops.filter((d) => d.kind === "poorbox"); assert.equal(boxes.length, 4); assert.ok(boxes.some((d) => Math.hypot(d.x, d.y) < 345 && !d.v));
 });

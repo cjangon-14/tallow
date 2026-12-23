@@ -3,6 +3,13 @@
 To release a version: add a section here, then change the number in `js/version.js` and `package.json`.
 Fixes raise the last number (1.0.1), new content the middle one (1.1.0), and a big overhaul the first (2.0.0).
 
+## 2.8.0 (23 December 2026)
+
+A hand on the shoulder for anyone who has not been here before.
+
+- Hints that explain each thing the first time it matters, and go away once you have done it. They can be turned off in Settings, or shown again from How to survive
+- The very first night is in the Churchyard and forgiving for its first four minutes: softer blows, richer tallow and a poor box close by
+
 ## 2.7.0 (23 December 2026)
 
 Reasons to walk into the dark, and a reason not to go home.

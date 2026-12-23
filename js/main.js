@@ -16,6 +16,7 @@ import { load, save, wipe, addBest, toCode, fromCode } from "./store.js";
 import { dayNumber, dailyNight, resultOf, keepDaily, settleDaily, playedDaily, shareText } from "./daily.js";
 import { record, REWARD } from "./register.js";
 import { reach, unlocked } from "./goals.js";
+import { createGuide } from "./guide.js";
 import * as text from "./text.js";
 
 const store = load();
@@ -31,6 +32,8 @@ const minimap = createMinimap(document.getElementById("map"), sprites, store.set
 let run = null, scene = attract();
 let mode = "menu";          // menu | play | paused | choosing | ending
 let left = 0, last = 0, endT = 0, shownAt = 0, speed = 1, bot = null, botMove = null, botN = 0;
+let guide = createGuide(store.taught);
+const touch = matchMedia("(pointer: coarse)").matches;
 const setup = { keeper: store.keeper, night: store.nights, omens: [], omen: null };
 const input = createInput(canvas, document.getElementById("stick"), () => mode === "play");
 
@@ -66,15 +69,17 @@ function newOmens() {
 function begin(seed = (Math.random() * 2 ** 32) >>> 0, where = null, daily = null) {
   store.runs++; if (!daily) store.keeper = setup.keeper; save(store);
   // Never the same place twice running.
+  const first = !daily && store.runs === 1 && store.settings.hints;
+  if (first) where ??= "yard";
   setup.place = where ?? placeIds.filter((id) => id !== setup.place)[Math.floor(Math.random() * (setup.place ? placeIds.length - 1 : placeIds.length))];
   // Nothing bought or unlocked comes along on a daily night, so that everyone starts level.
-  run = createRun(daily ? { ...daily, night: 0, meta: {} } : { seed, place: setup.place, keeper: setup.keeper, night: setup.night, meta: store.meta, omen: setup.omen, unlocked: unlocked(store.goals) });
+  run = createRun(daily ? { ...daily, night: 0, meta: {} } : { seed, place: setup.place, keeper: setup.keeper, night: setup.night, meta: store.meta, omen: setup.omen, unlocked: unlocked(store.goals), gentle: first });
   run.daily = daily?.day ?? 0;
   // The try is spent at the door, or closing the page would be a way to have another.
   run.counts = !!daily && keepDaily(store, resultOf(run, run.daily));
   if (run.counts) save(store);
   view.reset(); input.clear(); ui.hide(); ui.quiet(); ui.showHud(true); ui.hud(run); vitals(run, 0, 0); minimap(run, 0, 1);
-  mode = "play"; left = 0; botMove = null;
+  mode = "play"; left = 0; botMove = null; guide = createGuide(store.taught);
   ui.card([places[run.place].name, places[run.place].text], 4200);
   text.openings[run.place].forEach((l, i) => setTimeout(() => { if (run?.t < 16 && mode === "play") ui.caption(l, 3600); }, 700 + i * 4300));
 }
@@ -131,7 +136,7 @@ const keep = () => { if (run?.counts || (run?.endless && run.status === "play"))
 addEventListener("pagehide", keep);
 document.addEventListener("visibilitychange", () => { if (document.hidden) keep(); });
 
-function pause() { if (mode !== "play") return; mode = "paused"; input.clear(); ui.screens.pause(run); audio.play({ t: "ui" }); }
+function pause() { if (mode !== "play") return; mode = "paused"; ui.hint(null); input.clear(); ui.screens.pause(run); audio.play({ t: "ui" }); }
 function resume() { ui.hide(); mode = "play"; left = 0; input.clear(); }
 
 /** Everything a button can ask for. */
@@ -157,6 +162,7 @@ function act(name, value, el) {
   else if (name === "toggle") { store.settings[value] = !store.settings[value]; el.setAttribute("aria-pressed", store.settings[value]); el.textContent = store.settings[value] ? "On" : "Off"; save(store); }
   else if (name === "set") { store.settings[value] = Number(el.value); audio.mix(); save(store); }
   else if (name === "wipe") { if (el.dataset.sure) { wipe(store); setup.keeper = "maud"; setup.night = 0; ui.screens.settings(); } else { el.dataset.sure = "1"; el.textContent = "Press again to erase everything"; } }
+  else if (name === "reteach") { store.taught.length = 0; store.settings.hints = true; save(store); el.textContent = "They will be back tonight"; el.disabled = true; }
   else if (name === "carry") ui.screens.carry(toCode(store));
   else if (name.endsWith("code")) carry(name);
   else if (name === "resume") resume();
@@ -217,6 +223,7 @@ function open() {
 const flush = () => { for (const e of run.events) present(e); run.events.length = 0; };
 function present(e) {
   view.handle(e, run);
+  if (store.settings.hints) guide.hear(e);
   if (e.t === "face" && !store.settings.scares) return audio.play({ t: "scream" }, run);
   audio.play(e, run);
   const say = (l, ms) => store.settings.captions && ui.caption(l, ms);
@@ -257,6 +264,7 @@ function frame(now) {
       if (["levelup", "reliquary", "bargain"].includes(run.status)) { if (bot) while (bot.botAnswer(run)); else open(); }
     }
     if (left > STEP * 6) left = 0; // a stall is not paid back as a burst
+    ui.hint(store.settings.hints && mode === "play" ? guide.step(run, dt, { touch, map: store.settings.map }) : null, guide.current === "skill");
     ui.hud(run); vitals(run, now / 1000, dt); minimap(run, now / 1000, dt);
     view.pace(raw);
   } else if (mode === "ending" && (endT -= dt) <= 0) run.status === "won" ? atDawn() : finish();
