@@ -20,15 +20,27 @@ function legs(g, s, c, idle, { cloth = ["#17100d", "#2f231c"], boot = ["#0f0a08"
   }
 }
 
+/** A closed hand round something: four fingers over the top of it, and the thumb across. `a` turns it; at 0 it holds a bar that lies flat. */
+function fist(g, x, y, [dark, light], k = 1, a = 0) {
+  g.save(); g.translate(x, y); g.rotate(a); g.scale(k, k);
+  blob(g, dark, [[-5.4, -2.6], [-3.6, -4.8], [3.6, -4.9], [5.3, -2.6], [5, 2], [2.6, 3.4], [-2.8, 3.4], [-5.2, 2]]);
+  blob(g, light, [[-4.6, -2.6], [-3, -4.2], [3.2, -4.3], [4.6, -2.4], [3.4, -0.4], [-3.6, -0.4]]);
+  for (let i = 0; i < 4; i++) { const u = -3.6 + i * 2.35; line(g, light, 1.75, [u, -1.4], [u + 0.1, 1.7 - Math.abs(i - 1.4) * 0.35]); }
+  for (let i = 0; i < 3; i++) line(g, dark, 0.55, [-2.4 + i * 2.35, -2.6], [-2.4 + i * 2.35, 2]);
+  g.restore();
+}
+
 /** The near arm, and the lamp at the end of it. Always held toward the dark. */
 function carry(g, s, p, idle, [dark, mid, light], { from = [1, -36], elbow = [9, -26], cuff = null, skin = [C.skinDark, C.skin], w = 7.4 } = {}) {
-  const wrist = [17.5, -31];
+  const wrist = [15.4, -33];
   limb(g, dark, [from, elbow, wrist], w, w * 0.72); limb(g, mid, [[from[0] + 0.6, from[1] - 0.6], [elbow[0] + 0.3, elbow[1] - 1], [wrist[0] - 0.6, wrist[1] - 0.5]], w * 0.62, w * 0.44); curve(g, light, 1.1, [from[0] + 2, from[1] - 2], [elbow[0] + 0.6, elbow[1] - 3], [wrist[0] - 1, wrist[1] - 1.8]);
   for (const k of [0.36, 0.7]) line(g, dark, 0.8, [elbow[0] + (wrist[0] - elbow[0]) * k, elbow[1] + (wrist[1] - elbow[1]) * k - 2.4], [elbow[0] + (wrist[0] - elbow[0]) * k + 1.4, elbow[1] + (wrist[1] - elbow[1]) * k + 1.6]);
-  if (cuff) line(g, cuff, 2.4, [16, -34], [18.4, -28.6]);
+  if (cuff) line(g, cuff, 2.4, [14.2, -35.8], [16.2, -30.2]);
   const sw = idle ? Math.sin(p) * 0.05 : s * 0.16;
-  g.save(); g.translate(20.5, -31); g.rotate(sw);
-  curve(g, C.iron, 1.4, [-5, 7], [-4.4, -2], [0, -3.4], [4.4, -2], [5, 7]);
+  g.save(); g.translate(20.2, -32.6); g.rotate(sw);
+  // A ring big enough to put a hand through.
+  curve(g, C.ironDark, 2.2, [-5.4, 9.6], [-5.8, 1.4], [-3, -1], [3, -1], [5.8, 1.4], [5.4, 9.6]); curve(g, C.iron, 1, [-5, 9.6], [-5.3, 1.8], [-2.8, -0.8], [3, -0.8], [5.4, 1.8], [5, 9.6]);
+  g.translate(0, 3.4);
   poly(g, C.ironDark, [[-2.2, 3.6], [-1.6, 1.4], [1.6, 1.4], [2.2, 3.6]]); poly(g, C.ironDark, [[-7, 8], [-3.4, 3.4], [3.4, 3.4], [7, 8]]); poly(g, C.iron, [[1, 7.2], [1, 4.2], [3, 4.2], [5.2, 7.2]]);
   const f = g.createRadialGradient(0, 14, 0.5, 0, 13, 8); f.addColorStop(0, "#fffbe2"); f.addColorStop(0.4, "#ffd77e"); f.addColorStop(1, "#d98a34"); g.fillStyle = f; g.fillRect(-5.4, 8, 10.8, 12);
   g.fillStyle = "#b9742c"; g.fillRect(-5.4, 17.4, 10.8, 2.6); oval(g, C.wax, 0, 17.6, 2.4, 1.2); blob(g, "#fffef0", [[-1.9, 16.8], [-1.6, 13], [0.2, 9.4], [1.8, 13], [1.9, 16.8]]);
@@ -36,7 +48,7 @@ function carry(g, s, p, idle, [dark, mid, light], { from = [1, -36], elbow = [9,
   poly(g, C.ironDark, [[-7.4, 20], [7.4, 20], [5.8, 23.4], [-5.8, 23.4]]); line(g, C.iron, 0.9, [0, 21], [6, 21]);
   g.restore();
   // Fingers over the ring, so that it is really being held.
-  oval(g, skin[0], 19, -32, 3.2, 2.7); for (let i = 0; i < 3; i++) line(g, i ? skin[1] : skin[0], 1.6, [18.4 + i * 1.5, -34], [19.4 + i * 1.5, -31.4]);
+  limb(g, skin[0], [wrist, [18.4, -33.4]], 4.2, 4.2); fist(g, 20.2, -33, skin, 0.94);
 }
 
 const draw = {
@@ -78,7 +90,7 @@ const draw = {
     line(g, "#0f0b07", 3.4, [-16.4, -24], [15, -23]); for (let i = 0; i < 4; i++) { g.strokeStyle = i % 2 ? "#a08a5c" : "#6d5b38"; g.lineWidth = 1.7; g.beginPath(); g.ellipse(-10.5, -17.5, 5.6 - i * 0.9, 7.4 - i * 1.3, 0.15, 0, TAU); g.stroke(); } line(g, "#a08a5c", 1.5, [-7, -12], [-5.6, -5]);
     // Shoulders like a door.
     blob(g, lit(g, -20, 16, "#171b13", "#363d2d", "#6a7255"), [[-20, -31], [-18, -46], [-7, -52], [7, -51], [15, -43], [13, -33], [0, -37], [-12, -29]]); for (let i = 0; i < 4; i++) line(g, C.linenDark, 0.9, [-13 + i * 3, -36.5 - i * 0.7], [-12 + i * 3, -33.8 - i * 0.8]);
-    limb(g, K[0], [[-14, -42], [-21, -31], [-17, -26]], 8.4, 6.4); limb(g, K[1], [[-14, -43], [-20.4, -32], [-17, -27]], 4.6, 3.4); oval(g, C.skinDark, -17, -26, 4, 3.6); for (let i = 0; i < 4; i++) line(g, i % 2 ? C.skinMid : C.skin, 2, [-20 + i * 1.8, -28.4], [-19 + i * 1.8, -24]);
+    limb(g, K[0], [[-14, -42], [-21, -31], [-17, -26]], 8.4, 6.4); limb(g, K[1], [[-14, -43], [-20.4, -32], [-17, -27]], 4.6, 3.4); fist(g, -19.4, -25.4, [C.skinDark, "#bd9d80"], 1.12, 1.42);
     // Sunk between them, a face he has mostly given up on.
     blob(g, lit(g, -4, 14, "#4c3b2e", "#94795f", "#c3a585"), [[-4, -47], [-2, -58], [7, -60], [13, -55], [13, -46], [6, -42]]); blob(g, "#b98d70", [[11, -54], [16.4, -50.4], [15.4, -47], [10.6, -47.6]]); oval(g, "rgba(150,52,34,.5)", 14.4, -48.8, 1.7, 1.3);
     eye(g, 9.4, -53.4, 1.8, 1.4, "#f0d9a4"); line(g, "#a39b88", 2.2, [6.4, -56], [12, -55.4]); line(g, C.raw, 1.2, [4, -58], [6, -50]); for (const y of [-56, -53.6, -51.4]) line(g, "#d0a58c", 0.7, [3.2 + (y + 56) * 0.2, y], [6 + (y + 56) * 0.2, y - 0.8]);
@@ -122,7 +134,7 @@ const draw = {
     for (const x of [-9, -4, 2, 7]) fold(g, "#0c1116", x > 0 ? "#6d7f8f" : "#35414e", [x * 0.5, -34], [x * 0.9, -20], [x * 1.4 - s, -5]); curve(g, "#0c1116", 2, [-15.6 - s, -7], [-2, -5.6], [12 - s, -7.6]); blob(g, "#141b22", [[-13, -27], [-11, -36], [-3, -37], [-3, -28], [-9, -22]]);
     poly(g, lit(g, -9, 9, "#121820", "#303c49", "#6b7d8d"), [[-5.6, -36], [-9, -52], [-4, -57], [5, -57], [8.4, -50], [5.4, -36]]); line(g, "#0c1116", 1, [2.6, -56], [2.2, -37]); for (let i = 0; i < 6; i++) oval(g, C.linen, 2.5, -53.4 + i * 3.1, 0.75); line(g, C.brassDark, 1.6, [-5.6, -36.6], [5.6, -36.6]); curve(g, C.brass, 0.8, [3, -36], [6, -30], [3.4, -26]); oval(g, C.brass, 3.4, -25, 1.5);
     // The register, held shut against her side. It pushes.
-    limb(g, K[0], [[-6.4, -52], [-13, -43], [-9, -35]], 5.4, 4.2); limb(g, K[1], [[-6.4, -53], [-12.4, -43.6], [-9, -36]], 2.8, 2); g.save(); g.translate(-9, -34); g.rotate(0.2 + turn * 0.02); poly(g, "#1c0806", [[-7, 8], [-7, -8], [5, -9], [6, 7.6]]); poly(g, "#7d251b", [[-6, 7], [-6, -7], [4, -8], [4.6, 6.6]]); poly(g, C.linen, [[4, -7.4], [6, -7], [6.6, 6.4], [4.6, 6.4]]); poly(g, C.brass, [[-6, -7], [-2.8, -7.2], [-6, -4]]); poly(g, C.brass, [[-6, 7], [-3, 6.8], [-6, 4]]); for (const y of [-3.4, -0.8]) line(g, C.brass, 0.9, [-3.4, y], [1.8, y - 0.2]); line(g, C.linen, 1, [2, 7], [2.6, 12]); g.restore(); for (let i = 0; i < 4; i++) { line(g, "#6f5a47", 2, [-12.6 + i * 1.9, -25], [-12 + i * 1.9, -30]); line(g, i % 2 ? "#c4ad8c" : "#d9c39f", 1.2, [-12.4 + i * 1.9, -25.4], [-11.9 + i * 1.9, -30]); }
+    g.save(); g.translate(-9, -34); g.rotate(0.2 + turn * 0.02); poly(g, "#1c0806", [[-7, 8], [-7, -8], [5, -9], [6, 7.6]]); poly(g, "#7d251b", [[-6, 7], [-6, -7], [4, -8], [4.6, 6.6]]); poly(g, C.linen, [[4, -7.4], [6, -7], [6.6, 6.4], [4.6, 6.4]]); poly(g, C.brass, [[-6, -7], [-2.8, -7.2], [-6, -4]]); poly(g, C.brass, [[-6, 7], [-3, 6.8], [-6, 4]]); for (const y of [-3.4, -0.8]) line(g, C.brass, 0.9, [-3.4, y], [1.8, y - 0.2]); line(g, C.linen, 1, [2, 7], [2.6, 12]); g.restore(); limb(g, K[0], [[-6.4, -52], [-15, -42.5], [-9.4, -31.6]], 5.6, 4.4); limb(g, K[1], [[-6.4, -53], [-14.4, -43], [-9.4, -32.6]], 2.9, 2.2); line(g, "#ece0bc", 1.7, [-11.6, -31.6], [-8, -29.8]); limb(g, "#6f5a47", [[-9.4, -30.4], [-7.6, -28]], 3.4, 3.2); fist(g, -6, -26.6, ["#6f5a47", "#d9c39f"], 0.86, 0.3);
     // Her neck has been let out, and the collar with it.
     limb(g, "#8b7560", [[0, -56], [2.4, -67]], 5.4, 4.6); limb(g, "#c4ad8c", [[1.4, -56], [3.6, -67]], 2.2, 2); poly(g, K[0], [[-5, -55], [-3, -61.6], [5.6, -61], [6, -55], [0, -53]]); line(g, "#ece0bc", 1.8, [-3.2, -61.8], [5.6, -61.2]); oval(g, "#7d1a12", 4.6, -57.4, 1.6); oval(g, "#d4553f", 5, -57.8, 0.6);
     blob(g, "#191613", [[-5, -66], [-6.6, -77], [1, -84], [9, -80], [9, -73], [2, -70]]); blob(g, lit(g, 0, 11, "#7d6753", "#c0a888", "#ddc8a4"), [[-0.4, -75], [4, -80], [9.6, -77], [10.6, -71], [8, -65], [4.6, -63], [0, -67]]); poly(g, "#e3cfab", [[9.8, -75], [12.6, -70.4], [9.8, -69.8]]);

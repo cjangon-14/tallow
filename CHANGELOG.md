@@ -3,6 +3,19 @@
 To release a version: add a section here, then change the number in `js/version.js` and `package.json`.
 Fixes raise the last number (1.0.1), new content the middle one (1.1.0), and a big overhaul the first (2.0.0).
 
+## 3.2.0 (24 December 2026)
+
+- The Board School: a new place, with three enemies of its own, the Headmaster, six torn pages, and chalk rings that nothing will cross while they last
+- Boss Night: all six bosses one after another, in the same order for everyone that week, with its own leaderboard. Try as often as you like
+- Weapon pairs: eight pairs of weapons that do something extra when you carry both
+- Somebody to go with you: Button, a dog who digs things up, and Wren, a child with a second lantern. They can be hurt and lost, so look after them
+- Weapon mastery: every enemy you kill with a weapon counts, and it hits harder on ordinary nights
+- The One Before: something that cannot be hurt and walks after you until it gives up. Also a lamp that goes out by itself, and somebody who looks like you
+- Six new goals
+- The keepers hold their things properly now
+- Every line in the game was read again. Wrong words, unclear notes and mixed-up people are fixed, the torn pages agree with each other, and Judith's father asks after the right person
+- Choosing something in the Go Outside menu no longer jumps back to the top
+
 ## 3.1.0 (23 December 2026)
 
 - Weapons no longer have levels. Each has a bar with five parts, and every part you fill has a name and adds something new: embers that set things on fire and split, a bell that answers itself, nails that turn round for somebody else, moths that hatch more moths

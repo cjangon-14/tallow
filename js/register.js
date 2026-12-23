@@ -1,6 +1,7 @@
 /** The parish register: everything you have met, found or stood in, and what is written beside it. */
 import { evolutions } from "./engine/data.js";
-import { leafIds, carried, LAST } from "./engine/leaves.js";
+import { leafIds, allLeaves, carried, LAST } from "./engine/leaves.js";
+import { pairs } from "./engine/pairs.js";
 import { story } from "./story.js";
 
 export const REWARD = 3; // stubs for each new entry
@@ -24,40 +25,46 @@ const dead = {
   melted: "Somebody opened the mould a day too soon.",
   sweep: "They sent the small ones up first. Nobody wrote down which of them came out at the top.",
   taper: "There is a person all the way through it, like the lettering in a stick of rock.",
+  usher: "He taught the little ones to sit up straight. He kept count of how many times.",
+  dunce: "He was told to face the wall until he was sorry. He is not sorry.",
+  cloak: "There is a name sewn into the collar, and a mitten on a string through each sleeve.",
   dipped: "Forty coats, and between each one and the next she let them have a little rest.",
 };
 const great = {
   deacon: "He measured himself against the door frame every Sunday. The marks go up past the lintel.",
   ferryman: "Everyone paid. Nobody was told there was no other side.",
-  overseer: "His last order was to keep the fires in at any cost. They looked around for something to burn.",
+  overseer: "His last order was to keep the fires burning at any cost. They looked around for something to burn.",
+  headmaster: "He knew every child by name, and what each of them would fetch.",
   render: "She only ever wanted there to be enough light for everybody.",
   morning: "Three hundred and six lamplighters. You know some of the hands.",
 };
 const found = {
   molar: "It is not yours. You checked.", stub: "Still warm.", dirt: "From a plot with your surname on it.", heel: "The other shoe is still out there, walking.",
-  gut: "The cat would like it back.", snuffbox: "It is not snuff.", thimble: "She sewed them shut with this one.", splinter: "It came off the inside of the lid.",
+  gut: "The cat would like it back.", snuffbox: "It is not snuff.", thimble: "It was worn by whoever sewed the mouths shut.", splinter: "It came off the inside of the lid.",
   ear: "If you whisper to it, somebody else answers.", leech: "They only take the bad blood. They are very full.", seal: "The letter it closed was addressed to you.",
-  hymn: "The numbers do not match any hymn in the book.", ring: "She was buried with it. Twice.", toe: "It points.", purse: "He tried to take it with him. He got as far as the gate.",
-  hook: "Stamped with the number of a stall in the market. You used to buy from him.", thorns: "It was made to fit a child.", tongue: "It knows a different version of events.",
+  hymn: "The numbers do not match any hymn in the book.", ring: "She was buried with it. Twice.", toe: "It points.", purse: "Somebody tried to take it with them. They got as far as the gate.",
+  hook: "Stamped with the number of a stall in the market. You used to buy your meat there.", thorns: "It was made to fit a child.", tongue: "It knows a different version of events.",
   stomach: "Whoever left it here was not hungry any more.", watch: "It stopped at the moment you picked it up.", heart: "It beats a little faster when you are near.",
-  drinker: "It has never once been filled.", choir: "One mouth, nine voices, and none of them hers.", thumb: "She has not noticed yet. She will.", robber: "He could not bear to leave anything behind.",
-  ledger: "Paid by the grave. The last page has your handwriting on it.", coin: "He gives it back. He has nowhere to spend it.", clapper: "The bell still rings without it.", ribbon: "He tied it straight, this time.", wick: "Plaited from hair. Somebody kept a lock of yours.", mirror: "It shows the room as it was before you came in.",
+  drinker: "It has never once been filled.", choir: "One mouth and nine voices, and none of them belongs to it.", thumb: "Mother Render has not noticed that it is gone. She will.", robber: "It belonged to a man who could not bear to leave anything behind.",
+  ledger: "Paid by the grave. The last page has your handwriting on it.", coin: "The Ferryman always gives it back. He has nowhere to spend it.", clapper: "The bell still rings without it.", ribbon: "Her father tied it straight, this time.", wick: "Plaited from hair. Somebody kept a lock of yours.", mirror: "It shows the room as it was before you came in.",
   oath: "You do not remember saying it.", caul: "You were born with it on. They told your mother it was lucky.", veil: "It is easier not to see them.", debt: "It was your father's. Now it is yours.", jaw: "It works by itself, at night.", hunger: "It was never about food.",
 };
 const ground = {
   yard: "Three hundred and twelve graves. The sexton's book says there should be ninety.",
   fen: "The path was marked with white posts. Somebody has been moving them.",
   works: "It closed in the spring, after the inspection. The inspector is still here.",
+  school: "There are eleven coats in the cloakroom, and a twelfth peg with nothing on it.",
   chimney: "It was built a good deal taller than the plans, and nobody remembers adding to it.",
 };
 
 export const pages = [
-  { id: "leaves", title: "Torn pages", lines: Object.fromEntries(leafIds.map((id) => [id, story[id][1]])), count: () => "" },
-  { id: "dead", title: "The congregation", lines: dead, count: (n) => `${n.toLocaleString("en")} put down` },
-  { id: "great", title: "The great ones", lines: great, count: (n) => `Put down ${n === 1 ? "once" : `${n} times`}` },
+  { id: "leaves", title: "Torn pages", lines: Object.fromEntries(allLeaves.map((id) => [id, story[id][1]])), count: () => "" },
+  { id: "dead", title: "The congregation", lines: dead, count: (n) => `${n.toLocaleString("en")} killed` },
+  { id: "great", title: "The great ones", lines: great, count: (n) => `Defeated ${n === 1 ? "once" : `${n} times`}` },
   { id: "places", title: "Places", lines: ground, count: (n) => `${n} ${n === 1 ? "night" : "nights"} spent here` },
   { id: "relics", title: "Relics", lines: found, count: (n) => `Found ${n === 1 ? "once" : `${n} times`}` },
   { id: "anointed", title: "Evolved weapons", lines: Object.fromEntries(Object.entries(evolutions).map(([id, e]) => [id, e.blurb])), count: (n) => `Carried on ${n} ${n === 1 ? "night" : "nights"}` },
+  { id: "pairs", title: "Weapon pairs", lines: Object.fromEntries(Object.entries(pairs).map(([id, p]) => [id, p.line])), count: (n) => `Carried on ${n} ${n === 1 ? "night" : "nights"}` },
 ];
 export const TOTAL = pages.reduce((n, p) => n + Object.keys(p.lines).length, 0);
 export const foundIn = (seen, page) => Object.keys(page.lines).filter((id) => seen[id] > 0).length;
@@ -66,13 +73,15 @@ export const foundAll = (seen) => pages.reduce((n, p) => n + foundIn(seen, p), 0
 /** Writes a night into the register and returns the ids that are new. `noted` is what this night already wrote, so it can be told twice. */
 export function record(seen, run, noted = {}) {
   const fresh = [], add = (id, n = 1) => { const more = n - (noted[id] ?? 0); if (more <= 0) return; noted[id] = n; if (!seen[id]) fresh.push(id); seen[id] = (seen[id] ?? 0) + more; };
-  add(run.place);
+  // On Boss Night they are only passing through.
+  if (!run.rush) add(run.place);
   for (const [id, n] of Object.entries(run.tally)) if (dead[id] || great[id]) add(id, n);
   for (const r of run.relics) add(r.id, r.n);
   for (const w of run.weapons) if (w.evolved) add(w.evolved);
-  for (const id of [...(run.read ?? []), ...run.bossKills.map(carried)]) if (leafIds.includes(id) && !(seen[id] && !noted[id])) add(id);
+  for (const id of run.pairs ?? []) add(id);
+  for (const id of [...(run.read ?? []), ...(run.rush ? [] : run.bossKills.map(carried))]) if (allLeaves.includes(id) && !(seen[id] && !noted[id])) add(id);
   // The last one is only there to be found when the rest have been read, and the sun is up.
-  if (!seen[LAST] && (run.status === "won" || run.endless) && leafIds.every((id) => id === LAST || seen[id])) add(LAST);
+  if (!seen[LAST] && !run.rush && (run.status === "won" || run.endless) && leafIds.every((id) => id === LAST || seen[id])) add(LAST);
   return fresh;
 }
 /** Only real entries, only whole counts. */

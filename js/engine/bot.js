@@ -24,13 +24,15 @@ export function botInput(run, skill = 1) {
         const d = Math.hypot(e.x - x, e.y - y) - e.r - p.r;
         if (d < 80) score -= (d < 6 ? 9 : 34 / (d + 8)) * (e.boss ? 3 : 1) * skill;
       }
+      // Never mind the rest of them.
+      if (run.hunter) { const d = Math.hypot(run.hunter.x - x, run.hunter.y - y); if (d < 210) score -= (4200 / (d + 20)) * 0.5 * skill; }
       for (const b of run.hostile) {
         const d = Math.hypot(b.x + b.vx * look - x, b.y + b.vy * look - y);
         if (d < 34) score -= 6 * skill;
       }
       for (const z of run.zones) if (z.kind === "wax" && Math.hypot(z.x - x, z.y - y) < z.r + 14) score -= 7 * skill;
       for (const f of run.near) {
-        if (f.kind === "pool") { if (inPool(f, x, y)) score -= 1.5 * skill; } else if (Math.hypot(f.x - x, f.y - y) < f.r + 12 && grate(f, run.clock).glow > 0.2) score -= 9 * skill;
+        if (f.kind === "pool") { if (inPool(f, x, y)) score -= 1.5 * skill; } else if (f.kind === "vent" && Math.hypot(f.x - x, f.y - y) < f.r + 12 && grate(f, run.clock).glow > 0.2) score -= 9 * skill;
       }
       if (h?.id === "cart" && Math.hypot(h.x + Math.cos(h.a) * 98 * look - x, h.y + Math.sin(h.a) * 98 * look - y) < CART + 24) score -= 9 * skill;
       for (const s of run.strikes) {

@@ -17,6 +17,9 @@ import { planNight, createDirector, stepDirector, wakeGuards, stayOut, ease } fr
 import { stepSites } from "./sites.js";
 import { stepLeaves, readLeaf, freshLeaves } from "./leaves.js";
 import { stepHappenings, now } from "./happenings.js";
+import { stepHunter, stepDouble, dread, FIRST } from "./hunter.js";
+import { stepPal, freshPal } from "./pals.js";
+import { freshRush, rushPlace, rushXp, rushDone } from "./bossnight.js";
 import { useSkill, stepDash, stepWard, stepPaths, choosePath, sheltered } from "./skills.js";
 import { stepPlace, placeIds, WADE } from "./places.js";
 import { freshClimb } from "./climb.js";
@@ -24,14 +27,15 @@ import { freshClimb } from "./climb.js";
 export { answer, stayOut, choosePath };
 export const STEP = 1 / 60;
 
-export function createRun({ seed = 1, keeper = "maud", night = 0, meta = {}, omen = null, unlocked = [], tonight = [], brings = [], vows = [], gentle = false, leaves = [], place = placeIds[(seed >>> 0) % placeIds.length] } = {}) {
-  const rng = createRng(seed);
+export function createRun({ seed = 1, keeper = "maud", night = 0, meta = {}, omen = null, unlocked = [], tonight = [], brings = [], vows = [], gentle = false, mastery = {}, pal = null, rush = false, leaves = [], place = placeIds[(seed >>> 0) % placeIds.length] } = {}) {
+  const rng = createRng(seed), nightOf = rush ? freshRush(rng) : null;
+  if (rush) place = rushPlace(nightOf);
   const run = {
-    seed, rng, keeper, place, climb: place === "chimney" ? freshClimb() : null, near: [], nearT: 0, beat: 0, wading: false, snag: 0, pull: null, skillT: 0, skillMax: 1, path: null, second: 0, glow: null, alight: 0, pit: null, sun: null, smoulderT: 0, tonight, vows: [...vows], boons: {}, guard: 0, hap: null, haps: [], hapAt: 125, lastHap: null, unlocked, gentle, sites: [], bargain: null, endless: false, dawnAt: 0, hurtAt: 0,
+    seed, rng, keeper, place, rush: nightOf, pal: pal && freshPal(pal), hunter: null, huntT: FIRST + (seed % 40), double: null, ring: null, chalk: {}, climb: place === "chimney" ? freshClimb() : null, near: [], nearT: 0, beat: 0, wading: false, snag: 0, pull: null, skillT: 0, skillMax: 1, path: null, second: 0, glow: null, alight: 0, pit: null, sun: null, smoulderT: 0, tonight, vows: [...vows], boons: {}, guard: 0, hap: null, haps: [], hapAt: 125, lastHap: null, unlocked, gentle, sites: [], bargain: null, endless: false, dawnAt: 0, hurtAt: 0,
     deeds: { boxes: 0, curses: 0, grave: 0, bell: 0, shrine: 0, unhurt: 0 }, dash: null, ward: null, tally: {}, floods: [], stoke: -99, nightIndex: night, night: nights[night], meta, omen,
     status: "play", t: 0, clock: 0, kills: 0, level: 1, xp: 0, need: xpNeed(1), nextId: 0,
     player: { x: 0, y: 0, px: 0, py: 0, r: 11, fx: 1, fy: 0, mx: 0, my: 0, hurtT: 0, hp: undefined, maxHp: undefined, moving: false },
-    weapons: [], charms: [], relics: [], chain: 0, opened: null, enemies: [], bosses: [], shots: [], hostile: [], zones: [], strikes: [], drops: [],
+    weapons: [], pairs: [], mastery, charms: [], relics: [], chain: 0, opened: null, enemies: [], bosses: [], shots: [], hostile: [], zones: [], strikes: [], drops: [],
     bossKills: [], events: [], offers: [], reward: [], oil: 100, light: 205, gutter: 0, hush: 0, frenzy: 0,
     ...freshLeaves(leaves), bonusStubs: 0, by: null, grid: createGrid(), plan: planNight(rng, place), director: createDirector(),
   };
@@ -47,6 +51,7 @@ export function createRun({ seed = 1, keeper = "maud", night = 0, meta = {}, ome
   // Whatever a keeper never goes out without.
   for (const id of brings) applyUpgrade(run, { kind: "relic", id, n: 1 });
   if (tonight.includes("key")) applyUpgrade(run, rollRelic(run, "crowned"));
+  if (rush) { run.xp = rushXp(); run.hapAt = 1e9; }
   return run;
 }
 
@@ -66,6 +71,9 @@ export function step(run, dt, input = { x: 0, y: 0 }) {
   stepWard(run, dt);
   stepPaths(run, dt);
   stepHappenings(run, dt);
+  stepHunter(run, dt);
+  stepDouble(run, dt);
+  stepPal(run, dt);
   run.grid.rebuild(run.enemies);
   stepWeapons(run, dt);
   stepShots(run, dt);
@@ -75,11 +83,11 @@ export function step(run, dt, input = { x: 0, y: 0 }) {
   if (run.bosses.some((b) => b.dead)) run.bosses = run.bosses.filter((b) => !b.dead);
   stepLeaves(run, dt);
   stepDrops(run, dt);
-  if (run.status === "play") stepSites(run, dt);
+  if (run.status === "play" && !run.rush) stepSites(run, dt);
   run.deeds.unhurt = Math.max(run.deeds.unhurt, run.t - run.hurtAt);
 
   if (run.player.hp <= 0) return fall(run);
-  if (!run.endless && run.bossKills.includes(lastOf(run))) {
+  if (!run.endless && (run.rush ? run.bossKills.length && rushDone(run) : run.bossKills.includes(lastOf(run)))) {
     run.status = "won";
     run.events.push({ t: "won" });
     return;
@@ -125,12 +133,12 @@ function stepBoons(run, dt) {
 
 function stepLamp(run, dt) {
   const s = run.stats;
-  run.oil = Math.max(s.keep * s.oilMax, run.oil - s.oilDrain * dt);
+  run.oil = Math.max(s.keep * s.oilMax, run.oil - s.oilDrain * (run.pal?.id === "child" && run.pal.state === "with" ? 0.82 : 1) * dt);
   run.gutter = Math.max(0, run.gutter - dt);
   run.hush = Math.max(0, run.hush - dt);
   run.frenzy = Math.max(0, run.frenzy - dt);
   const full = s.light * (0.5 + 0.5 * Math.pow(run.oil / s.oilMax, 0.6));
-  const want = run.gutter > 0 ? full * 0.3 : now(run, "fog") ? full * 0.62 : full;
+  const want = run.gutter > 0 ? full * 0.3 : (now(run, "fog") ? full * 0.62 : full) * (1 - 0.38 * dread(run));
   run.light += (want - run.light) * Math.min(1, dt * (run.gutter > 0 ? 9 : 4));
 }
 
@@ -192,7 +200,7 @@ function stepHostile(run, dt) {
     const dx = p.x - s.x, dy = p.y - s.y;
     const along = dx * Math.cos(s.a) + dy * Math.sin(s.a), side = Math.abs(-dx * Math.sin(s.a) + dy * Math.cos(s.a));
     const struck = s.r ? Math.hypot(dx, dy) < s.r + p.r - 6 : along > 0 && along < s.len && side < s.w + p.r - 4;
-    if (struck && !run.dash && !sheltered(run, s.by)) { hurtPlayer(run, s.dmg, s.by); if (s.by === "snuffer") snuffed(run, s.src); else if (s.by === "drowned") run.snag = 1.1; if (s.pull) run.pull = { x: s.x, y: s.y, t: 0.55 }; }
+    if (struck && !run.dash && !sheltered(run, s.by)) { hurtPlayer(run, s.dmg, s.by); if (s.by === "snuffer") snuffed(run, s.src); else if (s.by === "drowned" || s.by === "cloak") run.snag = 1.1; if (s.pull) run.pull = { x: s.x, y: s.y, t: 0.55 }; }
     run.events.push({ t: s.ev ?? "strike", x: s.x, y: s.y, a: s.a, len: s.len, r: s.r });
   }
   run.strikes = run.strikes.filter((s) => s.t > 0);
@@ -287,8 +295,10 @@ export function closeReliquary(run) {
   run.status = "play";
 }
 
+/** Paid for bringing whoever went with you back again. */
+export const HOME_SAFE = 20;
 /** Candle stubs: what a run is worth in the Chandlery. */
 export function stubsEarned(run) {
-  const base = run.t / 9 + run.kills / 45 + run.bossKills.length * 20 + (run.status === "won" || run.endless ? 40 : 0);
+  const base = run.t / 9 + run.kills / 45 + run.bossKills.length * 20 + (run.status === "won" || run.endless ? 40 + (run.pal && run.pal.state !== "lost" ? HOME_SAFE : 0) : 0);
   return Math.floor(base * run.night.stubs * (1 + run.stats.stubs) * (1 + vowPay(run.vows))) + run.bonusStubs;
 }

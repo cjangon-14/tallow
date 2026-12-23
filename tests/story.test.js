@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { createRun, step, STEP } from "../js/engine/world.js";
 import { botAnswer } from "../js/engine/bot.js";
-import { leafIds, lying, carried, LAST } from "../js/engine/leaves.js";
+import { allLeaves, schoolIds, leafIds, lying, carried, LAST } from "../js/engine/leaves.js";
 import { placeIds, places } from "../js/engine/places.js";
 import { putAway, takeUp } from "../js/engine/keeping.js";
 import { record, cleanSeen } from "../js/register.js";
@@ -14,9 +14,9 @@ import { story } from "../js/story.js";
 const go = (r) => { r.player.hp = r.player.maxHp; step(r, STEP, { x: 0, y: 0 }); r.events.length = 0; while (botAnswer(r)); };
 
 test("every page is written, and every page can be found somewhere", () => {
-  assert.deepEqual(Object.keys(story).sort(), [...leafIds].sort()); assert.equal(leafIds.length, 20);
+  assert.deepEqual(Object.keys(story).sort(), [...allLeaves].sort()); assert.equal(leafIds.length, 20); assert.equal(schoolIds.length, 6);
   for (const [title, words] of Object.values(story)) { assert.ok(title.length > 5 && words.length > 80); assert.ok(!/[<>&—]/.test(title + words)); }
-  assert.ok(placeIds.every((p) => lying(p).every((id) => leafIds.includes(id)) && places[p].name)); assert.ok(Object.keys(bossCards).every((b) => b === "morning" || leafIds.includes(carried(b))));
+  assert.ok(placeIds.every((p) => lying(p).every((id) => allLeaves.includes(id)) && places[p].name)); assert.ok(Object.keys(bossCards).every((b) => b === "morning" || allLeaves.includes(carried(b))));
 });
 
 test("two pages turn up in a night, in order, and none once they have been read", () => {

@@ -346,7 +346,9 @@ test("each keeper's skill does its one thing, then has to wait", () => {
 test("the daily night is the same for everyone, changes every day, and counts once", () => {
   assert.equal(dayNumber(new Date(2026, 11, 23, 23, 59)), 1); assert.equal(dayNumber(new Date(2026, 11, 24, 0, 1)), 2); assert.equal(dayNumber(new Date(2027, 0, 1)), 10); assert.equal(dateOf(10), "1 January 2027");
   assert.deepEqual(dailyNight(7), dailyNight(7));
-  for (let d = 1; d < 60; d += 3) assert.equal(new Set([d, d + 1, d + 2].map((x) => dailyNight(x).place)).size, 3);
+  // The first six nights only knew three places. From the seventh there are four, and nothing before it changes.
+  for (const d of [1, 4]) assert.deepEqual(new Set([d, d + 1, d + 2].map((x) => dailyNight(x).place)), new Set(["yard", "fen", "works"]));
+  for (let d = 7; d < 60; d += 4) assert.equal(new Set([d, d + 1, d + 2, d + 3].map((x) => dailyNight(x).place)).size, 4);
   assert.equal(new Set(Array.from({ length: 40 }, (_, i) => dailyNight(i + 1).keeper)).size, 4);
   assert.deepEqual([1, 2].map((d) => dailyNight(d).keeper).filter((k) => k === "ashe"), [], "nights before she came do not change");
   const store = mergeSave({}), day = (n, score) => ({ day: n, score, t: 100, kills: 5, bosses: 0, won: false });
@@ -355,7 +357,7 @@ test("the daily night is the same for everyone, changes every day, and counts on
   settleDaily(store, day(9, 400)); assert.equal(playedDaily(store, 9).score, 400); assert.equal(store.daily.best, 400); assert.equal(store.daily.streak, 1); assert.ok(!keepDaily(store, day(9, 999)));
   assert.deepEqual(mergeSave(JSON.parse(JSON.stringify(store))).daily, store.daily); assert.deepEqual(mergeSave({ daily: { nights: [{ day: "x" }, null], streak: -2 } }).daily, { streak: 0, best: 0, nights: [] });
   const r = createRun({ seed: 1 }); r.t = 372; r.kills = 1204; r.status = "dead"; r.bossKills = ["deacon"]; const s = shareText(resultOf(r, 3), "https://example.test/");
-  assert.match(s, /daily night 3\n/); assert.equal((s.match(/🕯️/gu) ?? []).length, 6); assert.match(s, /Held 6:12/); assert.match(s, /1,204 put down, 1 of 2/);
+  assert.match(s, /daily night 3\n/); assert.equal((s.match(/🕯️/gu) ?? []).length, 6); assert.match(s, /Lasted 6:12/); assert.match(s, /1,204 killed, 1 of 2/);
   const lost = resultOf(r, 3).score; r.status = "won"; r.t = 520; assert.ok(resultOf(r, 3).score > lost + 2000);
 });
 

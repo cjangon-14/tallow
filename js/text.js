@@ -1,4 +1,5 @@
 import { boons } from "./engine/boons.js";
+import { pals } from "./engine/pals.js";
 /** Everything the parish says. Kept apart from the code so it can be edited as writing. */
 export const voices = [
   "You left one of them outside.", "It was warm when we made it.", "Who did you think the candles were?",
@@ -15,27 +16,37 @@ export const arrivals = {
   still: ["Stillfolk", "They only move in the dark."],
   tub: ["Tubs", "When the arms go up, get clear."],
   bearer: ["Pallbearers", "The coffin is for you. Step aside."],
-  wife: ["Candlewives", "She calls the others. Put her down first."],
-  blister: ["Blisters", "Do not let them reach you full."],
+  wife: ["Candlewives", "She calls the others up. Kill her first."],
+  blister: ["Blisters", "They burst. Kill them before they reach you."],
   under: ["Underfolk", "Watch the ground."],
   saint: ["Weeping Saints", "When the wings go up, do not stay where you are."],
-  drowned: ["The Drowned", "Slow on land. Keep them out of the water."],
+  drowned: ["The Drowned", "They are slow on land. Fight them away from the water."],
   stilt: ["Stilters", "When the neck goes back, step aside."],
-  stoker: ["Stokers", "They throw wide. Get in close, or get away."],
-  melted: ["The Half-Rendered", "Mind what they leave on the floor."],
+  stoker: ["Stokers", "They throw coals in a wide fan. Get in close, or get away."],
+  melted: ["The Half-Rendered", "They leave hot wax on the floor. Do not stand in it."],
   sweep: ["Sweeps", "When one goes up, do not stay where you are."],
   taper: ["Wicks", "The shorter they burn, the faster they come."],
   dipped: ["The Dipped", "The wax mends them. Fight them on dry floor."],
+  usher: ["Ushers", "Two strokes of the cane, crossed. Step back, or step between."],
+  dunce: ["Dunces", "Harmless until they turn round. Then get out of the way."],
+  cloak: ["Lost Coats", "Do not let one drop over your head. It slows you."],
 };
 
-export const rages = { ferryman: "The others in the boat have started to row", overseer: "He has stopped shouting. The pipes are doing it for him", morning: "It has started to remember being people" };
+export const rages = { headmaster: "He is starting the register again, from the beginning", ferryman: "The others in the boat have started to row", overseer: "He has stopped shouting. The pipes are doing it for him", morning: "It has started to remember that it was people" };
 export const bossCards = {
   deacon: ["The Long Deacon", "He would like a word with you."],
   ferryman: ["The Ferryman", "There is room for one more."],
   overseer: ["The Overseer", "He would like to know why the fires are low."],
+  headmaster: ["The Headmaster", "He has marked you absent."],
   render: ["Mother Render", "Every candle in this parish was somebody."],
   morning: ["The Morning", "It is everyone who climbed up before you."],
 };
+/** Whoever carried the lamp until you did. */
+export const before = { card: ["The One Before", "It cannot be hurt. Walk away from it."], gone: "It has given up. It left some oil behind", caught: "It took most of your light with it" };
+export const double = { seen: "Somebody else is out here with a lamp", gone: "There is nobody there" };
+export const lampout = "The lamp is out";
+/** Boss Night. */
+export const rush = { start: ["Boss Night", "Six of them, one after another."], rest: (n, of, next) => [`${n} of ${of}`, `Take what it left you. Next: ${next}.`], won: ["Six of them, and none of them got up again.", "You stand in the works yard with the lamp in your hand and nothing left to point it at."], over: "You get as far as you get. The next one is still waiting." };
 /** Said when each hatch comes open. */
 export const hatches = [
   ["The hatch is open", "Get up through it. The wax is rising."],
@@ -48,13 +59,14 @@ export const upstairs = { hint: "Go up through the gap in the middle of the wall
 export const guards = ["Somebody was waiting by it.", "It was left there for you to find.", "They let you open it first."];
 
 const every = [
-  "The sun went down on the ninth of November. It has not come back up.",
+  "The sun went down on the eighth of November. It has not come back up.",
   "Eight hours until dawn. There is one lamp left, and you are holding it.",
 ];
 export const openings = {
   yard: [...every, "The church doors are open. Nobody is inside. They are all out here."],
   fen: [...every, "They used the water when the churchyard was full. It was never deep enough."],
   works: [...every, "This is where the candles were made. The fires were never put out."],
+  school: [...every, "The bell still rings at four o'clock. Nobody has ever been let out."],
   chimney: ["You have read all of it now. You know what the ladder is for.", "Four floors, and a hatch at the top of each. They open when they are ready.", "The vat is boiling over, down there. It has been waiting for you to come in."],
 };
 
@@ -78,8 +90,13 @@ const killers = {
   sweep: "The Sweep had been holding on up there for a very long time.",
   taper: "The Wick only wanted to pass it on.",
   dipped: "The Dipped put its arms round you, and you set.",
+  usher: "The Usher told you to hold out your hand.",
+  dunce: "The Dunce turned round.",
+  cloak: "The Lost Coat fitted you perfectly.",
+  headmaster: "The Headmaster has kept you in.",
+  before: "The One Before wanted its lamp back.",
   wax: "The wax caught up with you. It was as warm as a bath.",
-  morning: "It was morning, and then you were part of it.",
+  morning: "Morning came, and then you were part of it.",
   vent: "The floor opened its mouth, and you were standing on it.",
   deacon: "The Long Deacon reached you.",
   ferryman: "The Ferryman took you across.",
@@ -125,7 +142,7 @@ export const endings = {
       crake: "You can see every grave you ever dug. From here they look like a garden.",
       isolde: "At noon the bells ring, all of them, and you feel it in the bricks. You had forgotten that you knew the tune.",
       ashe: "There are eleven children in the school yard. You count them, and then you count them again, and it is eleven.",
-      judith: "He has come out of the shop with his hat in his hand. He is holding two cups, and he is looking straight at you.",
+      judith: "Your father has come out of the shop with his hat in his hand. He is holding two cups, and he is looking straight at you.",
       yesterday: "You did know the way, after all. This time you remember to look at everything.",
     },
     last: "At about four o'clock it begins to get dark. There is a light by the church gate, very small, and somebody is carrying it towards the works.",
@@ -143,7 +160,7 @@ export const endings = {
       crake: "There is a good deal of digging to do. You start with the ones who were never put back, and this time you write the names down.",
       isolde: "You ring the bell once, for the ones in the wax. You feel it stop, and you let it.",
       ashe: "You open the register at the last page and read out all of the names, and after each of them you leave time for somebody to answer.",
-      judith: "He has shut the shop. The stock is off the ceiling, every pair of it, and there is a spade by the door, and he has made a start on the first grave himself.",
+      judith: "Your father has shut the shop. The stock is down from the ceiling, every pair of hands, and he has taken a spade and started on the first grave himself.",
       yesterday: "You had thought you would go out when it did. You sit on the edge of the bricks for a while, being nobody's day at all, and it is lovely.",
     },
     last: "In a week or so, and a little to the left of where anybody expected, it starts to get light by itself.",
@@ -157,7 +174,7 @@ export const bestiary = [
   ["handmaid", "Handmaids", "They crouch, then leap in a straight line."],
   ["still", "Stillfolk", "Frozen in your light. Running outside it."],
   ["weeper", "Weepers", "They keep their distance, uncover their faces, and spit hot wax."],
-  ["tub", "Tubs", "Slow and enormous. Both fists come down all round them, and they open when they die."],
+  ["tub", "Tubs", "Slow and enormous. They slam the ground all round them, and burst open when they die."],
   ["bearer", "Pallbearers", "They lower the coffin and run in a straight line.", "yard"],
   ["wife", "Candlewives", "They hang back and call Kneelers up out of the ground."],
   ["blister", "Blisters", "They swell and burst. Kill one early and it bursts on the others."],
@@ -167,6 +184,9 @@ export const bestiary = [
   ["stilt", "Stilters", "They circle out of reach, draw back, then stab in a long straight line.", "fen"],
   ["stoker", "Stokers", "They throw a wide fan of burning coals. The grates do not hurt them.", "works"],
   ["melted", "The Half-Rendered", "They drip hot wax as they come, and leave a pool when they fall.", "works"],
+  ["usher", "Ushers", "They bring the cane down twice, in a cross. There is a gap between the strokes.", "school"],
+  ["dunce", "Dunces", "They come at you backwards, slowly. When one turns round, it runs in a straight line.", "school"],
+  ["cloak", "Lost Coats", "They drift, and drop over your head. While one is on you, you are slow.", "school"],
   ["sweep", "Sweeps", "They jump up out of sight and come down where you were going. Watch for the shadow.", "chimney"],
   ["taper", "Wicks", "They burn down as they walk, and get faster. They throw their fire in a line.", "chimney"],
   ["dipped", "The Dipped", "They come up out of the wax, which heals them. They fall on whoever is in front.", "chimney"],
@@ -175,29 +195,32 @@ export const bestiary = [
 const sides = ["to the right", "below, to the right", "below", "below, to the left", "to the left", "above, to the left", "above", "above, to the right"];
 export const side = (a) => sides[Math.round((((a % 6.2832) + 6.2832) % 6.2832) / 0.7854) % 8];
 
+/** When there was nobody there in time. */
+export const lost = { dog: "Button has run off into the dark. He knows the way home", child: "Wren has put out her lantern and hidden. She is good at hiding" };
+
 /** What standing by something does, said the first time you are close enough. */
 export const siteLines = { grave: "Stand still to dig", bell: "Stand still to ring it. They will hear", shrine: "Stand still to pay. It wants a third of your health" };
 export const called = "They heard it. All of them";
 export const occupied = "It was not empty";
-export const refused = "You have not got enough left to give it";
+export const refused = "You do not have enough health to pay";
 export const beyond = ["Past Dawn", "Nobody is coming to end this one."];
 
 /** Amos Candler, behind his counter. Nobody has told him about his daughter. */
 export const chandler = {
-  hello: ["Back again. Good. Wipe your feet, it is only the floor I mind.", "You look thin. They all look thin, the ones who come back.", "I weigh them, you know. The stubs. Every one is a bit different.", "Mind your head on the stock. Some of it is still soft.", "My Judith used to do the window. I have left it as she had it.", "Cold out? It is always colder with the lamp behind you."],
+  hello: ["Back again. Good. Wipe your feet, it is only the floor I mind.", "You look thin. They all look thin, the ones who come back.", "I weigh the stubs, you know. Every one is a bit different.", "Mind your head on the stock. Some of it is still soft.", "My Judith used to do the window. I have left it as she had it.", "Cold out? It is always colder with the lamp behind you."],
   first: ["You will be the lamplighter. Put your stubs on the counter and we will see what they weigh."],
-  buy: ["It will fit. I measured you when you came in.", "That is yours now, whoever is carrying it.", "Good choice. The last one swore by it.", "I will put it in the book. You are nearly a whole page."],
-  full: ["That is all I have of those. You have had the lot."],
-  short: ["Not enough. Go and stand in the dark a bit longer.", "I would let you owe me, but look how that ended for the others."],
-  pack: ["Wrapped and ready. It will not keep past morning.", "For tonight, then. Eat it while it is warm.", "I will leave it by the door for you."],
+  buy: ["It will fit. I measured you when you came in.", "That is yours to keep, whichever of you is carrying the lamp.", "Good choice. The last one swore by it.", "I will write it in the book. You have nearly filled a page."],
+  full: ["That was the last of those. You have bought them all."],
+  short: ["Not enough. Go and stand in the dark a bit longer.", "I would let you pay me later, but the others never came back to do it."],
+  pack: ["Wrapped and ready. It will not keep past morning.", "For tonight, then. Use it while it is warm.", "I will leave it by the door for you."],
   unpack: ["Changed your mind? No harm done."],
-  pane: ["Hold still, the lead is hot. There. Does everything look different?", "It will still be your face in it."],
-  back: ["All of it? Well. I will put them back on the shelf. Your stubs, to the last one."],
+  pane: ["Hold still, the lead is hot. There. Does everything look different?", "There. It suits you."],
+  back: ["All of it? Well. It can go back on the shelf. Here are your stubs, every last one."],
   // Once she has been home.
-  home1: ["There she is. Sit down a minute, your cup is poured.", "I have taken her down, love. Your mother. She is by the window now, where it is light.", "Mind how you go. I would say be home by dark, but there we are."],
+  home1: ["There she is. Sit down a minute, your cup is poured.", "I have taken your mother down, love. She is by the window now, where it is light.", "Mind how you go. I would say be home by dark, but there we are."],
   home2: ["There she is. Sit down a minute, your cup is poured.", "I keep looking up at the stock. I do not know why. I have hung every one of them myself.", "Mind how you go. I would say be home by dark, but there we are."],
-  since: ["Did you pass my Judith out there? She will be about. She was always about.", "Two cups. One of them gets drunk, these days.", "Back again. Good. Wipe your feet, it is only the floor I mind.", "She has done the window over again. It is better than I had it."],
-  judith: ["You have a look of somebody. No, do not tell me. It will come.", "I keep putting out a second cup. I could not tell you why.", "There is earth on your sleeve, miss. My girl was always the same."],
+  since: ["Did you see my Judith out there? She never could stay indoors.", "I put out two cups. These days somebody drinks the second one.", "Back again. Good. Wipe your feet, it is only the floor I mind.", "She has done the window over again. It is better than I had it."],
+  judith: ["You remind me of somebody. No, do not tell me. It will come to me.", "I keep putting out a second cup. I could not tell you why.", "There is earth on your sleeve, miss. My girl was always the same."],
   yesterday: ["Now you are a fine piece of work. Who dipped you?", "Careful by the shelves. You are running a little, on the left."],
 };
 
@@ -209,24 +232,24 @@ export const homecoming = {
   before: [
     ["you", "The bell over the door rings. He does not look up from the scales."],
     ["Amos Candler", "Shut that behind you, would you? You are letting the dark in."],
-    ["you", "You put your lamp down on the counter. He looks at the hand first, and at what is left of the nails. Then he looks at your hair."],
-    ["Amos Candler", "I tied that. I stood over you for an hour, and I could not get it straight."],
+    ["you", "You put your lamp down on the counter. He looks at your hand first, and at what is left of the nails. Then he looks at your hair."],
+    ["Amos Candler", "I tied that ribbon. I stood over your coffin for an hour, and I could not get it straight."],
     ["Judith", "It stayed in, Dad."],
     ["Amos Candler", "Did it hurt?"],
-    ["Judith", "Only the nails."],
-    ["Amos Candler", "Was your mother with you? I asked him to put you in together."],
-    ["you", "Her box was empty. You look up at the stock, hanging in its pairs over the counter. You look at it for some time."],
+    ["Judith", "Only the nails in the lid."],
+    ["Amos Candler", "Was your mother with you down there? I asked the sexton to bury the two of you together."],
+    ["you", "Her coffin was empty. You look up at the stock, hanging in its pairs over the counter. You look at it for some time."],
   ],
   asks: [["1", "\u201cShe was here already\u201d"], ["2", "\u201cIt was too dark to see\u201d"]],
   after: {
-    1: [["Judith", "No. She was here already."], ["you", "He looks up too. His hand goes to the brim of his hat, where the candles are, and stays there."], ["Amos Candler", "They come in from the works by the crate. I only hang them. I only ever hung them. I said to her once, that is a good warm colour."]],
-    2: [["Judith", "It was too dark to see."], ["Amos Candler", "No. Well. It would be."], ["you", "He looks up at the stock too. He is the first to look away."]],
+    1: [["Judith", "No. She was here already."], ["you", "He looks up too. His hand goes to the brim of his hat, where the candles are, and stays there."], ["Amos Candler", "They come in from the works by the crate. I only hang them. I only ever hung them. I held one up once and said, that is a good warm colour."]],
+    2: [["Judith", "It was too dark to see."], ["Amos Candler", "Yes. Well. It would be."], ["you", "He looks up at the stock too. He is the first to look away."]],
   },
   last: [
-    ["you", "There is a ribbon pinned to his apron. It is the pair of yours. He takes it off, comes round the counter, and ties it on the other side."],
+    ["you", "There is a ribbon pinned to his apron. It matches the one in your hair. He takes it off, comes round the counter, and ties it on the other side."],
     ["Amos Candler", "I kept it on me so that I would know you if I saw you. And then you came in, and I did not know you."],
     ["Judith", "I have to go back out."],
-    ["Amos Candler", "I know. There will be a cup."],
+    ["Amos Candler", "I know. There will be a cup waiting for you."],
   ],
 };
 
@@ -236,7 +259,7 @@ export const pickups = {
   oil: ["Lamp Oil", "Fills your lamp to the top"],
   broth: ["Bone Broth", "Heals 28 health"],
   lure: ["Candle Hand", "Pulls in all the XP on the ground"],
-  passing: ["Passing Bell", "Kills everything near you. Hurts the big ones"],
+  passing: ["Passing Bell", "Kills everything near you, and hurts bosses"],
   tallow: ["Tallow", "XP, and a little oil for your lamp"],
   poorbox: ["Poor Box", "A chest. Gives you one relic"],
   reliquary: ["Reliquary", "A chest with upgrades and a better relic"],
@@ -256,6 +279,10 @@ export function told(e) {
   if (e.t === "amen" && e.got > 0) return [`+${e.got} health`, "You knelt with them", "240, 104, 84"];
   if (e.t === "lamplit" && e.n < e.of) return [`${e.n} of ${e.of} lit`, "Your lamp fills a little", "255, 208, 120"];
   if (e.t === "alllit") return ["All five lit", "A chest and a glowing thing are beside you", "255, 208, 120"];
+  if (e.t === "ringed") return ["Chalk ring", "Nothing can cross the line for 4 seconds", "232, 230, 214"];
+  if (e.t === "dug") return ["Button found something", "Go and see", "255, 208, 120"];
+  if (e.t === "paldown") return [`${pals[e.id].name} is hurt`, "Stand close by to help", "240, 104, 84"];
+  if (e.t === "palup") return [`${pals[e.id].name} is up again`, "Keep going", "160, 220, 130"];
   if (e.t === "gust") return ["The wind turns", "Lean the other way", "222, 226, 210"];
   return null;
 }

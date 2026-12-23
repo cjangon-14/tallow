@@ -4,6 +4,7 @@ import { soon, later } from "./later.js";
 import { now } from "./happenings.js";
 import { spawnEnemy, dropTallow, hurtEnemy, spillWax, eachInCircle, enemyScale } from "./combat.js";
 import { WADE } from "./places.js";
+import { LANTERN } from "./pals.js";
 import { HALF, THICK, wallAt } from "./climb.js";
 
 const TAU = Math.PI * 2;
@@ -31,6 +32,9 @@ export const blows = {
   sweep: { near: 270, wind: 0.5, hit: 1, rest: [3.2, 5], free: true },        // up out of sight, and down on top of you
   taper: { near: 132, wind: 0.6, hit: 0.35, rest: [2.4, 3.6] },                // lays its whole head down in a line
   dipped: { near: 84, wind: 0.75, hit: 0.35, rest: [2.6, 3.8] },              // falls on you
+  usher: { near: 142, wind: 0.68, hit: 0.35, rest: [2.4, 3.6] },               // two strokes of the cane, crossed
+  dunce: { near: 230, wind: 0.95, hit: 0.72, rest: [2.6, 4], free: true },     // turns round, and runs
+  cloak: { near: 64, wind: 0.55, hit: 0.35, rest: [2.6, 4] },                  // drops over your head
 };
 const CROWD = 4; // how many of the small ones may wind up at once
 
@@ -58,6 +62,9 @@ const windUp = {
   sweep(run, e) { run.events.push({ t: "crouch", x: e.x, y: e.y }); },
   taper(run, e) { strike(run, e, { a: Math.atan2(e.ay, e.ax), len: 142, w: 14, dmg: e.dmg, ev: "breath" }); },
   dipped(run, e) { strike(run, e, { ox: e.ax * 46, oy: e.ay * 46, r: 38, dmg: e.dmg, ev: "slam" }); },
+  usher(run, e) { for (const o of [-0.3, 0.3]) strike(run, e, { a: Math.atan2(e.ay, e.ax) + o, len: 156, w: 10, dmg: e.dmg, ev: "stab" }); },
+  dunce(run, e) { strike(run, e, { a: Math.atan2(e.ay, e.ax), len: 285, w: 17, dmg: 0 }); run.events.push({ t: "crouch", x: e.x, y: e.y }); },
+  cloak(run, e) { strike(run, e, { ox: e.ax * 34, oy: e.ay * 34, r: 32, dmg: e.dmg, ev: "clamp" }); },
 };
 const letGo = {
   // It is over you now, wherever you were going.
@@ -85,7 +92,7 @@ const letGo = {
   blister(run, e) { e.popped = true; hurtEnemy(run, e, 1e9); },
   chorister(run, e) { run.events.push({ t: "snap", x: e.x, y: e.y }); },
 };
-const LEAP = { chorister: 270, handmaid: 390, bearer: 400 };
+const LEAP = { chorister: 270, handmaid: 390, bearer: 400, dunce: 395 };
 
 /** Runs an attack if one is under way or due. Returns true while it has the body. */
 function attack(run, e, ux, uy, d, dt) {
@@ -158,6 +165,10 @@ const mind = {
     walk(e, ux, uy, v, dt);
   },
   handmaid(run, e, ux, uy, d, v, dt) { walk(e, ux, uy, v, dt); },
+  usher(run, e, ux, uy, d, v, dt) { walk(e, ux, uy, v, dt); },
+  // It backs towards you with its face to the wall.
+  dunce(run, e, ux, uy, d, v, dt) { walk(e, ux, uy, v, dt); },
+  cloak(run, e, ux, uy, d, v, dt) { const q = Math.sin(e.age * 2.2 + e.phase) * 0.8; walk(e, ux - uy * q, uy + ux * q, v, dt); },
   bearer(run, e, ux, uy, d, v, dt) { walk(e, ux, uy, v, dt); },
   blister(run, e, ux, uy, d, v, dt) { walk(e, ux, uy, v, dt); },
   wife(run, e, ux, uy, d, v, dt) {
@@ -207,7 +218,7 @@ export function stepEnemies(run, dt) {
     const dx = p.x - e.x, dy = p.y - e.y;
     const d = Math.hypot(dx, dy) || 1;
     const ux = dx / d, uy = dy / d;
-    e.lit = d < run.light * 0.98 && run.gutter <= 0;
+    e.lit = (d < run.light * 0.98 && run.gutter <= 0) || (run.pal?.id === "child" && run.pal.state === "with" && Math.hypot(e.x - run.pal.x, e.y - run.pal.y) < LANTERN);
     if (Math.abs(dx) > 3 && e.state !== "hit") e.face = dx > 0 ? 1 : -1;
     if (e.boss) { bosses[e.type](run, e, ux, uy, d, dt); touch(run, e, d); continue; }
     if (e.called > 0) { stepCalled(run, e, dt); continue; }
@@ -375,6 +386,40 @@ const bosses = {
     rest();
   },
 
+  /** Canes, sets lines, calls the register, and rings the bell for the end of the day. */
+  headmaster(run, e, ux, uy, d, dt) {
+    const p = run.player, rage = raging(run, e), a = Math.atan2(uy, ux);
+    e.st -= dt;
+    if (e.state === "walk") {
+      walk(e, ux, uy, e.speed * (rage ? 1.35 : 1) * (d > 380 ? 4 : d < 85 ? 0.3 : 1), dt);
+      if (e.st > 0 || d > 420) return;
+      e.n = (e.n ?? -1) + 1; e.does = ["cane", "lines", "call", "ring"][e.n % 4];
+      if (e.does === "cane") {
+        // The second lot falls between the first.
+        const n = rage ? 5 : 3;
+        for (let k = 0; k < 2; k++) for (let i = 0; i < n - k; i++) { const t = 0.85 + k * 0.55; run.strikes.push({ x: e.x, y: e.y, a: a + (i - (n - 1 - k) / 2) * 0.34, len: 350, w: 17, t, max: t, dmg: e.dmg * 0.9, by: e.type, ev: "stab" }); }
+        return beat(run, e, "wind", 0.85);
+      }
+      if (e.does === "lines") {
+        // Ruled across the whole room, with space to stand between them.
+        const q = run.rng.next() * Math.PI, off = run.rng.range(-0.25, 0.25), GAP = 98;
+        for (let set = 0; set < (rage ? 2 : 1); set++) { const b = q + (set * Math.PI) / 2, c = Math.cos(b), n = Math.sin(b), t = 1.2 + set * 0.9; for (let i = -2; i <= 2; i++) { const k = (i + off) * GAP; run.strikes.push({ x: p.x - c * 430 - n * k, y: p.y - n * 430 + c * k, a: b, len: 860, w: 15, t, max: t, dmg: e.dmg * 0.85, by: e.type, ev: "strike" }); } }
+        return beat(run, e, "write", 1.2);
+      }
+      return beat(run, e, e.does, 0.95);
+    }
+    if (e.st > 0) return;
+    if (e.state === "wind") return beat(run, e, "hit", 0.6);
+    if (e.state === "call") {
+      const q = run.rng.next() * TAU, n = rage ? 8 : 6;
+      for (let i = 0; i < n; i++) { const b = q + (i / n) * TAU, o = spawnEnemy(run, ["dunce", "usher", "cloak"][i % 3], p.x + Math.cos(b) * (run.light + 40), p.y + Math.sin(b) * (run.light + 40)); if (o) o.cd = 0.8 + i * 0.2; }
+    } else if (e.state === "ring") {
+      run.events.push({ t: "schoolbell", x: e.x, y: e.y });
+      for (let ring = 0; ring < (rage ? 3 : 2); ring++) { const n = 18, gap = run.rng.int(n), v = 96 + ring * 40; for (let i = 0; i < n; i++) if ((i - gap + n) % n > 3) { const q = (i / n) * TAU + ring * 0.17; run.hostile.push({ x: e.x, y: e.y, px: e.x, py: e.y, vx: Math.cos(q) * v, vy: Math.sin(q) * v, r: 7, dmg: 11 * run.night.dmg, life: 4, by: e.type }); } }
+    }
+    beat(run, e, "walk", rage ? 0.9 : 1.6);
+  },
+
   /** Breathes, stamps, then opens every damper in the house and comes through the middle. */
   overseer(run, e, ux, uy, d, dt) {
     const rage = raging(run, e), a = Math.atan2(uy, ux);
@@ -426,7 +471,8 @@ const bosses = {
       if (e.does === "hands") { e.k = 0; return beat(run, e, "reach", rage ? 3.3 : 2.5); }
       if (e.does === "sing") return beat(run, e, "sing", 0.9);
       const q = run.rng.next() * TAU, r = rage ? 54 : 64, lid = wallAt(5) + THICK;
-      e.spots = [0, Math.PI * 0.8].map((o) => { const far = run.rng.range(105, 195); return { x: Math.max(-HALF + 70, Math.min(HALF - 70, p.x + Math.cos(q + o) * far)), y: Math.max(lid + 80, Math.min((run.climb?.wax ?? 1e9) - 80, p.y + Math.sin(q + o) * far)), r }; });
+      const wide = run.climb ? HALF - 70 : 1e9; // only the chimney has walls
+      e.spots = [0, Math.PI * 0.8].map((o) => { const far = run.rng.range(105, 195); return { x: Math.max(-wide, Math.min(wide, p.x + Math.cos(q + o) * far)), y: Math.max(run.climb ? lid + 80 : -1e9, Math.min((run.climb?.wax ?? 1e9) - 80, p.y + Math.sin(q + o) * far)), r }; });
       // A wall can push them into one another. Then the second goes along towards the middle.
       const [one, two] = e.spots; if (Math.hypot(one.x - two.x, one.y - two.y) < r * 2 + 40) { two.x = one.x + (one.x > 0 ? -1 : 1) * (r * 2 + 60); two.y = one.y; }
       run.events.push({ t: "opens", x: e.x, y: e.y });

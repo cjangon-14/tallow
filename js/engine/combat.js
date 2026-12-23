@@ -3,6 +3,7 @@ import { enemies as DEFS, MAX_ENEMIES, lastOf } from "./data.js";
 import { heal, sworn } from "./vows.js";
 import { weaponStats, lookOf } from "./upgrades.js";
 import { soon, later } from "./later.js";
+import { bonusOf } from "./mastery.js";
 
 const TAU = Math.PI * 2;
 const MAX_R = 42; // largest non-boss radius, for grid lookups
@@ -62,6 +63,7 @@ export function nearestEnemy(run, x, y, range, skip) {
 
 export function hurtEnemy(run, e, amount, kx = 0, ky = 0, weapon = null, quiet = false) {
   if (e.dead || e.hidden || e.called > 0) return;
+  if (weapon?.rank) amount *= 1 + bonusOf(weapon.rank);
   const crit = weapon && run.stats.crit > 0 && run.rng.chance(run.stats.crit);
   if (crit) amount *= 2;
   if (weapon && run.stats.drink) amount *= 1 + run.stats.drink * (1 - run.oil / run.stats.oilMax);
@@ -74,7 +76,7 @@ export function hurtEnemy(run, e, amount, kx = 0, ky = 0, weapon = null, quiet =
   if (weapon) weapon.dealt += dealt;
   e.kx += kx / e.mass;
   e.ky += ky / e.mass;
-  if (e.hp <= 0) { killEnemy(run, e); if (weapon) after(run, e, weapon); }
+  if (e.hp <= 0) { killEnemy(run, e); if (weapon) { weapon.kills = (weapon.kills ?? 0) + 1; after(run, e, weapon); } }
   else if (!quiet) run.events.push({ t: "hit", x: e.x, y: e.y, crit });
 }
 
@@ -170,6 +172,9 @@ export function dropTallow(run, x, y, v) {
 }
 
 /* Weapons ---------------------------------------------------------------- */
+/** Whether two weapons that go together are both being carried. See pairs.js. */
+const paired = (run, id) => run.pairs.includes(id);
+const other = (run, id) => run.weapons.find((w) => w.id === id);
 function shoot(run, w, s, x, y, a, kind, extra) {
   run.shots.push({
     kind, x, y, px: x, py: y, vx: Math.cos(a) * s.speed, vy: Math.sin(a) * s.speed,
@@ -201,6 +206,7 @@ const fire = {
     if (!target) return false;
     const a = Math.atan2(target.y - p.y, target.x - p.x);
     swing(run, w, s, a);
+    if (paired(run, "saltedearth")) { const o = other(run, "salt"), q = weaponStats(o); run.zones.push({ kind: "salt", x: p.x + Math.cos(a) * reach * 0.8, y: p.y + Math.sin(a) * reach * 0.8, r: q.radius * 0.7 * run.stats.area, life: 1.6, max: 1.6, dps: q.dps * run.stats.damage, tick: 0, w: o, sore: q.sore ?? 0, pop: 0 }); }
     if (s.both) later(run, 0.16, "swing", { w, a: a + Math.PI });
   },
   salt(run, w, s) {
@@ -272,11 +278,17 @@ const fire = {
       for (let i = 0; i < (s.fork ?? 0); i++) { const o = nearestEnemy(run, from.x, from.y, 110 * run.stats.area, struck); if (!o) break; struck.add(o.id); pts.push([o.x, o.y]); hurtEnemy(run, o, hit * 0.5, 0, 0, w); from = o; }
       run.events.push({ t: "bolt", x: e.x, y: e.y, pts, r: (s.boom ?? 0) * run.stats.area, k: lookOf(w.level, w.evolved) });
     }
+    // Along the thread, from one stitch to the next.
+    if (paired(run, "livethread")) {
+      const sewn = run.enemies.filter((e) => !e.dead && !e.hidden && e.sewnT > run.t && !struck.has(e.id)).slice(0, 12), pts = [];
+      for (const e of sewn) { pts.push([e.x, e.y]); if (!e.boss) e.stun = Math.max(e.stun, 0.25); hurtEnemy(run, e, hit * 0.5, 0, 0, w); }
+      if (pts.length) run.events.push({ t: "bolt", x: near[0].x, y: near[0].y, pts: [[near[0].x, near[0].y], ...pts], r: 0, k: lookOf(w.level, w.evolved), along: true });
+    }
   },
   birds(run, w, s) {
     const p = run.player, first = nearestEnemy(run, p.x, p.y, run.light + 60);
     if (!first) return false;
-    const a = Math.atan2(first.y - p.y, first.x - p.x), hot = run.alight > 0, far = Math.hypot(first.x - p.x, first.y - p.y) || 1;
+    const a = Math.atan2(first.y - p.y, first.x - p.x), hot = run.alight > 0 || paired(run, "smokedpaper"), far = Math.hypot(first.x - p.x, first.y - p.y) || 1;
     for (let i = 0; i < s.count; i++) {
       const at = s.ring ? (i / s.count) * TAU : (i - (s.count - 1) / 2) * 0.32;
       // Thrown wide, they bend back in and cross on whoever they were meant for.
@@ -301,7 +313,7 @@ const fire = {
     for (let i = 0; i < s.hops; i++) {
       const e = nearestEnemy(run, from.x, from.y, reach, sewn);
       if (!e) break;
-      sewn.add(e.id); pts.push([e.x, e.y - 14]);
+      sewn.add(e.id); pts.push([e.x, e.y - 14]); e.sewnT = run.t + 5;
       const dx = p.x - e.x, dy = p.y - e.y, d = Math.hypot(dx, dy) || 1;
       // Pulled tight along the thread, towards the body before it.
       const tx = from === p ? -dx * 0.2 : from.x - e.x, ty = from === p ? -dy * 0.2 : from.y - e.y, l = Math.hypot(tx, ty) || 1;
@@ -317,13 +329,15 @@ const fire = {
 };
 
 function ring(run, w, s, wide, hard) {
-  const p = run.player, r = s.radius * run.stats.area * wide;
+  const p = run.player, r = s.radius * run.stats.area * wide, heard = [];
   eachInCircle(run, p.x, p.y, r, (e, dx, dy) => {
+    heard.push(e);
     const d = Math.hypot(dx, dy) || 1;
     if (s.stun && !e.boss) e.stun = Math.max(e.stun, s.stun);
     hurtEnemy(run, e, s.dmg * run.stats.damage * hard, (dx / d) * s.knock, (dy / d) * s.knock, w);
   });
   run.events.push({ t: "toll", x: p.x, y: p.y, r, big: hard > 1 || !!w.evolved, bell: lookOf(w.level, w.evolved) });
+  if (paired(run, "underbell")) { const o = other(run, "hands"), q = weaponStats(o), up = heard.filter((e) => !e.dead); for (let i = 0; i < 3 && up.length; i++) { const e = up.splice(run.rng.int(up.length), 1)[0]; reachUp(run, o, q, e.x, e.y); } }
 }
 soon.ring = (run, { w, wide }) => { const s = weaponStats(w); ring(run, w, s, wide, s.echo); };
 
@@ -371,6 +385,7 @@ export function stepWeapons(run, dt) {
         eachInCircle(run, x, y, 13, (e, dx, dy) => {
           if (e.burnT > 0) return;
           e.burnT = 0.4;
+          if (paired(run, "undertheglass")) { e.sore = Math.max(e.soreT > 0 ? e.sore : 0, 0.33); e.soreT = 3; }
           hurtEnemy(run, e, s.dmg * run.stats.damage, dx * 4, dy * 4, w); if (s.burn) wound(run, e, s, w);
         });
       }
@@ -411,7 +426,7 @@ export function stepWeapons(run, dt) {
 }
 
 export function stepShots(run, dt) {
-  const list = run.shots, more = [];
+  const list = run.shots, more = [], studs = [], fires = paired(run, "burningmoths") ? weaponStats(other(run, "embers")) : null;
   for (const b of list) {
     b.px = b.x; b.py = b.y;
     b.life -= dt;
@@ -468,6 +483,7 @@ export function stepShots(run, dt) {
       // The dark sends it back, more or less through you.
       if (far > Math.min(270, Math.max(150, run.light * 0.95)) && b.vx * dx + b.vy * dy > 0) { b.a = Math.atan2(-dy, -dx) + run.rng.range(-0.7, 0.7); b.turned = true; }
       b.vx = Math.cos(b.a) * b.speed; b.vy = Math.sin(b.a) * b.speed;
+      if (paired(run, "studdedwheel") && (b.studT = (b.studT ?? 0.2) - dt) <= 0) { b.studT = 0.34; const o = other(run, "nails"), q = weaponStats(o); for (const d of [-1, 1]) if (list.length < 170) studs.push([o, { speed: q.speed ?? 420, dmg: q.dmg * 0.6, pierce: 1, life: 0.4 }, b.x, b.y, b.a + d * Math.PI / 2]); }
       if (b.trail && (b.trailT -= dt) <= 0) { b.trailT = 0.2; run.zones.push({ kind: "ash", x: b.x, y: b.y, r: b.r * 0.8, life: 1.4, max: 1.4, dps: b.trail * run.stats.damage, tick: 0, w: b.w }); }
     }
     b.x += b.vx * dt; b.y += b.vy * dt;
@@ -487,6 +503,7 @@ export function stepShots(run, dt) {
       hurtEnemy(run, e, b.dmg, b.vx * 0.16, b.vy * 0.16, b.w);
       const s = b.w && b.kind !== "clod" && b.kind !== "shard" ? weaponStats(b.w) : null;
       if (s && (s.burn || s.bleed)) wound(run, e, s, b.w);
+      if (fires && b.kind === "moth") wound(run, e, { burn: Math.max(fires.burn ?? 0, fires.dmg * 0.6) }, b.w);
       if (b.pin && !e.boss) e.stun = Math.max(e.stun, b.pin);
       if (b.caught && !e.boss && !e.elite && !e.dead && b.caught.length < b.grab) b.caught.push(e);
       if (b.faster && b.speed < 420) { b.speed *= 1 + b.faster; b.dmg *= 1 + b.faster * 0.5; }
@@ -502,6 +519,7 @@ export function stepShots(run, dt) {
     });
   }
   run.shots = [...run.shots, ...more.map(([b, a]) => { const v = Math.hypot(b.vx, b.vy); return { ...b, px: b.x, py: b.y, a, vx: Math.cos(a) * v, vy: Math.sin(a) * v, dmg: b.dmg * 0.6, life: 0.45, pierce: 0, small: true, hit: new Set(b.hit) }; })].filter((b) => b.life > 0);
+  for (const [o, s, x, y, a] of studs) shoot(run, o, s, x, y, a, "nail", { small: true });
 }
 
 /** Whatever is on the hook comes along with it, and is let go in front of you. */
@@ -514,6 +532,8 @@ function drag(run, b) {
     const r = b.slam * run.stats.area; run.events.push({ t: "thud", x: b.x, y: b.y, r });
     eachInCircle(run, b.x, b.y, r, (e, dx, dy) => { if (!e.boss) e.stun = Math.max(e.stun, 0.6); hurtEnemy(run, e, b.dmg * 1.2, dx * 2, dy * 2, b.w); });
   }
+  // Let go over a trap that was not there a moment ago.
+  if (b.caught.length && paired(run, "meatrow")) { const o = other(run, "traps"), q = weaponStats(o); run.zones.push({ kind: "trap", x: b.x, y: b.y, r: q.radius * run.stats.area, life: 1.5, max: 1.5, arm: 0.12, armMax: 0.12, bites: 1, dmg: q.dmg * run.stats.damage, hold: q.hold, w: o, bait: 0, shards: 0 }); }
   b.caught = []; b.slam = 0; b.grab = 0;
 }
 

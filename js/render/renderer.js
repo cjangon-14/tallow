@@ -11,7 +11,9 @@ import { candleSpots } from "../engine/combat.js";
 import { struck } from "./sprites.js";
 import { HALF, DOOR, THICK, TALL, wallAt, floorOf } from "../engine/climb.js";
 import { burnt } from "../engine/ai.js";
-import { featuresIn, grate, inPool } from "../engine/places.js";
+import { dread } from "../engine/hunter.js";
+import { LANTERN, WAITS } from "../engine/pals.js";
+import { featuresIn, grate, inPool, ringLeft } from "../engine/places.js";
 
 const TAU = Math.PI * 2;
 const mix = (a, b, t) => a + (b - a) * t;
@@ -27,9 +29,10 @@ const EYES = {
   ferryman: [[37, -157, 9, 1], [48, -155, 9, 1]], overseer: [[19, -170, 8, 1], [29, -169, 8, 1], [16, -80, 44, 0.45]],
   saint: [[3, -76, 6, 0.8], [8, -76, 6, 0.8]], drowned: [[18, -65, 6, 0.8], [23, -64, 6, 0.8]], stilt: [[33, -98, 7, 1]], stoker: [[8, -69, 8, 1], [14, -68, 8, 1], [4, -34, 18, 0.5]], melted: [[4, -72, 13, 0.8]],
   sweep: [[8, -44, 6, 1], [15, -44, 6, 1]], taper: [[3, -92, 24, 0.7]], dipped: [[2, -62, 6, 0.8], [8, -62, 6, 0.8]], morning: [[-12, -203, 13, 0.8], [26, -203, 13, 0.8]],
+  usher: [[9, -86, 6, 0.8], [14, -86, 6, 0.8]], cloak: [[-3, -60, 6, 1], [4, -60, 6, 1]], headmaster: [[7, -170, 10, 1], [19, -170, 10, 1]],
 };
-const TOP = { kneeler: 74, chorister: 38, snuffer: 86, handmaid: 42, still: 82, weeper: 70, tub: 102, bearer: 98, wife: 98, saint: 100, drowned: 78, stilt: 112, stoker: 82, melted: 76, sweep: 60, taper: 106, dipped: 92 };
-const GAIT = { chorister: 18, snuffer: 9, handmaid: 15, weeper: 7, tub: 6, deacon: 9, render: 4, bearer: 9, wife: 6, blister: 15, saint: 4, drowned: 9, stilt: 8, stoker: 8, melted: 7, ferryman: 6, overseer: 8, sweep: 13, taper: 9, dipped: 6, morning: 4 }; // frames a second
+const TOP = { kneeler: 74, chorister: 38, snuffer: 86, handmaid: 42, still: 82, weeper: 70, tub: 102, bearer: 98, wife: 98, saint: 100, drowned: 78, stilt: 112, stoker: 82, melted: 76, sweep: 60, taper: 106, dipped: 92, usher: 100, dunce: 114, cloak: 82 };
+const GAIT = { chorister: 18, snuffer: 9, handmaid: 15, weeper: 7, tub: 6, deacon: 9, render: 4, bearer: 9, wife: 6, blister: 15, saint: 4, drowned: 9, stilt: 8, stoker: 8, melted: 7, ferryman: 6, overseer: 8, sweep: 13, taper: 9, dipped: 6, morning: 4, usher: 8, dunce: 6, cloak: 6, headmaster: 6 }; // frames a second
 const at = (list, k) => list[clamp(Math.floor(k * list.length), 0, list.length - 1)];
 
 /** Which drawing something is, right now. */
@@ -43,6 +46,7 @@ function pose(e, s, time, frozen) {
   }
   if ((e.type === "ferryman" || e.type === "overseer") && S[e.state] && !/walk|wind|hit/.test(e.state)) return e.state === "charge" ? S.charge[Math.floor(time * 13) % 6] : at(S[e.state], k);
   if (e.type === "morning" && S[e.state] && !/walk|wind|hit/.test(e.state)) return e.state === "reach" ? S.reach[Math.floor(time * 6) % 4] : at(S[e.state], k);
+  if (e.type === "headmaster" && S[e.state] && !/walk|wind|hit/.test(e.state)) return e.state === "call" ? at(S.call, k) : S[e.state][Math.floor(time * 8) % 4];
   if (e.type === "under") {
     // Up through the ground, a while in the open, and down again.
     const out = Math.min(e.max - e.st, e.st) / 0.24;
@@ -167,6 +171,17 @@ export function createRenderer(canvas, sprites, settings, look = {}) {
       else if (e.id === "daybreak") puff(e.x, e.y - 20, 18, "#ffd58a", 120, 2.4, 1.4, 50);
       else fx.push({ k: "slam", x: e.x, y: e.y, r: 125, t: 0, life: 0.5 });
     }
+    else if (e.t === "unhunted" || e.t === "undouble") puff(e.x, e.y, 16, "#2a2733", 70, 4, 1, 60);
+    else if (e.t === "caught") { hurt = 1; shake = Math.max(shake, 14); puff(e.x, e.y, 26, "#2a2733", 150, 4.4, 1, 60); }
+    else if (e.t === "ringed") fx.push({ k: "toll", x: e.x, y: e.y, r: e.r, t: 0, life: 0.5 });
+    else if (e.t === "rubbed") for (let i = 0; i < 14; i++) puff(e.x + Math.cos(i * 0.449) * e.r, e.y + Math.sin(i * 0.449) * e.r, 1, "#e8e6d6", 34, 2.6, 0.7, 10);
+    else if (e.t === "schoolbell") { fx.push({ k: "toll", x: e.x, y: e.y - 40, r: 200, t: 0, life: 0.7, big: true }); shake = Math.max(shake, 5); }
+    else if (e.t === "crouch") puff(e.x, e.y, 5, "#8c8062", 60, 2.6, 0.5, 20);
+    else if (e.t === "dug") puff(e.x + 10, e.y, 12, "#5d452b", 110, 3, 0.6, 60);
+    else if (e.t === "bite") puff(e.x, e.y, 4, "#8d1a10", 90, 2.4, 0.4, 30);
+    else if (e.t === "palhurt" || e.t === "paldown") puff(e.x, e.y, e.t === "paldown" ? 14 : 5, "#96200f", 90, 2.6, 0.5, 30);
+    else if (e.t === "palup") { corpseLights.push({ x: e.x, y: e.y, t: 0.8, r: 150 }); puff(e.x, e.y, 14, "#ffd58a", 110, 2.4, 0.6, 50); }
+    else if (e.t === "elsewhere") { stains = []; dead = []; effigies = new Map(); corpseLights = []; }
     else if (e.t === "work") puff(e.x, e.y + 4, 6, e.kind === "grave" ? "#5d452b" : e.kind === "bell" ? "#c79a45" : "#d8c48a", 80, 2.8, 0.5, 40);
     else if (e.t === "offering") { hurt = 0.7; puff(p.x, p.y, 18, "#96200f", 130, 3, 0.7, 60); }
     else if (e.t === "sworn") { shake = Math.max(shake, 10); puff(p.x, p.y, 22, "#96200f", 180, 3, 0.7, 40); }
@@ -192,12 +207,41 @@ export function createRenderer(canvas, sprites, settings, look = {}) {
         const k = (time * 0.35 + f.off) % 1; g.globalAlpha = (1 - k) * 0.3; g.strokeStyle = "#8fa898"; g.lineWidth = zoom; g.beginPath(); g.ellipse(toX(f.x + Math.sin(f.off) * f.r * 0.4), toY(f.y + Math.cos(f.off * 3) * f.r * 0.2), f.r * 0.4 * k * zoom, f.r * 0.22 * k * zoom, 0, 0, TAU); g.stroke(); g.globalAlpha = 1;
         continue;
       }
+      if (f.kind === "chalk") { chalkRing(run, f); continue; }
       const s = land.vent, { glow, burn } = grate(f, run.clock), r = f.r * zoom; sprite(s.img, s, f.x, f.y, 1, f.r / 46);
       if (!glow) continue;
       g.globalAlpha = 0.25 + glow * 0.6; g.drawImage(sprites.spark, toX(f.x) - r, toY(f.y) - r * 0.65, r * 2, r * 1.3);
       if (!burn) { g.strokeStyle = "#e0452a"; g.lineWidth = (1.5 + glow * 2) * zoom; g.globalAlpha = 0.35 + glow * 0.6; g.beginPath(); g.ellipse(toX(f.x), toY(f.y), r * 1.02, r * 0.68, 0, -Math.PI / 2, -Math.PI / 2 + glow * TAU); g.stroke(); }
       g.globalAlpha = 1;
     }
+  }
+
+  /** Drawn right round and gone over twice, with every name in the class on the outside. */
+  function chalkRing(run, f) {
+    const left = ringLeft(run, f), held = run.ring?.key === f.key, x = toX(f.x), y = toY(f.y), r = f.r * zoom; if (x < -r * 1.4 || x > W + r * 1.4 || y < -r * 1.4 || y > H + r * 1.4) return;
+    g.save(); g.lineCap = "round"; g.strokeStyle = "#e8e6d6";
+    if (!left) { g.globalAlpha = 0.14; g.lineWidth = 5 * zoom; g.setLineDash([16 * zoom, 22 * zoom]); g.beginPath(); g.ellipse(x, y, r, r * 0.92, 0, 0, TAU); g.stroke(); return g.restore(); }
+    if (held) { g.globalAlpha = 0.13; g.fillStyle = "#fbf8e4"; g.beginPath(); g.ellipse(x, y, r, r * 0.92, 0, 0, TAU); g.fill(); }
+    const from = f.off, to = from + TAU * left;
+    for (const [k, w, o] of [[1, 3.4, 0.9], [0.95, 1.4, 0.55], [1.045, 1.1, 0.4]]) { g.globalAlpha = held ? o : o * 0.7; g.lineWidth = w * zoom; g.beginPath(); for (let i = 0; i <= 44; i++) { const q = from + ((to - from) * i) / 44, j = 1 + Math.sin(i * 7.3 + f.off * 9) * 0.008; g[i ? "lineTo" : "moveTo"](x + Math.cos(q) * r * k * j, y + Math.sin(q) * r * 0.92 * k * j); } g.stroke(); }
+    // Ticks, one for each of them, and the last one missing.
+    g.globalAlpha = held ? 0.8 : 0.5; g.lineWidth = 1.6 * zoom; for (let i = 0; i < 11; i++) { const q = f.off + (i / 12) * TAU, u = x + Math.cos(q) * r * 1.13, v = y + Math.sin(q) * r * 1.04; g.beginPath(); g.moveTo(u - 4 * zoom, v); g.lineTo(u - zoom, v + 3 * zoom); g.lineTo(u + 4 * zoom, v - 4 * zoom); g.stroke(); }
+    g.restore();
+  }
+
+  /** Whoever came with you: walking, digging, or down with a ring round them that runs out. */
+  function friend(q, x, y) {
+    const s = sprites.pals[q.id]; if (!s) return;
+    if (q.state === "down") {
+      const X = toX(x), Y = toY(y), r = 40 * zoom, k = clamp(q.st / WAITS, 0, 1);
+      g.save(); g.lineCap = "round"; g.globalAlpha = 0.85; g.strokeStyle = "#1a0c05"; g.lineWidth = 6 * zoom; g.beginPath(); g.ellipse(X, Y, r, r * 0.87, 0, 0, TAU); g.stroke(); g.strokeStyle = k < 0.35 ? "#e0452a" : "#ffc46a"; g.lineWidth = 3.4 * zoom; g.beginPath(); g.ellipse(X, Y, r, r * 0.87, 0, -Math.PI / 2, -Math.PI / 2 + k * TAU); g.stroke();
+      if (q.up > 0) { g.strokeStyle = "#c8f0a0"; g.lineWidth = 5 * zoom; g.beginPath(); g.ellipse(X, Y, r * 0.8, r * 0.7, 0, -Math.PI / 2, -Math.PI / 2 + clamp(q.up / 1.2, 0, 1) * TAU); g.stroke(); }
+      g.restore(); g.globalAlpha = 0.9; return sprite(s.sets.walk[0], s, x, y + 5, q.face, 1, 0.5 + Math.sin(time * 4) * 0.03), (g.globalAlpha = 1);
+    }
+    if (q.hurtT > 0 && Math.floor(time * 14) % 2 && settings.flashes) g.globalAlpha = 0.55;
+    const strip = q.state === "dig" ? s.sets.dig : s.sets.walk, f = q.state === "dig" ? time * 14 : q.moving ? time * (q.id === "dog" ? 16 : 11) : 0;
+    if (q.state === "dig" && Math.random() < 0.4) puff(x + q.face * 14, y, 1, "#5d452b", 70, 2.8, 0.4, 50);
+    sprite(strip[Math.floor(f) % strip.length], s, x, y + 5, q.face); g.globalAlpha = 1;
   }
 
   /** An open grave, far too wide, with hands around the inside of it. */
@@ -322,12 +366,15 @@ export function createRenderer(canvas, sprites, settings, look = {}) {
     const hap = run.hap;
     if (hap?.lamps) for (const l of hap.lamps) visible.push({ y: l.y, x: l.x, act: sprites.acts[l.lit ? "lamplit" : "lamp"] });
     if (hap?.id === "cart") visible.push({ y: hap.y + 12, x: hap.x, act: sprites.acts.cart[Math.floor(time * 11) % 4], face: Math.cos(hap.a) < 0 ? -1 : 1 });
+    if (run.pal && run.pal.state !== "lost") visible.push({ y: mix(run.pal.py, run.pal.y, a), x: mix(run.pal.px, run.pal.x, a), pal: run.pal });
+    if (run.hunter && dawn <= 0) visible.push({ y: mix(run.hunter.py, run.hunter.y, a), x: mix(run.hunter.px, run.hunter.x, a), hunter: run.hunter });
+    if (run.double && dawn <= 0) visible.push({ y: run.double.y, x: run.double.x, double: run.double });
     visible.push({ y: py, x: px, hero: true }); alight = 0;
     visible.sort((m, n) => m.y - n.y);
 
     // Shadows thrown away from the lamp: longer and thinner the further out you stand.
     for (const v of visible) {
-      if (v.hero || v.c) continue;
+      if (v.hero || v.c || v.hunter) continue;
       if (v.e?.hidden) continue;
       const dx = v.x - px, dy = (v.py ?? v.y) - py, dist = Math.hypot(dx, dy);
       if (dist > L * 1.15 || (v.e && dawn > 0)) continue;
@@ -351,7 +398,7 @@ export function createRenderer(canvas, sprites, settings, look = {}) {
     if (playing) Object.keys(run.boons).forEach((id, i) => { const left = run.boons[id], r = (50 + i * 9) * zoom; g.globalAlpha = left < 3 ? 0.35 + 0.3 * Math.sin(time * 9) ** 2 : 0.75; g.drawImage(sprites.glow[id], toX(px) - r, toY(py) - r * 0.6, r * 2, r * 1.2); }); g.globalAlpha = 1;
     // Rime under everything that has been stopped.
     if (run.boons.freeze > 0) { g.globalAlpha = Math.min(0.85, run.boons.freeze); for (const v of visible) { const e = v.e; if (!e || e.boss) continue; const r = (e.r ?? 14) * 2.1 * zoom; g.drawImage(sprites.glow.freeze, toX(v.x) - r, toY(v.y) - r * 0.62, r * 2, r * 1.24); } g.globalAlpha = 1; }
-    for (const v of visible) if (v.act) sprite(v.act.img, v.act, v.x, v.y, v.face ?? 1); else body(run, v, px, py);
+    for (const v of visible) if (v.act) sprite(v.act.img, v.act, v.x, v.y, v.face ?? 1); else if (v.pal) friend(v.pal, v.x, v.y); else if (v.hunter) stalk(v, px, py); else if (v.double) { const s = sprites.keepers[run.keeper], q = v.double; g.globalAlpha = Math.min(1, q.age * 1.2, q.left * 1.5) * 0.9; sprite(s.sets.idle[0], s, q.x, q.y + 9, q.face); g.globalAlpha = 1; } else body(run, v, px, py);
     if (playing && run.boons.shield > 0) guard(run, px, py);
     // A keeper lost in the press still shows through it.
     if (playing) { g.globalAlpha = 0.38; const s = sprites.keepers[run.keeper], strip = run.player.moving ? s.sets.walk : s.sets.idle; sprite(strip[Math.floor(time * (run.player.moving ? 13 : 3.5)) % strip.length], s, px, py + 9, body.face ?? 1); g.globalAlpha = 1; }
@@ -465,7 +512,7 @@ export function createRenderer(canvas, sprites, settings, look = {}) {
       }
       const s = land.props[kind];
       // Nothing gets to hide behind the scenery: it is unfair, and they do not need the help.
-      g.globalAlpha = ["tree", "willow", "hut", "rack", "furnace", "press"].includes(kind) ? 0.62 : 1; sprite(s.img, s, v.x, v.py, kind.startsWith("effigy") && px < v.x ? -1 : 1); g.globalAlpha = 1;
+      g.globalAlpha = ["tree", "willow", "hut", "rack", "furnace", "press", "corner", "board", "pegs"].includes(kind) ? 0.62 : 1; sprite(s.img, s, v.x, v.py, kind.startsWith("effigy") && px < v.x ? -1 : 1); g.globalAlpha = 1;
       return;
     }
     const e = v.e, k = e.elite ? 1.5 : 1;
@@ -578,6 +625,12 @@ export function createRenderer(canvas, sprites, settings, look = {}) {
     const ty = wallAt(k), a = Math.atan2((Math.abs(px) > DOOR - 20 ? ty + 90 : ty - 60) - py, -px), r = 62 + Math.sin(time * 5) * 6;
     g.save(); g.translate(toX(px) + Math.cos(a) * r * zoom, toY(py) + Math.sin(a) * r * zoom); g.rotate(a); g.fillStyle = "#ffe0a0"; g.strokeStyle = "rgba(10,5,2,.85)"; g.lineWidth = 3 * zoom; g.lineJoin = "round"; g.globalAlpha = 0.9;
     g.beginPath(); g.moveTo(17 * zoom, 0); g.lineTo(-9 * zoom, -13 * zoom); g.lineTo(-3 * zoom, 0); g.lineTo(-9 * zoom, 13 * zoom); g.closePath(); g.stroke(); g.fill(); g.restore();
+  }
+
+  /** It is drawn faintly from a long way off, and it never quite has an edge. */
+  function stalk(v, px, py) {
+    const s = sprites.before, h = v.hunter, near = Math.hypot(v.x - px, v.y - py); if (Math.random() < 0.35) puff(v.x + (Math.random() - 0.5) * 24, v.y, 1, "#1c1a24", 24, 4, 0.9, 40);
+    g.globalAlpha = Math.min(1, h.age * 0.8, h.left * 1.2); sprite(s.sets.walk[Math.floor(time * (near < 160 ? 9 : 7)) % 8], s, v.x, v.y + 8, h.face); g.globalAlpha = 1;
   }
 
   /** Something very big going past under a film of water. */
@@ -785,6 +838,9 @@ export function createRenderer(canvas, sprites, settings, look = {}) {
       for (let k = 1; k <= run.climb.open; k++) hole(0, wallAt(k), 165, 0.8);
       for (const e of run.enemies) if (e.type === "taper") hole(e.x, e.y - 70 * (1 - 0.42 * burnt(e)), 66, 0.7);
     }
+    if (run.pal?.id === "child" && run.pal.state !== "lost") hole(mix(run.pal.px, run.pal.x, a), mix(run.pal.py, run.pal.y, a) - 20, (run.pal.state === "down" ? 60 : LANTERN * 1.2) * f, 0.95); else if (run.pal && run.pal.state !== "lost") hole(run.pal.x, run.pal.y - 10, 46, 0.6);
+    if (run.ring) hole(run.ring.x, run.ring.y, run.ring.r * 1.35, 0.6);
+    if (run.double) hole(run.double.x, run.double.y - 20, 70, 0.5 * Math.min(1, run.double.age));
     if (run.glow) hole(run.glow.x, run.glow.y, run.glow.r * 1.35, Math.min(1, run.glow.t));
     if (run.ward) hole(run.ward.x, run.ward.y, run.ward.r * 1.25, 0.8 * Math.min(1, run.ward.t));
     for (const c of corpseLights) { c.t -= dt; hole(c.x, c.y, c.r, clamp(c.t, 0, 1)); }
@@ -796,6 +852,8 @@ export function createRenderer(canvas, sprites, settings, look = {}) {
     noon(run, dt);
     if (run.pit) hole(run.pit.x, run.pit.y, run.pit.r * 1.15, 0.75 * Math.min(1, run.pit.t * 2));
     if (run.status === "dead") d.globalAlpha = 1;
+    // Its lamp takes light away.
+    if (run.hunter) { const h = run.hunter, x = toX(mix(h.px, h.x, a)) / 5, y = toY(mix(h.py, h.y, a) - 50) / 5, r = (120 * zoom) / 5, k = Math.min(1, h.age, h.left) * (0.35 + dread(run) * 0.25), q = d.createRadialGradient(x, y, 0, x, y, r); q.addColorStop(0, `rgba(2,2,6,${k})`); q.addColorStop(1, "rgba(2,2,6,0)"); d.globalCompositeOperation = "source-over"; d.globalAlpha = 1; d.fillStyle = q; d.fillRect(x - r, y - r, r * 2, r * 2); }
     const w = L * 1.1 * zoom * f;
     g.globalCompositeOperation = "lighter";
     g.globalAlpha = 0.95;
@@ -841,6 +899,9 @@ export function createRenderer(canvas, sprites, settings, look = {}) {
     // Round each of the dark places, closing as the time runs out.
     for (const b of run.bosses) if (b.spots && dawn <= 0) for (const s of b.spots) { const k = clamp(b.st / b.max, 0, 1); g.save(); g.translate(toX(s.x), toY(s.y)); g.scale(1, 0.92); g.strokeStyle = "#cfe0ff"; g.lineWidth = 3 * zoom; g.globalAlpha = 0.95; g.setLineDash([10 * zoom, 7 * zoom]); g.lineDashOffset = -time * 20; g.beginPath(); g.arc(0, 0, s.r * zoom, 0, TAU); g.stroke(); g.setLineDash([]); g.globalAlpha = 0.6; g.lineWidth = 2 * zoom; g.beginPath(); g.arc(0, 0, s.r * zoom * (1 + k * 0.8), 0, TAU); g.stroke(); g.restore(); } g.globalAlpha = 1;
     marks(run, 0.4);
+    // Two pale points, wherever it is. You are always allowed to know.
+    if (run.hunter && dawn <= 0) { const h = run.hunter, x = mix(h.px, h.x, a), y = mix(h.py, h.y, a) - 98, r = 6 * zoom, k = Math.min(1, h.age, h.left); g.globalAlpha = k * 0.95; for (const u of [3.8, 11.2]) { g.fillStyle = "#cfe4ff"; g.beginPath(); g.arc(toX(x + u * h.face), toY(y), 1.8 * zoom, 0, TAU); g.fill(); g.drawImage(sprites.eye, toX(x + u * h.face) - r, toY(y) - r, r * 2, r * 2); } edge(h.x, h.y - 60, "#cfe4ff"); g.globalAlpha = 1; }
+    if (run.pal?.state === "down") edge(run.pal.x, run.pal.y, "#ffc46a");
     for (const q of fx) if (q.k === "strike") {
       const k = q.t / q.life;
       g.save(); g.translate(toX(q.x), toY(q.y - 10)); g.rotate(q.a); g.globalAlpha = 1 - k; g.strokeStyle = "#b8a88c"; g.lineCap = "round";
@@ -859,6 +920,13 @@ export function createRenderer(canvas, sprites, settings, look = {}) {
         g.globalAlpha = 1;
       }
     }
+  }
+
+  /** An arrow at the side of the screen, for the few things you have to know about when they are off it. */
+  function edge(wx, wy, col) {
+    const x = toX(wx), y = toY(wy); if (x > 14 && x < W - 14 && y > 14 && y < H - 14) return;
+    const cx = W / 2, cy = H / 2, dx = x - cx, dy = y - cy, k = Math.min((W / 2 - 34) / Math.max(1, Math.abs(dx)), (H / 2 - 120) / Math.max(1, Math.abs(dy)));
+    g.save(); g.globalAlpha = 0.75 + Math.sin(time * 6) * 0.2; g.translate(cx + dx * k, cy + dy * k); g.rotate(Math.atan2(dy, dx)); g.fillStyle = col; g.strokeStyle = "rgba(6,3,2,.9)"; g.lineWidth = 4; g.lineJoin = "round"; g.beginPath(); g.moveTo(15, 0); g.lineTo(-9, -11); g.lineTo(-4, 0); g.lineTo(-9, 11); g.closePath(); g.stroke(); g.fill(); g.restore();
   }
 
   /** With the map turned off, a poor box or reliquary that is off the screen: a small one at the edge, on the side it is on. */

@@ -10,11 +10,15 @@ export const places = {
   yard: { name: "The Churchyard", text: "They were buried here once.", boss: "deacon", own: ["bearer", "under", "saint"] },
   fen: { name: "The Sunken Fen", text: "Deep water slows you. The Drowned like it.", boss: "ferryman", own: ["drowned", "stilt"], feature: "pool", chunk: 330, share: 0.38, r: [54, 98] },
   works: { name: "The Rendering House", text: "Stay off the grates when they glow.", boss: "overseer", own: ["stoker", "melted"], feature: "vent", chunk: 350, share: 0.7, r: [42, 56] },
+  school: { name: "The Board School", text: "Nothing will cross a chalk ring while it lasts.", boss: "headmaster", own: ["usher", "dunce", "cloak"], feature: "chalk", chunk: 400, share: 0.6, r: [62, 74] },
   // Kept apart from the rest: nobody ends up in here by chance, and no daily night is held here. See climb.js.
   chimney: { name: "The Chimney", text: "Climb. The wax is coming up behind you.", boss: "render", last: "morning", own: ["sweep", "taper", "dipped"] },
 };
-/** The three places a night can turn out to be in. Every daily night there has been counts on this list. */
-export const placeIds = ["yard", "fen", "works"];
+/** The places a night can turn out to be in. */
+export const placeIds = ["yard", "fen", "works", "school"];
+/** The first three. The earliest daily nights, the locked ladder and one of the goals only know about these. */
+export const oldPlaces = placeIds.slice(0, 3);
+const RING = 4, WORN = 24;                   // how long a chalk ring holds, and how long until there is another
 
 const TAU = Math.PI * 2;
 export const WADE = 0.72;                    // how fast anything moves in deep water
@@ -33,7 +37,7 @@ export function featuresIn(run, x0, y0, x1, y1) {
     const k = ((h >>> 24) & 255) / 256, r = at.r[0] + (at.r[1] - at.r[0]) * k;
     // Nobody starts the night standing in one.
     if (x < x0 || x > x1 || y < y0 || y > y1 || Math.hypot(x, y) < r + 70) continue;
-    out.push({ kind: at.feature, x, y, r, off: k * CYCLE, turn: h & 1, stoke: run.stoke });
+    out.push({ kind: at.feature, x, y, r, off: k * CYCLE, turn: h & 1, stoke: run.stoke, key: `${cx},${cy}` });
   }
   // Water the Ferryman has let in. It rises, stays a while, and drains.
   for (const f of run.floods) if (f.x > x0 && f.x < x1 && f.y > y0 && f.y < y1) out.push({ kind: "pool", ...f, r: f.R * Math.max(0.05, Math.min(1, (run.clock - f.born) / 0.9, (f.until - run.clock) / 0.9)) });
@@ -49,6 +53,20 @@ export function grate(f, clock) {
   return { glow: u < GLOW ? 0 : Math.min(1, (u - GLOW) / (BURN - GLOW)), burn: u < BURN ? 0 : (u - BURN) / (CYCLE - BURN), u };
 }
 
+/** How much of a ring is left, from 1 down to 0. Rubbed out, it is drawn again after a while. */
+export const ringLeft = (run, f) => (run.ring?.key === f.key ? run.ring.left / RING : run.chalk[f.key] > run.clock ? 0 : 1);
+/** Step into one and the dead stay on the other side of the line. It does not last, and the great ones cannot read. */
+function chalk(run, dt) {
+  const p = run.player, g = run.ring;
+  if (!g) {
+    const f = run.near.find((q) => q.kind === "chalk" && !(run.chalk[q.key] > run.clock) && Math.hypot(p.x - q.x, p.y - q.y) < q.r - 8);
+    if (f) { run.ring = { key: f.key, x: f.x, y: f.y, r: f.r, left: RING }; run.events.push({ t: "ringed", x: f.x, y: f.y, r: f.r }); }
+    return;
+  }
+  if ((g.left -= dt) <= 0 || Math.hypot(p.x - g.x, p.y - g.y) > g.r + 6) { run.chalk[g.key] = run.clock + WORN; run.ring = null; run.events.push({ t: "rubbed", x: g.x, y: g.y, r: g.r }); return; }
+  eachInCircle(run, g.x, g.y, g.r, (e, dx, dy) => { if (e.boss) return; const l = Math.hypot(dx, dy) || 1, k = g.r + e.r + 1; e.x = g.x + (dx / l) * k; e.y = g.y + (dy / l) * k; if (e.state === "wind" || e.state === "hit") { e.state = "walk"; e.cd = 1; run.strikes = run.strikes.filter((s) => s.src !== e); } });
+}
+
 export function stepPlace(run, dt) {
   const at = places[run.place], p = run.player;
   if (run.climb) return stepClimb(run, dt);
@@ -56,6 +74,7 @@ export function stepPlace(run, dt) {
   if (run.floods.length) run.floods = run.floods.filter((f) => f.until > run.clock);
   if ((run.nearT -= dt) <= 0) { run.nearT = 0.4; run.near = featuresIn(run, p.x - 760, p.y - 760, p.x + 760, p.y + 760); }
   run.beat++;
+  if (at.feature === "chalk") return chalk(run, dt);
   if (at.feature === "pool") {
     const was = run.wading;
     run.wading = run.near.some((f) => inPool(f, p.x, p.y));
@@ -66,7 +85,7 @@ export function stepPlace(run, dt) {
   }
   const bite = run.beat % 15 === 0;
   for (const f of run.near) {
-    if (f.kind === "pool") continue;
+    if (f.kind !== "vent") continue;
     const { burn, u } = grate(f, run.clock);
     if (!burn) continue;
     if (u - dt < BURN) run.events.push({ t: "vent", x: f.x, y: f.y, r: f.r });

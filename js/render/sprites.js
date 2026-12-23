@@ -8,6 +8,7 @@ import { boons } from "../engine/boons.js";
 import { panes } from "../engine/data.js";
 import * as F from "./figures.js";
 import * as U from "./climbers.js";
+import * as Z from "./school.js";
 import { arms, bits } from "./arms.js";
 import { lands, pool, vent } from "./places.js";
 import { keeper, keeperIds } from "./keepers.js";
@@ -106,6 +107,10 @@ export function buildSprites(scale) {
   const keeps = {
     fen: () => ({ ferryman: a(384, 250, 24, F.ferryman, { rough: 2, extra: { cast: [F.ferryman, [0.4, 0.8, 1].map((m) => ({ m }))], call: [F.ferryman, [0.5, 1, 1].map((m, i) => ({ m, p: i }))], sink: [F.ferryman, [0.2, 0.5, 0.85].map((s) => ({ s }))], rise: [F.ferryman, [0.7, 0.4, 0.12].map((s) => ({ s, a: 0.5 }))] } }) }),
     works: () => ({ overseer: a(250, 276, 16, F.overseer, { rough: 2, extra: { stamp: [F.overseer, [1, 2.2, 3.6, 5].map((p) => ({ p, l: 0.35 }))], stoke: [F.overseer, [0.4, 0.85, 1].map((u, i) => ({ u, p: i }))], charge: [F.overseer, beats(6, { l: 1 })] } }) }),
+    school: () => ({
+      usher: a(150, 126, 8, Z.usher), dunce: a(110, 124, 8, Z.dunce), cloak: a(124, 110, 8, Z.cloak),
+      headmaster: a(300, 262, 16, Z.headmaster, { rough: 2, extra: { call: [Z.headmaster, [0.4, 0.8, 1].map((m, i) => ({ m, p: i }))], ring: [Z.headmaster, beats(4, { m: 1 })], write: [Z.headmaster, beats(4, { n: 1 })] } }),
+    }),
     chimney: () => ({
       sweep: a(92, 92, 10, U.sweep, { rough: 0.9 }), taper: a(104, 128, 8, U.wick, { rough: 0.8 }), dipped: a(136, 124, 10, U.dipped),
       morning: a(330, 350, 18, U.morning, { rough: 2, walk: 6, extra: { reach: [U.morning, beats(4, { m: 1 })], sing: [U.morning, [0.4, 0.8, 1].map((m, i) => ({ m, p: i }))], noon: [U.morning, [0, 0.3, 0.6, 0.85, 1].map((o, i) => ({ o, p: i * 0.6 }))] } }),
@@ -128,6 +133,8 @@ export function buildSprites(scale) {
       render: a(272, 220, 16, F.render(false), { rough: 2.4, walk: 6, wind: false, extra: { open: [F.render(true), [0.3, 0.7, 1, 0.85].map((w, i) => ({ w, p: i * 1.5 }))] } }),
     }),
     land,
+    before: a(130, 152, 12, Z.before, { rough: 0.8, wind: false }),
+    pals: { dog: a(80, 62, 8, Z.dog, { rough: 0.5, wind: false, extra: { dig: [Z.dog, beats(4, { dig: 1 })], bite: [Z.dog, [{ a: 1 }]] } }), child: a(66, 78, 8, Z.child, { rough: 0.5, wind: false }) },
     items: map(items, 50, 68, 20),
     sites: map(sites, 90, 100, 24),
     // Four turns of a wheel are enough to look like rolling.

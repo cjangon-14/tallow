@@ -59,6 +59,7 @@ export function createMinimap(canvas, sprites, settings) {
     // Deep water, and grates.
     for (const f of run.near) {
       const q = plot(f.x - p.x, f.y - p.y); if (q.out) continue;
+      if (f.kind === "chalk") { if (run.chalk[f.key] > run.clock) continue; g.strokeStyle = "#fbf6e0"; g.lineWidth = 1.6; g.beginPath(); g.arc(q.x, q.y, (f.r * R) / RANGE, 0, TAU); g.stroke(); continue; }
       g.fillStyle = f.kind === "pool" ? "rgba(18,44,42,.55)" : grate(f, run.clock).glow ? "#e0601c" : "rgba(40,16,8,.6)"; g.beginPath(); g.ellipse(q.x, q.y, (f.r * R) / RANGE, (f.r * R * (f.kind === "pool" ? 0.62 : 0.8)) / RANGE, 0, 0, TAU); g.fill();
     }
     if (run.climb) {
@@ -94,6 +95,9 @@ export function createMinimap(canvas, sprites, settings) {
       // A crown of candles.
       g.strokeStyle = "#ffe3a0"; g.lineWidth = 1.5; g.beginPath(); for (const i of [-1, 0, 1]) { g.moveTo(q.x + i * r * 0.65, q.y - r + 0.5); g.lineTo(q.x + i * r * 0.65, q.y - r - 4 + Math.abs(i)); } g.stroke();
     }
+    if (run.pal && run.pal.state !== "lost") { const q = plot(run.pal.x - p.x, run.pal.y - p.y), down = run.pal.state === "down"; g.fillStyle = "#140803"; g.beginPath(); g.arc(q.x, q.y, down ? 6 : 4, 0, TAU); g.fill(); g.fillStyle = down ? "#ff7a4a" : "#a8e07a"; g.beginPath(); g.arc(q.x, q.y, down ? 4 + Math.sin(time * 9) : 2.5, 0, TAU); g.fill(); }
+    // It has no blood to show up as.
+    if (run.hunter) { const q = plot(run.hunter.x - p.x, run.hunter.y - p.y); g.fillStyle = "#08070c"; g.beginPath(); g.arc(q.x, q.y, 7 + Math.sin(time * 4), 0, TAU); g.fill(); g.fillStyle = "#cfe4ff"; for (const u of [-2, 2]) { g.beginPath(); g.arc(q.x + u, q.y, 1.4, 0, TAU); g.fill(); } }
     // You, facing the way you are going.
     g.save(); g.rotate(Math.atan2(p.fy, p.fx)); g.fillStyle = "#fff4cf"; g.strokeStyle = "#140803"; g.lineWidth = 1.7;
     g.beginPath(); g.moveTo(6, 0); g.lineTo(-4, -4); g.lineTo(-2, 0); g.lineTo(-4, 4); g.closePath(); g.stroke(); g.fill(); g.restore();

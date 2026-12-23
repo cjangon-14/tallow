@@ -78,7 +78,7 @@ body { user-select: none; -webkit-user-select: none; }
 #card { position: fixed; inset: 24% 0 auto; text-align: center; pointer-events: none; opacity: 0; transition: opacity .7s; text-shadow: 0 2px 10px #000; }
 #card.on { opacity: 1; }
 #card b { display: block; font: 400 clamp(44px, 9vw, 92px)/1 var(--black); color: var(--wax); }
-#card span { font-style: italic; font-size: 22px; }
+#card span { display: block; padding: 0 18px; font-style: italic; font-size: 22px; }
 
 /* Screens ------------------------------------------------------------------ */
 #screen { position: fixed; inset: 0; overflow: auto; display: none; touch-action: manipulation; }
@@ -395,3 +395,10 @@ h2 small { font: italic 19px/1 var(--serif); color: var(--dim); }
 @media (max-width: 680px) { .level.sheet { padding: 24px 20px 18px; } .level h1 { font-size: 34px; margin-bottom: 8px; } .level .picks { gap: 7px; } .level .pick { padding: 13px 14px 11px; } .level .row { margin-top: 8px; } }
 @media (max-width: 680px) and (max-height: 720px) { .level.sheet { padding-block: 18px 12px; } .level h1 { font-size: 28px; margin-bottom: 4px; } .level .picks { gap: 4px; } .level .pick { padding: 9px 14px 8px; } .level .pick b { font-size: 23px; } .level .pick .bar { height: 8px; margin: 1px 0; } .level .pick .bar + small { font-size: 18.5px; } .level .pick > span { font-size: 16.5px; line-height: 1.06; } .level .pick > :is(.more, .pair) { font-size: 15px; } .level .row { margin-top: 4px; } }
 @media (max-height: 480px) { .level.sheet { padding: 16px 26px 10px; } .level h1 { font-size: 26px; margin-bottom: 4px; } .level .pick { padding: 10px 16px 9px; } .level .pick b { font-size: 24px; } .level .pick .art { width: 56px; height: 56px; } .level .row { margin-top: 5px; } }
+
+/* What came with 3.2 ------------------------------------------------------- */
+.duo { color: #6b1409; font-weight: 700; }
+.kit.master { filter: drop-shadow(0 0 3px #f0b64a); } .kit.master::after { content: ""; position: absolute; inset: 3px; border: 1.5px dashed #e8b85a; border-radius: 5px; pointer-events: none; }
+.twain { display: flex; align-items: center; justify-content: center; } .register .twain .icon { width: 52px; height: 52px; margin: 0 -8px; }
+.pals.picks { grid-template-columns: repeat(3, 1fr); }
+@media (max-width: 680px) { .pals.picks { grid-template-columns: 1fr; } }

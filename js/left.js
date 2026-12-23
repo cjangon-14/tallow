@@ -1,7 +1,7 @@
 /** The one night that has been left and not finished. It stays on this device, apart from the rest of the progress. */
 import { putAway, takeUp } from "./engine/keeping.js";
 import { VERSION } from "./version.js";
-import { utcDay, weekOf, WEEKLY } from "./daily.js";
+import { utcDay, weekOf, weekNumber } from "./daily.js";
 
 const NIGHT = "tallow:night", HOLDER = "tallow:night:by";
 /** Fixes (the last number) never change what a night is made of. Anything larger might. */
@@ -28,5 +28,5 @@ const read = () => { try { const n = JSON.parse(localStorage.getItem(NIGHT)); re
 /** Enough to describe the night that is waiting, or null. */
 export const waiting = () => read()?.about ?? null;
 /** Whether it can still be played, by this version and while the leaderboard would still take it. */
-export function playable(n = read(), now = Date.now()) { return !!n && kind(n.v ?? "") === kind(VERSION) && (!n.about.counts || utcDay(now) - n.about.day <= 1) && (!n.about.week || weekOf(utcDay(now) - 1) <= n.about.week - WEEKLY); }
+export function playable(n = read(), now = Date.now()) { return !!n && kind(n.v ?? "") === kind(VERSION) && (!n.about.counts || utcDay(now) - n.about.day <= 1) && (!n.about.week || weekOf(utcDay(now) - 1) <= weekNumber(n.about.week)); }
 export function fetchNight() { const n = read(); if (!n) return null; try { return takeUp(n.night); } catch { return null; } }

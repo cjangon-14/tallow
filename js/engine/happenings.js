@@ -7,13 +7,13 @@ import { spawnEnemy, eachInCircle, hurtEnemy, enemyScale, drop, dropTallow } fro
 
 const TAU = Math.PI * 2;
 export const happenings = {
-  fog: { name: "Fog", text: "Your light is short. They are slow, and somebody has dropped things.", lasts: 28 },
-  feast: { name: "The Hungry Minute", text: "More of them, and all of them richer.", lasts: 25 },
+  fog: { name: "Fog", text: "You cannot see as far, and they are slower. Look for things somebody has dropped.", lasts: 28 },
+  feast: { name: "The Hungry Minute", text: "More of them come, and every one gives more XP.", lasts: 25 },
   rain: { name: "Hot Tallow", text: "It is falling on everybody. Watch the ground.", lasts: 18 },
   funeral: { name: "A Funeral", text: "Let it pass, or rob the one with the crown.", lasts: 15 },
-  prayer: { name: "Evensong", text: "When the bell rings, stand still. All of them will.", lasts: 27 },
+  prayer: { name: "Evensong", text: "When the bell rings, stand still. So will all of them.", lasts: 27 },
   cart: { name: "The Works Cart", text: "It is spilling tallow. Follow it, and do not get in front of it.", lasts: 20 },
-  round: { name: "Forty Lamps", text: "Five of them have gone out nearby. Walk up to each one and light it.", lasts: 45 },
+  round: { name: "Forty Lamps", text: "Five street lamps nearby have gone out. Walk up to each one to light it.", lasts: 45 },
   wind: { name: "A Cold Wind", text: "It pushes everything one way, and brings the tallow to you.", lasts: 24 },
 };
 /** Evensong goes round and round: walk, a warning, and then the bell. */

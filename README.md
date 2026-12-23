@@ -17,16 +17,20 @@
 A night lasts eight minutes, with the place's own boss in the middle and the same one always at the end. You will probably not finish the first one.
 
 - **16 weapons**, each with a five-part bar. Every part adds something new and changes how the weapon looks. Fill it while carrying the right charm and the weapon evolves, and then there is a second, golden bar to fill
+- **8 weapon pairs** that do something extra when carried together, and a **mastery** for every weapon that grows with each enemy it kills
 - **25 relics** in four rarities, from common to legendary, found in chests out in the dark, and a map to find them by
-- **19 kinds of enemy, crowned elites and 5 bosses**. Ten of them belong to a single place, and the order they come in changes each night
-- **3 places**, picked at random: the Churchyard, the Sunken Fen and its deep water, and the Rendering House, where the floor burns
-- **A way to finish it**: see the dawn in all three and find every torn page, and you can climb the works chimney, with hot wax rising behind you, to one of two endings
+- **22 kinds of enemy, crowned elites and 6 bosses**. Thirteen of them belong to a single place, and the order they come in changes each night
+- **4 places**, picked at random: the Churchyard, the Sunken Fen and its deep water, the Rendering House, where the floor burns, and the Board School, where chalk rings keep things out
+- **Something you cannot hurt**, which walks after you until it gives up
+- **Two companions**, a dog and a child with a lantern, who help you and can be lost
+- **A way to finish it**: see the dawn in the first three and find their torn pages, and you can climb the works chimney, with hot wax rising behind you, to one of two endings
 - **A guided first night**, with hints that appear only when they are needed
 - **Graves, bells and shrines** to risk something at, and **cursed relics** you can refuse
-- **22 goals**, some of which unlock new relics, charms and a keeper
+- **28 goals**, some of which unlock new relics, charms and a keeper
 - **An endless night** for anyone who will not go in at dawn
-- **20 torn pages** that tell what happened, found in the dark or carried by the great ones
+- **26 torn pages** that tell what happened, found in the dark or carried by the great ones
 - **A daily night**, the same for everyone, with one scored try and a result to share
+- **Boss Night**, six bosses one after another, with a leaderboard for each week
 - **A parish register** to fill with everything you meet and find
 - **9 short-lived blessings**: double damage, speed, XP, range or attack speed, half the skill cooldown, a shield, life steal and a freeze
 - **Night events**: fog, a hungry minute, falling tallow, and a funeral you can rob
@@ -63,7 +67,7 @@ The only files it borrows are two typefaces, both under the SIL Open Font Licens
 
 ```
 js/engine/   The rules. No DOM, no audio, no clock. Seeded, so a run can be replayed.
-js/render/   Figures, the four places, leather, skin, the heart and the lantern, all drawn in code
+js/render/   Figures, the five places, leather, skin, the heart and the lantern, all drawn in code
 js/audio.js  Drones, heartbeat, whispers, knocks, bells and a choir
 js/ui.js     Menus and heads-up display (ordinary HTML, usable by keyboard)
 js/pad.js    Controllers: walking, the skill, and moving through the menus
@@ -80,9 +84,9 @@ Some decisions worth explaining:
 
 ## The board and online saves
 
-The daily night and the weekly challenge each have a leaderboard. Progress can be kept online too. These are the only parts of the game with a server: a Cloudflare Worker and a D1 (SQLite) database, all in `server/`.
+The daily night, the weekly challenge and Boss Night each have a leaderboard. Progress can be kept online too. These are the only parts of the game with a server: a Cloudflare Worker and a D1 (SQLite) database, all in `server/`.
 
-- **Private by design.** There are no accounts. Names are typed or picked, checked for rude words on the server, and shown to everyone. A row holds the night, the name, the result and a random number, and is deleted after 30 days, or eight weeks for the weekly challenge.
+- **Private by design.** There are no accounts. Names are typed or picked, checked for rude words on the server, and shown to everyone. A row holds the night, the name, the result and a random number, and is deleted after 30 days, or eight weeks for the weekly challenge and Boss Night.
 - **Two people can share a name, never a number.** The database refuses the same pair twice, even at the same moment.
 - **Six words instead of an account.** The browser works out a key from them with PBKDF2 and sends only that, so the words themselves are never stored anywhere but the player's device.
 - **The browser's save comes first.** Every online save carries a version, so an old copy cannot replace a newer one. If two devices have both moved on, the player chooses.

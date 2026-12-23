@@ -10,6 +10,8 @@ import { places, placeIds } from "./places.js";
 import { spawnEnemy, drop, past } from "./combat.js";
 
 import { HALF } from "./climb.js";
+import { stepRush, rushCrowd } from "./bossnight.js";
+import { seeDouble } from "./hunter.js";
 
 const TAU = Math.PI * 2;
 
@@ -41,13 +43,14 @@ export function createDirector() {
 export const ease = (run, least) => (run.gentle ? Math.min(1, least + (1 - least) * (run.t / 240)) : 1);
 
 export const swarmTarget = (run) => {
+  if (run.rush) return rushCrowd(run);
   const m = Math.min(run.t, 520) / 60;
   return (12 + 21 * m + 1.9 * m * m) * (1 + 0.1 * past(run)) * ease(run, 0.85) * run.night.swarm * run.stats.swarm;
 };
 
 function pickType(run) {
   const bag = [["kneeler", 10], ["chorister", run.t > 32 ? 6 + run.t / 60 : 0]];
-  const weight = { snuffer: 2.2, handmaid: 2.4, weeper: 1.6, still: 1.8, tub: 0.8, bearer: 1.2, wife: 0.6, blister: 2, under: 1, saint: 0.7, drowned: 1.9, stilt: 1.4, stoker: 1.9, melted: 2.1, sweep: 1.4, taper: 1.9, dipped: 1.8 };
+  const weight = { snuffer: 2.2, handmaid: 2.4, weeper: 1.6, still: 1.8, tub: 0.8, bearer: 1.2, wife: 0.6, blister: 2, under: 1, saint: 0.7, drowned: 1.9, stilt: 1.4, stoker: 1.9, melted: 2.1, sweep: 1.4, taper: 1.9, dipped: 1.8, usher: 1.9, dunce: 1.6, cloak: 1.6 };
   for (const j of run.plan.joins) if (run.t >= j.at) bag.push([j.type, weight[j.type]]);
   let r = run.rng.next() * bag.reduce((a, b) => a + b[1], 0);
   for (const [type, w] of bag) if ((r -= w) <= 0) return type;
@@ -80,7 +83,21 @@ soon.knock = (run, { a }) => {
     spawnEnemy(run, type, run.player.x + Math.cos(b) * r, run.player.y + Math.sin(b) * r, { rush: true });
   }
 };
+// All of them were already there. They only waited until you could not see.
+soon.closer = (run) => {
+  const p = run.player, gap = run.rng.next() * TAU, n = 13, r = Math.max(95, run.stats.light * 0.5);
+  for (let i = 0; i < n; i++) { const a = gap + 0.5 + (i / (n - 1)) * (TAU - 1), e = spawnEnemy(run, i % 4 === 1 && run.t > 330 ? "still" : "kneeler", p.x + Math.cos(a) * r, p.y + Math.sin(a) * r); if (e) { e.stun = 1.7; e.face = Math.cos(a) > 0 ? -1 : 1; } }
+  run.events.push({ t: "closer" });
+};
+soon.flick = (run, { dur, last }) => { run.gutter = Math.max(run.gutter, dur); run.events.push({ t: last ? "lampout" : "flick", dur }); };
 const scares = {
+  // It flickers twice, and then it is out, and it stays out for longer than it should.
+  lampout(run) {
+    run.events.push({ t: "whisper", a: run.rng.next() * TAU });
+    later(run, 1.3, "flick", { dur: 0.25 }); later(run, 2, "flick", { dur: 0.35 }); later(run, 3, "flick", { dur: 3.8, last: true }); later(run, 6.2, "closer");
+    return 7;
+  },
+  double(run) { seeDouble(run); return 5; },
   // The lamp gutters. Whispers first; anything that waits for darkness then moves.
   gutter(run) {
     run.events.push({ t: "whisper", a: run.rng.next() * TAU });
@@ -136,6 +153,8 @@ export function stepDirector(run, dt) {
 
   stepLater(run);
 
+  if (run.rush) { stepRush(run, dt, bossIn); if (!run.bosses.length) d.calm = 0; spawn(run, dt); gifts(run, dt); blessings(run, dt); return; }
+
   // New arrivals get one line, the first time.
   for (const j of run.plan.joins) if (!d.seen[j.type] && run.t >= j.at) { d.seen[j.type] = true; run.events.push({ t: "arrive", type: j.type }); spawnFew(run, j.type, 3); }
   const hour = Math.floor(run.t / 60);
@@ -160,12 +179,15 @@ export function stepDirector(run, dt) {
   cursedBox(run, dt);
 
   // Scares: never during a boss, never on top of each other, slower after a rough patch.
-  if (run.bosses.length || run.hush > 0 || run.gutter > 0) return;
+  if (run.bosses.length || run.hush > 0 || run.gutter > 0 || run.hunter) return;
   d.nextScare -= dt * (d.tension > 0.75 ? 0.45 : 1);
   if (d.nextScare > 0) return;
   const deck = ["gutter", "knock", "voice", "watcher"];
   if (run.t > 60) deck.push("procession", "hush", "gutter");
   if (run.t > 150) deck.push("hush", "knock");
+  // The last few minutes have some that nobody has got used to yet.
+  if (run.t > 230 && !run.gentle && !run.climb) deck.push("lampout", "double");
+  if (run.t > 340 && !run.gentle && !run.climb) deck.push("lampout");
   const id = run.rng.pick(deck.filter((s) => s !== d.last));
   d.last = id;
   const spent = scares[id](run);

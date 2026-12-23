@@ -3,6 +3,7 @@ import { BASE, weapons, evolutions, charms, keepers, omens, chandlery, wares, MA
 import { vows, sworn, heal } from "./vows.js";
 import { boons } from "./boons.js";
 import { relics, rollRelic, rollCurse } from "./relics.js";
+import { match, partnerOf } from "./pairs.js";
 
 const ADD = ["hp", "regen", "speed", "damage", "haste", "area", "light", "pickup", "oilDrain", "xp", "crit", "slots",
   "luck", "stubs", "cull", "thorns", "echo", "fed", "stopped", "drink", "choir", "thumb", "twofold", "quick", "keep", "smoulder", "rise", "mend"];
@@ -66,7 +67,7 @@ export function upgradePool(run) {
   }
   if (run.weapons.length < MAX_WEAPONS) {
     for (const id of Object.keys(weapons)) {
-      if (!run.weapons.some((w) => w.id === id)) pool.push({ kind: "weapon", id, level: 1, weight: 6 });
+      if (!run.weapons.some((w) => w.id === id)) pool.push({ kind: "weapon", id, level: 1, weight: run.weapons.some((w) => w.id === partnerOf(id)) ? 9 : 6 });
     }
   }
   for (const id of Object.keys(charms)) {
@@ -98,7 +99,8 @@ export function applyUpgrade(run, offer) {
   if (offer.kind === "weapon") {
     const w = run.weapons.find((x) => x.id === offer.id);
     if (w) w.level++;
-    else run.weapons.push({ id: offer.id, level: 1, t: 0.4, angle: 0, evolved: null, dealt: 0 });
+    else run.weapons.push({ id: offer.id, level: 1, t: 0.4, angle: 0, evolved: null, dealt: 0, kills: 0, rank: run.mastery[offer.id] ?? 0 });
+    match(run);
   } else if (offer.kind === "evolve") {
     const w = run.weapons.find((x) => x.id === offer.id);
     w.evolved = weapons[w.id].evo;

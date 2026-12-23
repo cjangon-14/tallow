@@ -298,9 +298,13 @@ export const enemies = {
   stilt: { name: "Stilter", hp: 66, speed: 64, dmg: 15, r: 13, xp: 3, mass: 1.4 },
   stoker: { name: "Stoker", hp: 74, speed: 46, dmg: 12, r: 15, xp: 4, mass: 2 },
   melted: { name: "Half-Rendered", hp: 54, speed: 50, dmg: 10, r: 15, xp: 3, mass: 1.6 },
+  usher: { name: "Usher", hp: 68, speed: 50, dmg: 13, r: 14, xp: 4, mass: 1.8 },
+  dunce: { name: "Dunce", hp: 58, speed: 32, dmg: 14, r: 14, xp: 3, mass: 1.6 },
+  cloak: { name: "Lost Coat", hp: 42, speed: 84, dmg: 8, r: 13, xp: 3, mass: 0.8 },
   deacon: { name: "The Long Deacon", hp: 5000, speed: 96, dmg: 22, r: 26, xp: 60, mass: 60, boss: true },
   ferryman: { name: "The Ferryman", hp: 5200, speed: 50, dmg: 22, r: 34, xp: 60, mass: 90, boss: true },
   overseer: { name: "The Overseer", hp: 6000, speed: 46, dmg: 22, r: 40, xp: 60, mass: 120, boss: true },
+  headmaster: { name: "The Headmaster", hp: 5800, speed: 50, dmg: 22, r: 38, xp: 60, mass: 110, boss: true },
   render: { name: "Mother Render", hp: 50000, speed: 34, dmg: 26, r: 62, xp: 0, mass: 900, boss: true },
   // Only ever met on the way up the chimney.
   sweep: { name: "Sweep", hp: 48, speed: 74, dmg: 12, r: 13, xp: 3, mass: 1 },
@@ -309,7 +313,7 @@ export const enemies = {
   morning: { name: "The Morning", hp: 120000, speed: 30, dmg: 25, r: 58, xp: 0, mass: 900, boss: true },
 };
 /** The one that ends the night. */
-export const lastOf = (run) => (run.climb ? "morning" : "render");
+export const lastOf = (run) => (run.climb || run.rush ? "morning" : "render");
 
 /* Keepers ---------------------------------------------------------------- */
 /** The level at which a keeper chooses what their skill turns into. */

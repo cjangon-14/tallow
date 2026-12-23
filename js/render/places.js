@@ -1,6 +1,7 @@
-/** The fen and the rendering house: what stands in them, what lies on the ground, and the ground. */
+/** The fen, the rendering house and what the school leaves here: what stands in them, what lies on the ground, and the ground. */
 import { TAU, C, blob, poly, oval, line, curve, limb, flesh, hand, pressedFace, teeth, flame, candle } from "./draw.js";
 import { props as yard, flats as yardFlats, skull, bone } from "./scenery.js";
+import { props as school, flats as schoolFlats, blockFloor } from "./school.js";
 import { props as shaft, flats as shaftFlats, flagFloor } from "./climbers.js";
 
 const same = { effigy0: yard.effigy0, effigy1: yard.effigy1, effigy2: yard.effigy2 };
@@ -94,6 +95,8 @@ export const lands = {
     look: { seed: 11, rgb: [66, 80, 62], blood: 0.25, blades: 2300, grass: ["rgba(9,14,9,0.65)", "rgba(96,110,70,0.32)", "rgba(40,56,34,0.6)", "rgba(120,130,86,0.2)"], stones: 30, leaves: 14, floor: mudFloor } },
   works: { props: works, flats: worksFlats, kinds: ["vat", "rack", "barrels", "press", "moulds", "furnace", "chair", "cart", "barrels", "effigy", null, null, null, null, null, null, null], flat: ["hole", "chain", "tools", "spill", "book", "bones", "spill", null, null, null, null], dark: "rgba(8,4,3,0.978)", air: "ash", shade: "22,11,8",
     look: { seed: 17, rgb: [104, 70, 50], blood: 1.5, blades: 0, stones: 24, leaves: 0, cracks: 10, floor: boardFloor } },
+  school: { props: { ...same, ...school }, flats: schoolFlats, kinds: ["board", "desks", "pegs", "abacus", "stove", "globe", "corner", "bellpost", "desks", "effigy", null, null, null, null, null, null, null], flat: ["slates", "hopscotch", "books", "shoes", "glass", "bones", "slates", "book", null, null, null, null], dark: "rgba(5,5,6,0.978)", shade: "17,14,12",
+    look: { seed: 41, rgb: [98, 82, 58], blood: 0.7, blades: 0, stones: 26, leaves: 0, cracks: 8, floor: blockFloor } },
   chimney: { props: shaft, flats: shaftFlats, kinds: ["ladder", "stuck", "tapers", "spool", "brushes", "cage", "tapers", "effigy", null, null, null, null, null, null, null, null], flat: ["grating", "soot", "brush", "tally", "bones", "soot", null, null, null, null], dark: "rgba(7,4,3,0.978)", air: "ash", shade: "16,9,7",
     look: { seed: 29, rgb: [92, 72, 62], blood: 0.5, blades: 0, stones: 22, leaves: 0, cracks: 16, floor: flagFloor } },
 };

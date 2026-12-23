@@ -19,7 +19,7 @@ export const lessons = {
   lamp: { tell: true, when: (r) => r.oil < r.stats.oilMax * 0.45, did: (e) => e.t === "take" && e.kind === "oil", say: () => "Your lamp is running low. The light shrinks, and they are faster in the dark. Gather tallow or find oil." },
   boon: { when: (r) => near(r, r.drops.filter((d) => boons[d.kind]), 340), did: (e) => e.t === "take" && !!boons[e.kind], say: () => "Something is glowing nearby. Walk into it, and it makes you stronger for a few seconds." },
   box: { when: (r) => r.t > 60 && r.drops.some((d) => d.kind === "poorbox"), did: (e) => e.t === "take" && e.kind === "poorbox", say: (r, o) => (o.map ? "The small chests on the map are poor boxes. Walk into one to open it." : "The arrows at the edge point to poor boxes. Walk into one to open it.") },
-  crown: { when: (r) => r.enemies.some((e) => e.elite), say: () => "The big one crowned with candles is carrying a chest. Put it down to get it." },
+  crown: { when: (r) => r.enemies.some((e) => e.elite), say: () => "The big one crowned with candles is carrying a chest. Kill it to get the chest." },
   anoint: { when: (r) => !!ripe(r), say: (r) => { const w = weapons[ripe(r)?.id ?? r.weapons[0].id]; return `The bar of ${w.name} is full. Find its charm, ${charms[w.charm].name}, to make it far stronger.`; } },
   sites: { when: (r) => r.t > 115 && r.sites.some((s) => !s.used), did: (e) => e.t === "site", say: (r, o) => `Graves, bells and shrines are worth the walk. ${o.map ? "Find one on the map" : "Follow an arrow to one"} and stand still inside its ring.` },
 };

@@ -4,7 +4,7 @@ import { createRun, step, stubsEarned, STEP } from "../js/engine/world.js";
 import { botInput, botAnswer } from "../js/engine/bot.js";
 import { putAway, takeUp } from "../js/engine/keeping.js";
 import { HALF, DOOR, THICK, FLOORS, OPENS, wallAt, floorOf } from "../js/engine/climb.js";
-import { places, placeIds } from "../js/engine/places.js";
+import { places, placeIds, oldPlaces } from "../js/engine/places.js";
 import { enemies, keepers, lastOf } from "../js/engine/data.js";
 import { leafIds } from "../js/engine/leaves.js";
 import { endingIds, reach, way, wayUp } from "../js/goals.js";
@@ -21,7 +21,7 @@ test("nobody ends up in the chimney by chance", () => {
 
 test("the way up wants every dawn and every page", () => {
   const s = mergeSave({}); assert.ok(!wayUp(s));
-  s.dawns = [...placeIds]; assert.ok(!wayUp(s));
+  s.dawns = [...oldPlaces]; assert.ok(!wayUp(s)); // the school is not on the way up
   for (const id of leafIds.slice(1)) s.seen[id] = 1; assert.ok(!wayUp(s)); assert.equal(way(s).pages, leafIds.length - 1);
   s.seen[leafIds[0]] = 1; assert.ok(wayUp(s));
   s.dawns.pop(); assert.ok(!wayUp(s));
