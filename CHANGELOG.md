@@ -3,6 +3,12 @@
 To release a version: add a section here, then change the number in `js/version.js` and `package.json`.
 Fixes raise the last number (1.0.1), new content the middle one (1.1.0), and a big overhaul the first (2.0.0).
 
+## 2.17.1 (23 December 2026)
+
+- All six keepers are redrawn, each with a shape and a walk of their own
+- Amos Candler is redrawn too. He keeps his good eye on you
+- Larger portraits when you choose who goes out
+
 ## 2.17.0 (23 December 2026)
 
 - The Chandlery is a real shop now, and Amos Candler is behind the counter. Everything you had bought is still yours

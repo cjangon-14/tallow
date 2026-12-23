@@ -7,7 +7,8 @@ import { TAU, C, canvas, blob, oval, line, finish, melt } from "./draw.js";
 import { panes } from "../engine/data.js";
 import * as F from "./figures.js";
 import { lands, pool, vent } from "./places.js";
-import { keeper, props, flats, items, sites, groundTile } from "./scenery.js";
+import { keeper, keeperIds } from "./keepers.js";
+import { props, flats, items, sites, groundTile } from "./scenery.js";
 
 const WALK = 8, WIND = [0.35, 0.75, 1], HIT = [0.6, 1, 0.55], MELT = [0.18, 0.4, 0.62, 0.8, 0.92];
 const rest = { p: 0, w: 0, a: 0 };
@@ -105,7 +106,7 @@ export function buildSprites(scale) {
   land("yard");
   return {
     scale,
-    keepers: Object.fromEntries(["maud", "crake", "isolde", "ashe", "judith", "yesterday"].map((id) => { const s = a(72, 88, 7, keeper(id), { rough: 0.6, wind: false, extra: { idle: [keeper(id), beats(4, { idle: true })] } }); return [id, s]; })),
+    keepers: Object.fromEntries(keeperIds.map((id) => { const s = a(88, 102, 8, keeper(id), { rough: 0.6, wind: false, extra: { idle: [keeper(id), beats(4, { idle: true })] } }); return [id, s]; })),
     enemies: Object.assign(enemies, {
       kneeler: a(104, 96, 8, F.kneeler), chorister: a(92, 68, 8, F.chorister, { rough: 0.7 }), snuffer: a(118, 112, 8, F.snuffer), handmaid: a(130, 84, 10, F.handmaid),
       still: a(92, 100, 8, F.still, { wind: false, extra: { held: [F.still, [0, 1, 2, 3].map((held) => ({ held }))] } }),

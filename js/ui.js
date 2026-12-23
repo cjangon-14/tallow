@@ -15,7 +15,7 @@ import { story } from "./story.js";
 import { LAST, lying } from "./engine/leaves.js";
 import { icon } from "./icons.js";
 import { dress, drawWordmark } from "./render/materials.js";
-import { drawShop, shopFlames, SHOP } from "./render/shop.js";
+import { drawShop, shopFlames, shopEye, SHOP } from "./render/shop.js";
 import * as text from "./text.js";
 import { waiting } from "./left.js";
 import { VERSION } from "./version.js";
@@ -175,7 +175,7 @@ export function createUi({ store, sprites, act }) {
         tonight: () => `<p class="soft">Goes out with you on your next night and is gone by morning. Press again to put it back. None of it is allowed on a daily night.</p><div class="plank">${Object.entries(wares).map(([id, w]) => { const on = store.tonight.includes(id); return tile("pack", id, w, { cost: w.cost, on, tag: on ? "Packed" : undefined }); }).join("")}</div>`,
         panes: () => `<p class="soft">Changes the colour of your light, and nothing else.</p><div class="plank">${Object.entries(panes).map(([id, p]) => { const on = store.pane === id, own = store.panes.includes(id); return tile("pane", id, p, { cost: own ? 0 : p.cost, on, tag: on ? "In your lamp" : own ? "Yours" : undefined }); }).join("")}</div>`,
       };
-      show(`<div data-mat="leather" class="sheet wide shopfront"><div class="scene"><canvas width="${SHOP.w * 1.6}" height="${SHOP.h * 1.6}" role="img" aria-label="A candle shop. A large man in a stained apron is smiling behind the counter."></canvas>${shopFlames.map(([x, y]) => `<i class="flame" style="left:${x * 100}%;top:${y * 100}%"></i>`).join("")}<h1>The Chandlery</h1><span class="purse">${stubs(zero(store.stubs))}</span></div>
+      show(`<div data-mat="leather" class="sheet wide shopfront"><div class="scene"><div class="stage"><canvas width="${SHOP.w * 1.6}" height="${SHOP.h * 1.6}" role="img" aria-label="A candle shop. A large man in a stained apron is smiling behind the counter."></canvas>${shopFlames.map(([x, y, z = 0.95]) => `<i class="flame" style="left:${x * 100}%;top:${y * 100}%;width:${z}%"></i>`).join("")}<i class="watching" style="left:${shopEye[0] * 100}%;top:${shopEye[1] * 100}%"></i></div><h1>The Chandlery</h1><span class="purse">${stubs(zero(store.stubs))}</span></div>
         <p class="says" role="status"><b>Amos Candler</b>${line}</p>
         <div class="tabs">${[["shelves", "Shelves"], ["tonight", "For tonight"], ["panes", "Lamp glass"]].map(([id, name]) => `<button type="button" class="tab" aria-pressed="${counter === id}" data-do="counter:${id}">${name}${id === "tonight" && store.tonight.length ? ` (${zero(store.tonight.length)})` : ""}</button>`).join("")}</div>
         ${body[counter]()}<div class="row stay"><button data-mat="skin" class="btn main" type="button" data-first data-do="setup">Go outside</button><button class="btn bare" type="button" data-do="title">Back</button></div></div>`, { mode: "solid" });
