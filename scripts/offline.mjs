@@ -22,7 +22,7 @@ export async function news() {
 
 export async function offline() {
   const inside = async (dir, keep) => (await readdir(join(ROOT, dir), { recursive: true, withFileTypes: true })).filter((f) => f.isFile() && keep.test(f.name)).map((f) => relative(ROOT, join(f.parentPath, f.name)).replaceAll("\\", "/"));
-  const files = ["index.html", "icon.svg", "manifest.webmanifest", ...await inside("css", /\.css$/), ...await inside("fonts", /\.ttf$/), ...await inside("icons", /\.png$/), ...await inside("js", /\.js$/)].sort();
+  const files = ["index.html", "manifest.webmanifest", ...await inside("css", /\.css$/), ...await inside("fonts", /\.ttf$/), ...await inside("icons", /\.png$/), ...await inside("js", /\.js$/)].sort();
   const hash = createHash("sha256");
   for (const f of files) {
     const raw = await readFile(join(ROOT, f));

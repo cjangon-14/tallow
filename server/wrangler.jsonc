@@ -4,9 +4,9 @@
 	"main": "worker.js",
 	"compatibility_date": "2026-12-01",
 	"workers_dev": true,
-	// Sites that may add a score, separated by commas.
+	// Where scores may come from, separated by commas: the website, then the Android app.
 	"vars": {
-		"ORIGINS": "https://cjangon-14.github.io"
+		"ORIGINS": "https://cjangon-14.github.io,https://appassets.androidplatform.net"
 	},
 	// Each address may ask 30 times a minute.
 	"ratelimits": [
