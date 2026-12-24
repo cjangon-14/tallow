@@ -1,6 +1,7 @@
 /*! Tallow. Copyright (c) 2026 Cj Angon. All rights reserved. See LICENSE. */
 /** Every version and what it brought. Written from CHANGELOG.md by `npm run offline`, so change it there. */
 export const news = [
+  {"v":"3.9.12","date":"24 December 2026","lead":"","lines":["Settings has Graphics: Auto, Low, Medium and High. Low is for slower phones, and the night is just as hard on it","Auto now aims for the full speed of a fast screen, and goes back up when there is room to","On a phone, Settings has Smoothness, which can stop at 60 a second to save battery, and menus use less of it","Settings can show how many times a second the screen is drawn"]},
   {"v":"3.9.11","date":"24 December 2026","lead":"","lines":["Everything is louder, most of all on a phone, and there is a firm limit on how loud it can ever get"]},
   {"v":"3.9.10","date":"24 December 2026","lead":"","lines":["When a card says what a weapon evolves with, there is now a small picture of it next to the name","How to survive opens again. It had not since 3.8.0","Sounds are made ready while you read the first page, so the first press answers sooner"]},
   {"v":"3.9.9","date":"24 December 2026","lead":"","lines":["The game has a new icon: your lamp, and somebody else's hands on it"]},

@@ -3,6 +3,13 @@
 To release a version: add a section here, then change the number in `js/version.js` and `package.json`. Players read this in the game, so run `npm run offline` afterwards.
 Fixes raise the last number (1.0.1), new content the middle one (1.1.0), and a big overhaul the first (2.0.0).
 
+## 3.9.12 (24 December 2026)
+
+- Settings has Graphics: Auto, Low, Medium and High. Low is for slower phones, and the night is just as hard on it
+- Auto now aims for the full speed of a fast screen, and goes back up when there is room to
+- On a phone, Settings has Smoothness, which can stop at 60 a second to save battery, and menus use less of it
+- Settings can show how many times a second the screen is drawn
+
 ## 3.9.11 (24 December 2026)
 
 - Everything is louder, most of all on a phone, and there is a firm limit on how loud it can ever get

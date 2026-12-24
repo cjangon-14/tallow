@@ -19,6 +19,7 @@ import { jobSpots, FILL, VALVE, WITH } from "../engine/jobs.js";
 import { needle, STAND, BAND, GOES, HEADS } from "../engine/stalls.js";
 import { trails } from "../engine/data.js";
 import { bodyShows } from "../ghost.js";
+import { createPacer, startAt, dots, STEPS } from "../pace.js";
 import { featuresIn, grate, inPool, ringLeft, turning } from "../engine/places.js";
 
 const TAU = Math.PI * 2;
@@ -77,21 +78,24 @@ export function createRenderer(canvas, sprites, settings, look = {}) {
   const pressing = () => (thumbs.matches && !document.body.classList.contains("pad") ? "the skill button" : keyName?.textContent || "Space");
   const dark = document.createElement("canvas"), d = dark.getContext("2d");
   let land = sprites.land("yard"), features = [], stepped = null, foot = 1, prints = [];
-  let W = 1, H = 1, dpr = 1, quality = 1, zoom = 1, time = 0;
+  let W = 1, H = 1, dpr = 1, fine = 2, zoom = 1, time = 0;
   let shake = 0, hurt = 0, dawn = 0, faceT = 0, faceKind = 0, faceId = "face", watcher = null, stares = null, fake = 0, fakeTo = 0, print = null, readied = 0;
   let parts = [], stains = [], fx = [], effigies = new Map(), corpseLights = [], dead = [], fallen = 0;
   const cam = { x: 0, y: 0 };
   const visible = [];
 
+  const pacer = createPacer(thumbs.matches ? startAt(navigator.deviceMemory ?? 8, navigator.hardwareConcurrency ?? 8) : 0);
+  /** Draws as much as the settings, or the pacer, now say. */
+  function grade() { fine = STEPS[pacer.step(settings.graphics)].fine; document.body.classList.toggle("plain", !fine); resize(); }
   function resize() {
     const r = canvas.getBoundingClientRect();
     if (r.width < 2 || r.height < 2) return;
     W = r.width; H = r.height;
-    dpr = Math.min(window.devicePixelRatio || 1, 2) * quality;
+    dpr = dots(window.devicePixelRatio, STEPS[pacer.step(settings.graphics)].sharp);
     canvas.width = Math.round(W * dpr); canvas.height = Math.round(H * dpr);
     dark.width = Math.ceil(W / 5); dark.height = Math.ceil(H / 5);
   }
-  resize();
+  grade();
 
   let notes = [];
   /** Says what something did, over the keeper's head. Newer ones push older ones up. `low` puts it by their feet, when there is something written above. */
@@ -120,10 +124,16 @@ export function createRenderer(canvas, sprites, settings, look = {}) {
     notes = notes.filter((n) => n.t < 2.6); g.globalAlpha = 1;
   }
 
-  function reset() { notes = []; parts = []; stains = []; fx = []; effigies = new Map(); corpseLights = []; dead = []; fallen = 0; shake = hurt = dawn = faceT = fake = fakeTo = 0; watcher = stares = print = null; zoom = 0; }
+  // The app's pictures are only made ready to draw when they are first needed, which shows. These are the ones needed next.
+  let soon = [], met = new Set();
+  function meet(id, sets) { if (met.has(id)) return; met.add(id); for (const s of sets) soon.push(...(s.img ? [s.img] : []), ...Object.values(s.sets ?? {}).flat()); }
+  /** A few of them, for as long as nobody would notice. */
+  function getReady() { for (const until = performance.now() + 1.5; soon.length;) { void soon.shift().canvas; if (performance.now() > until) return; } }
+
+  function reset() { notes = []; parts = []; stains = []; fx = []; effigies = new Map(); corpseLights = []; dead = []; fallen = 0; shake = hurt = dawn = faceT = fake = fakeTo = 0; watcher = stares = print = null; zoom = 0; soon = []; met = new Set(); }
 
   function puff(x, y, n, color, speed, size = 2, life = 0.6, up = 0) {
-    if (parts.length > 420) return;
+    if (parts.length > [90, 240, 420][fine]) return;
     for (let i = 0; i < n; i++) {
       const a = Math.random() * TAU, v = speed * (0.3 + Math.random());
       parts.push({ x, y, z: 8 + Math.random() * 16, vx: Math.cos(a) * v, vy: Math.sin(a) * v * 0.7, vz: 30 + Math.random() * 60 + up, life: life * (0.6 + Math.random() * 0.7), max: life, color, size: size * (0.6 + Math.random() * 0.9) });
@@ -140,7 +150,7 @@ export function createRenderer(canvas, sprites, settings, look = {}) {
       dead.push({ x: e.x, y: e.y + e.r * 0.6, type: e.type, face: e.face ?? 1, k: e.elite ? 1.5 : 1, t: 0, burn: e.boss ? 1.8 : 0.55 });
       if (dead.length > 90) dead.shift();
       stains.push({ x: e.x, y: e.y, s: e.r / 14, a: Math.random() * TAU, t: 1 });
-      if (stains.length > 130) stains.shift();
+      while (stains.length > [20, 70, 130][fine]) stains.shift();
       if (e.boss || e.elite) corpseLights.push({ x: e.x, y: e.y, t: 1.4, r: e.boss ? 380 : 170 });
       if (e.boss) shake = Math.max(shake, 18);
     } else if (e.t === "clank") puff(e.x, e.y - 40, 3, "#ffd58a", 150, 1.8, 0.28, 30);
@@ -340,7 +350,7 @@ export function createRenderer(canvas, sprites, settings, look = {}) {
   function sprite(img, s, x, y, face = 1, k = 1, sy = 1) {
     const w = s.w * zoom * k, h = s.h * zoom * k * sy, sx = toX(x), py = toY(y);
     if (sx < -w || sx > W + w || py < -20 || py > H + h) return;
-    if (face < 0) { g.save(); g.translate(sx, 0); g.scale(-1, 1); g.drawImage(img, -w / 2, py - h + s.foot * zoom * k * sy, w, h); g.restore(); }
+    if (face < 0) { g.scale(-1, 1); g.drawImage(img, -sx - w / 2, py - h + s.foot * zoom * k * sy, w, h); g.scale(-1, 1); }
     else g.drawImage(img, sx - w / 2, py - h + s.foot * zoom * k * sy, w, h);
   }
 
@@ -379,9 +389,11 @@ export function createRenderer(canvas, sprites, settings, look = {}) {
     cam.x = px + (Math.random() - 0.5) * sh; cam.y = py - 14 + (Math.random() - 0.5) * sh;
 
     g.setTransform(dpr, 0, 0, dpr, 0, 0);
-    g.imageSmoothingEnabled = true;
+    // Drawn this much smaller, the pictures would turn jagged without it.
+    g.imageSmoothingEnabled = true; g.imageSmoothingQuality = fine < 2 ? "medium" : "low";
     land = sprites.land(run.place);
     { const x = W / 2 / zoom + 110, y = H / 2 / zoom + 90; features = featuresIn(run, cam.x - x, cam.y - y, cam.x + x, cam.y + y); }
+    if (soon.length) getReady();
     ground();
     eachProp((kind, x, y) => { const s = land.flats[kind]; if (!run.climb || clear(run, x, y, 46)) sprite(s.img, s, x, y); }, land.flat, 7);
     floorwork(run);
@@ -406,6 +418,7 @@ export function createRenderer(canvas, sprites, settings, look = {}) {
     const mx = W / 2 / zoom + 70, my = H / 2 / zoom;
     const a = playing ? alpha : 1;
     for (const e of run.enemies) {
+      if (!met.has(e.type)) meet(e.type, [sprites.enemies[e.type]]);
       if (e.hidden && !["under", "sweep", "ferryman"].includes(e.type)) continue;
       const x = mix(e.px, e.x, a), y = mix(e.py, e.y, a);
       if (Math.abs(x - cam.x) > mx + e.r || y < cam.y - my - 20 || y > cam.y + my + 170) continue;
@@ -435,11 +448,12 @@ export function createRenderer(canvas, sprites, settings, look = {}) {
       const dx = v.x - px, dy = (v.py ?? v.y) - py, dist = Math.hypot(dx, dy);
       if (dist > L * 1.15 || (v.e && dawn > 0)) continue;
       const r = v.e ? v.e.r : 11, len = (r * 1.6 + dist * 0.42) * (v.e?.type === "deacon" ? 2.2 : v.e?.boss ? 1.4 : 1), wide = r * 1.5;
-      g.save(); g.translate(toX(v.x), toY(v.py ?? v.y)); g.rotate(Math.atan2(dy, dx));
       g.globalAlpha = clamp(1.15 - dist / (L * 1.2), 0, 0.85);
+      if (!fine) { g.drawImage(sprites.shadow, toX(v.x) - r * 1.3 * zoom, toY(v.py ?? v.y) - r * 0.35 * zoom, r * 2.6 * zoom, r * 0.9 * zoom); continue; }
+      const c = dist ? (dx / dist) * dpr : dpr, s = dist ? (dy / dist) * dpr : 0; g.setTransform(c, s, -s, c, toX(v.x) * dpr, toY(v.py ?? v.y) * dpr);
       g.drawImage(sprites.shadow, -r * 0.5 * zoom, (-wide / 2) * zoom, len * zoom, wide * zoom);
-      g.restore();
     }
+    g.setTransform(dpr, 0, 0, dpr, 0, 0);
     g.globalAlpha = 0.6;
     g.drawImage(sprites.shadow, toX(px) - 14 * zoom, toY(py) - 5 * zoom, 28 * zoom, 10 * zoom);
     g.globalAlpha = 1;
@@ -620,6 +634,7 @@ export function createRenderer(canvas, sprites, settings, look = {}) {
     }
     if (e.called > 0) answered(e, v.x, v.y);
     const born = e.age < 0.35 && !e.boss ? e.age / 0.35 : 1;
+    if (!e.boss && unseen(v.x, v.y - 34, 52 * k)) { if (e.elite) crown(e, v.x, v.y); return; }
     const breathe = e.boss ? 1 + Math.sin(time * 2.2) * 0.014 : 1;
     // Struck things flinch; things about to strike shake.
     const jolt = e.flash > 0 ? (Math.random() - 0.5) * 3 : e.state === "wind" ? Math.sin(time * 60) * 0.9 : 0;
@@ -825,7 +840,7 @@ export function createRenderer(canvas, sprites, settings, look = {}) {
 
   /** Mist over the fen, cinders in the rendering house. */
   function weather(px, py, L) {
-    if (land.air === "mist") for (let i = 0; i < 7; i++) {
+    if (land.air === "mist") for (let i = 0; i < [0, 4, 7][fine]; i++) {
       const w = 230 + i * 22, span = 760, x = px - span / 2 + ((((i * 211 + time * (7 + i * 1.7) - px * 0.9) % span) + span) % span), y = py - 210 + ((((i * 137 - py * 0.9) % 430) + 430) % 430);
       g.globalAlpha = 0.2 + Math.sin(time * 0.4 + i) * 0.06; g.drawImage(sprites.mist, toX(x - w / 2), toY(y - w * 0.2), w * zoom, w * 0.4 * zoom);
     }
@@ -920,7 +935,11 @@ export function createRenderer(canvas, sprites, settings, look = {}) {
     parts = parts.filter((m) => m.life > 0);
   }
 
+  // Where the light was, one frame ago. Below high graphics, a body that none of it touches is left out: it would be all but black.
+  let glows = [], bright = true;
+  const unseen = (x, y, r) => { if (bright) return false; for (let i = 0; i < glows.length; i += 3) { const dx = glows[i] - x, dy = glows[i + 1] - y, far = glows[i + 2] + r; if (dx * dx + dy * dy < far * far) return false; } return true; };
   function hole(x, y, r, strength = 1) {
+    if (fine < 2) glows.push(x, y, r);
     const s = r * zoom / 5;
     d.globalAlpha = strength;
     d.drawImage(sprites.light, toX(x) / 5 - s, toY(y) / 5 - s, s * 2, s * 2);
@@ -947,6 +966,7 @@ export function createRenderer(canvas, sprites, settings, look = {}) {
     d.globalCompositeOperation = "destination-out";
   }
   function darkness(run, px, py, a, dt) {
+    glows.length = 0; bright = fine === 2 || dawn > 0 || run.status !== "play" || !!run.sun || fake > 0.01 || fakeTo > 0 || glare > 0.01 || run.bosses.some((b) => b.spots) || run.weapons.some((w) => w.id === "lens");
     const p = run.player, L = run.light;
     // The flame is never quite steady. When it gutters it fights.
     const nervous = settings.flashes ? (run.gutter > 0 ? 0.16 : 0.018 + (run.oil < 25 ? 0.05 : 0)) : 0.01;
@@ -1196,22 +1216,8 @@ export function createRenderer(canvas, sprites, settings, look = {}) {
     else { black(); if (k < 0.8) show(fit * (0.86 + k * k * 0.75), shiver() * 1.3, shiver() * 1.3, lean); }
   }
 
-  /**
-   * Lower the resolution if frames are slow, then check that it helped. If it did
-   * not, the limit is elsewhere (a 30 Hz power saver, a covered window): put it back.
-   */
-  const watch = { sum: 0, n: 0, before: 0, settled: false };
-  function pace(ms) {
-    if (watch.settled || ms > 200) return;
-    watch.sum += ms; watch.n++;
-    if (watch.sum < 2500) return;
-    const avg = watch.sum / watch.n;
-    watch.sum = watch.n = 0;
-    if (watch.before && avg > watch.before * 0.88) { quality = watch.last; watch.settled = true; resize(); return; }
-    watch.before = 0;
-    if (avg < 22 || quality <= 0.55) return;
-    watch.before = avg; watch.last = quality; quality -= 0.2; resize();
-  }
+  /** `ms` since the last frame, and the least there should have been. Left to itself, it finds what this screen can keep up with. */
+  function pace(ms, gap) { if (settings.graphics === "auto" && pacer.tell(ms, gap)) grade(); }
 
-  return { resize, reset, note, handle, draw, pace, showFace, nightfall, info: () => ({ W, H, dpr, quality, zoom, drawn: visible.length, parts: parts.length }) };
+  return { resize, grade, again: () => pacer.again(), reset, note, handle, draw, pace, showFace, nightfall, info: () => ({ W, H, dpr, zoom, fine, step: pacer.step(settings.graphics), drawn: visible.length, parts: parts.length }) };
 }

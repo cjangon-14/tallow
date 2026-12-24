@@ -44,7 +44,11 @@ export function createVitals(canvas, settings) {
   let k = 0, dead, live, back, front, beat = 0, hurt = 0, lastHp = null, drips = [], said = "";
   const g = canvas.getContext("2d"), rng = createRng(77);
   function build() { k = Math.min(3, Math.max(1, window.devicePixelRatio || 1)); canvas.width = W * k; canvas.height = H * k; dead = layer(k, (c) => heart(c, false)); live = layer(k, (c) => heart(c, true)); back = layer(k, glass); front = layer(k, frame); }
+  let since = 1;
+  /** Drawn about 30 times a second, which is plenty for a heart and a flame. */
   return function draw(run, t, dt) {
+    if ((since += dt) < 0.031) return;
+    dt = Math.min(since, 0.1); since = 0;
     if (k !== Math.min(3, Math.max(1, window.devicePixelRatio || 1))) build();
     const p = run.player, hp = Math.max(0, Math.min(1, p.hp / p.maxHp)), oil = Math.max(0, Math.min(1, run.oil / run.stats.oilMax)), low = run.oil < 25;
     if (lastHp !== null && p.hp < lastHp - 0.5) hurt = 1; lastHp = p.hp; hurt = Math.max(0, hurt - dt * 3);

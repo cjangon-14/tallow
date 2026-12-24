@@ -50,6 +50,12 @@ test("the joystick is one of the two there are", () => {
   assert.equal(mergeSave({ settings: { stick: "locked", lefty: true } }).settings.stick, "locked"); const odd = mergeSave({ settings: { stick: "sideways", lefty: "yes" } }).settings; assert.equal(odd.stick, "dynamic"); assert.equal(odd.lefty, false);
 });
 
+test("graphics and smoothness are one of the words there are, and older saves get the first", () => {
+  const s = mergeSave({ settings: { graphics: "low", smooth: "save" } }).settings; assert.equal(s.graphics, "low"); assert.equal(s.smooth, "save");
+  const odd = mergeSave({ settings: { graphics: "locked", smooth: "auto", stick: "low" } }).settings; assert.equal(odd.graphics, "auto"); assert.equal(odd.smooth, "full"); assert.equal(odd.stick, "dynamic");
+  assert.equal(mergeSave({ settings: { volume: 0.4 } }).settings.graphics, "auto");
+});
+
 test("pickups climb without ever running out of notes, and rows of kills are marked", async () => {
   const { climb, marks } = await import("../js/impacts.js"); for (let n = 1; n < 11; n++) assert.ok(climb(n) > climb(n - 1)); for (let n = 0; n < 500; n++) assert.ok(climb(n) >= 1 && climb(n) <= 4);
   assert.deepEqual([...Array(301).keys()].filter(marks), [10, 25, 50, 100, 200, 300]);

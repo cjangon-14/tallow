@@ -21,6 +21,7 @@ import { createUi } from "./ui.js";
 import { createVitals } from "./render/vitals.js";
 import { createMinimap } from "./render/minimap.js";
 import { publishTextures } from "./render/materials.js";
+import { following, skips } from "./pace.js";
 import { load, save, wipe, addBest, mark, toCode, fromCode } from "./store.js";
 import { rushNight, rushKey, isRush, isLong, dayNumber, dailyNight, resultOf, keepDaily, settleDaily, playedDaily, shareText, weeklyNight, weekKey, isWeek, keepWeekly, playedWeekly, PRIZE } from "./daily.js";
 import { record, deadly, REWARD } from "./register.js";
@@ -420,10 +421,10 @@ function act(name, value, el) {
     // After Escape in the middle of a night it is wanted but not there, and then a press brings it back.
     const back = value === "full" && !touch && store.settings.full && !document.fullscreenElement && !refused;
     if (!back) store.settings[value] = !store.settings[value];
-    shown(value, el); save(store);
+    shown(value, el); save(store); if (value === "speed") counted();
     if (value === "full" && (!touch || !store.settings.full)) fill(store.settings.full);
   }
-  else if (name === "stick") { store.settings.stick = store.settings.stick === "locked" ? "dynamic" : "locked"; el.textContent = store.settings.stick === "locked" ? "Locked" : "Dynamic"; save(store); }
+  else if (name === "pick") { store.settings[value] = following(value, store.settings[value]); ui.picked(el, value); save(store); if (value === "smooth") askSpeed(); if (value === "graphics") view.grade(); }
   else if (name === "set") { store.settings[value] = Number(el.value); audio.mix(); if (value === "effects" || value === "volume") audio.play({ t: "hit" }); save(store); }
   else if (name === "wipe") { if (el.dataset.sure) { wipe(store); dropNight(); setup.vows = []; setup.keeper = "maud"; setup.night = 0; ui.screens.settings(); } else { el.dataset.sure = "1"; el.textContent = "Press again to erase everything"; } }
   else if (name === "reteach") { store.taught.length = 0; store.settings.hints = true; save(store); el.textContent = "They will be back tonight"; el.disabled = true; }
@@ -758,11 +759,27 @@ function haunted(what) {
   else if (what === "goes") audio.play({ t: "undouble" });
 }
 
+/** The small number in the corner, for whoever wants to know. */
+const meter = document.getElementById("speed"), tally = { ms: 0, n: 0 };
+const counted = () => { meter.hidden = !store.settings.speed; tally.ms = tally.n = 0; };
+function count(ms) {
+  tally.ms += ms; if (++tally.n < 10 || tally.ms < 500) return;
+  const screen = globalThis.tallowSpeed?.now(); meter.textContent = `${Math.round((tally.n * 1000) / tally.ms)}${screen ? ` of ${screen}` : ""}`;
+  tally.ms = tally.n = 0;
+}
+/** The app can ask the phone for a faster screen, or a slower one. A browser decides that for itself. */
+const askSpeed = () => { globalThis.tallowSpeed?.ask(store.settings.smooth === "full"); view.again(); };
+counted(); askSpeed();
+
+let polled = 0;
 function frame(now) {
   requestAnimationFrame(frame);
+  pad.poll(now, Math.min(0.1, (now - polled) / 1000)); polled = now;
+  // Nobody needs the night behind a menu at full speed, and a phone gets hot drawing it.
+  const calm = touch && ["menu", "paused", "choosing"].includes(mode), gap = calm ? 1000 / 30 : store.settings.smooth === "save" ? 1000 / 60 : 0;
+  if (gap && skips(now - last, gap)) return;
   const raw = Math.min(250, now - last); last = now;
   const dt = Math.min(0.1, raw / 1000);
-  pad.poll(now, dt);
   if (mode === "play") {
     left += dt * speed;
     let n = 0;
@@ -778,7 +795,7 @@ function frame(now) {
     ui.hint(store.settings.hints && mode === "play" ? guide.step(run, dt, { touch, map: store.settings.map, pad: pad.on ? pad.names : null }) : null, guide.current === "skill");
     if (mode === "play") input.rest();
     ui.hud(run); vitals(run, now / 1000, dt); minimap(run, now / 1000, dt);
-    view.pace(raw);
+    view.pace(raw, gap); if (store.settings.speed) count(raw);
     // In case the page is closed without a word, as phones do.
     if ((sinceKept += dt) > (run.counts ? 2 : 5) && mode === "play") { sinceKept = 0; keepNight(run); }
   } else if (mode === "ready" && (endT -= dt) <= 0) { if (run.status === "play") mode = "play"; else open(); }

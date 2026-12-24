@@ -159,12 +159,16 @@ export function createUi({ store, sprites, act }) {
   }
   const stubs = (n) => `<span class="stubs">${icon("stubs")} ${n}</span>`;
   const toggle = (key, label, note) => `<div class="set"><span>${label}${note ? `<small>${note}</small>` : ""}</span><button class="toggle" type="button" aria-pressed="${store.settings[key]}" aria-label="${label}" data-do="toggle:${key}">${store.settings[key] ? "On" : "Off"}</button></div>`;
+  const WORDS = { dynamic: "Dynamic", locked: "Locked", auto: "Auto", low: "Low", medium: "Medium", high: "High", full: "Full", save: "Save battery" };
+  /** One that goes through a few words, a press at a time. */
+  const pick = (key, label, note) => `<div class="set"><span>${label}<small>${note}</small></span><button class="toggle word" type="button" aria-pressed="true" aria-label="${label}, ${WORDS[store.settings[key]]}" data-do="pick:${key}">${WORDS[store.settings[key]]}</button></div>`;
   const slider = (key, label, note) => `<label class="set"><span>${label}${note ? `<small>${note}</small>` : ""}</span><input type="range" min="0" max="1" step="0.05" value="${store.settings[key]}" data-set="${key}"></label>`;
   const thumb = matchMedia("(pointer: coarse)").matches;
-  const controlRows = () => (thumb ? `<div class="set"><span>Joystick<small>Dynamic appears where you press. Locked stays in the corner</small></span><button class="toggle word" type="button" aria-pressed="true" data-do="stick">${store.settings.stick === "locked" ? "Locked" : "Dynamic"}</button></div>` + toggle("lefty", "Swap sides", "Skill button on the left, joystick on the right") : "") + (document.fullscreenEnabled ? toggle("full", "Full screen", thumb ? "Fills the screen while you play" : "Fills the whole screen. Escape leaves it") : "") + ((thumb && navigator.vibrate) || document.body.classList.contains("pad") ? toggle("buzz", "Vibration", "A short buzz when you are hurt or grow stronger") : "");
+  const controlRows = () => (thumb ? pick("stick", "Joystick", "Dynamic appears where you press. Locked stays in the corner") + toggle("lefty", "Swap sides", "Skill button on the left, joystick on the right") : "") + (document.fullscreenEnabled ? toggle("full", "Full screen", thumb ? "Fills the screen while you play" : "Fills the whole screen. Escape leaves it") : "") + ((thumb && navigator.vibrate) || document.body.classList.contains("pad") ? toggle("buzz", "Vibration", "A short buzz when you are hurt or grow stronger") : "");
   const soundRows = () => slider("volume", "Volume") + slider("ambience", "Ambience", "Drones, wind, voices") + slider("effects", "Effects", "Weapons, knocks, footfalls") + toggle("captions", "Captions", "Describes sounds and where they come from");
+  const drawRows = () => pick("graphics", "Graphics", "Auto finds what your screen can keep up with. Low is for slower phones. The night is just as hard") + (thumb ? pick("smooth", "Smoothness", "Full uses the fastest speed your screen has. Save battery stops at 60 a second") : "") + toggle("speed", "Show speed", "How many times a second the screen is drawn");
   const sightRows = () => slider("shake", "Screen shake") + toggle("flashes", "Flashes and flicker", "Off keeps the lamp steady and softens hits") + toggle("scares", "Jump scares", "Off replaces them with a distant sound") + toggle("spin", "Chest spin", "Off opens chests straight away") + toggle("hints", "Hints", "Explains things the first time you meet them") + toggle("map", "Map", "Shows the dead, chests and supplies around you");
-  const settingRows = () => controlRows() + soundRows() + sightRows();
+  const settingRows = () => controlRows() + soundRows() + drawRows() + sightRows();
   const onGround = () => `<div class="ground">${Object.entries(text.pickups).map(([id, [name, line]]) => `<div ${boons[id] ? `style="--c:${boons[id].rgb}"` : ""}><canvas data-fig="items:${id}"></canvas><p><b>${zero(name)}</b><span class="long">${line}</span><span class="short">${text.inShort[id]}</span></p></div>`).join("")}</div>`;
 
   /** What there is to press under a charm, for somebody carrying an unpicker. Asked twice, and it says what would be lost. */
@@ -211,7 +215,7 @@ export function createUi({ store, sprites, act }) {
     evolve: (run) => evolving(run),
     pages: (run) => `${run.read.length > 1 ? `<div class="leaves2">${run.read.map((id, i) => `<button class="tab" type="button" aria-pressed="${i === page}" data-do="page:${i}">Page ${i + 1}</button>`).join("")}</div>` : ""}${leaf(run.read[page] ?? run.read[0])}`,
     sound: () => `<div class="sets">${soundRows()}</div>`,
-    options: () => `<div class="sets">${controlRows()}${sightRows()}</div>`,
+    options: () => `<div class="sets">${controlRows()}${drawRows()}${sightRows()}</div>`,
   };
 
   const percent = (n) => `${zero(Math.round(n * 100))}%`, sworeLine = (list) => list.map((id) => vows[id]?.name).filter(Boolean).join(", ");
@@ -650,5 +654,7 @@ export function createUi({ store, sprites, act }) {
 
   /** The card that was taken, before the page goes. */
   const take = (i, how = "taken") => { screen.querySelector(".picks")?.classList.add("took"); screen.querySelector(`[data-do="choose:${i}"]`)?.classList.add(how); };
-  return { take, screens, hide, fit: () => dress(screen), hud, hint, caption, card, titled, quiet, showHud: (v) => { $("hud").hidden = !v; kitKey = v ? kitKey : ""; } };
+  /** A word that was just changed, on the button that changed it. */
+  const picked = (el, key) => { const word = WORDS[store.settings[key]]; el.textContent = word; el.setAttribute("aria-label", `${el.getAttribute("aria-label").split(",")[0]}, ${word}`); };
+  return { take, screens, picked, hide, fit: () => dress(screen), hud, hint, caption, card, titled, quiet, showHud: (v) => { $("hud").hidden = !v; kitKey = v ? kitKey : ""; } };
 }
