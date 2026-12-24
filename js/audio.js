@@ -9,6 +9,8 @@ import { cookAll, cookOne, soundIds, climb, marks } from "./impacts.js";
 
 /** How loud the mood is next to the fighting. Set by measuring both, not by ear. */
 const MOOD = 0.62;
+/** How much louder the whole mix is made at the very end, and the most that can ever come out, where 1 is everything the speaker has. */
+const LOUD = { phone: 1.05, computer: 0.7 }, TOP = 0.8, BEND = 0.5;
 const rnd = (a, b) => a + Math.random() * (b - a);
 
 export function createAudio(settings) {
@@ -51,18 +53,22 @@ export function createAudio(settings) {
 
     const limit = ctx.createDynamicsCompressor();
     limit.threshold.value = -17; limit.knee.value = 8; limit.ratio.value = 14; limit.attack.value = 0.004; limit.release.value = 0.3;
-    // The limiter lets the first instant of a loud sound through, so round that off too.
+    // The limiter lets the first instant of a loud sound through, so round that off too. Nothing ever leaves here above TOP,
+    // however much is going on, so a small speaker is never pushed past what it can do. Under BEND it is not touched at all.
     const half = ctx.createGain(), round = ctx.createWaveShaper();
-    half.gain.value = 0.23; round.curve = Float32Array.from({ length: 1025 }, (_, i) => Math.tanh((i / 512 - 1) * 2) * 0.96);
+    half.gain.value = LOUD[phone ? "phone" : "computer"] / 4;
+    round.curve = Float32Array.from({ length: 4097 }, (_, i) => { const v = (i / 2048 - 1) * 4, a = Math.abs(v); return Math.sign(v) * (a < BEND ? a : BEND + (TOP - BEND) * Math.tanh((a - BEND) / (TOP - BEND))); });
     // Phone speakers cannot play what is under this. They only rattle.
-    const floor = filter("highpass", phone ? 170 : 45, 0.7);
-    master = ctx.createGain(); master.connect(floor); floor.connect(limit); limit.connect(half); half.connect(round); round.connect(ctx.destination);
+    const floor = filter("highpass", phone ? 200 : 45, 0.7);
+    // What they can play, they are given a little more of.
+    const mid = filter("peaking", 1300, 0.7); mid.gain.value = phone ? 4 : 0;
+    master = ctx.createGain(); master.connect(floor); floor.connect(mid); mid.connect(limit); limit.connect(half); half.connect(round); round.connect(ctx.destination);
     // Everything that is mood goes through one door, which closes a little whenever something lands.
     duck = ctx.createGain(); duck.connect(master);
     amb = ctx.createGain(); amb.connect(duck);
     mood = ctx.createGain(); mood.connect(duck);
     sfx = ctx.createGain();
-    const warm = filter("highshelf", 2400), top = filter("lowpass", 6500, 0.5); warm.gain.value = -7; sfx.connect(warm); warm.connect(top); top.connect(master);
+    const warm = filter("highshelf", 2400), top = filter("lowpass", 6500, 0.5); warm.gain.value = phone ? -4 : -7; sfx.connect(warm); warm.connect(top); top.connect(master);
 
     // A cold stone room.
     wet = ctx.createGain(); wet.gain.value = 0.55;

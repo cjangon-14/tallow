@@ -3,6 +3,10 @@
 To release a version: add a section here, then change the number in `js/version.js` and `package.json`. Players read this in the game, so run `npm run offline` afterwards.
 Fixes raise the last number (1.0.1), new content the middle one (1.1.0), and a big overhaul the first (2.0.0).
 
+## 3.9.11 (24 December 2026)
+
+- Everything is louder, most of all on a phone, and there is a firm limit on how loud it can ever get
+
 ## 3.9.10 (24 December 2026)
 
 - When a card says what a weapon evolves with, there is now a small picture of it next to the name
