@@ -8,13 +8,33 @@
 	"vars": {
 		"ORIGINS": "https://cjangon-14.github.io,https://appassets.androidplatform.net"
 	},
-	// Each address may ask 30 times a minute.
+	// Old scores are cleared out once a day, at a quiet hour in Asia and Europe.
+	"triggers": {
+		"crons": ["23 2 * * *"]
+	},
+	// How often in a minute: one address (phones on one network can share it), one player, and new players from one address.
 	"ratelimits": [
 		{
 			"name": "LIMIT",
 			"namespace_id": "4180",
 			"simple": {
+				"limit": 600,
+				"period": 60
+			}
+		},
+		{
+			"name": "PLAYER",
+			"namespace_id": "4181",
+			"simple": {
 				"limit": 30,
+				"period": 60
+			}
+		},
+		{
+			"name": "NEWCOMERS",
+			"namespace_id": "4182",
+			"simple": {
+				"limit": 60,
 				"period": 60
 			}
 		}

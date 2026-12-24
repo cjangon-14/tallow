@@ -94,6 +94,8 @@ The daily night, the weekly challenge and Boss Night each have a leaderboard. Pr
 - **The browser's save comes first.** Every online save carries a version, so an old copy cannot replace a newer one. If two devices have both moved on, the player chooses.
 - **Scores are checked, not proved.** The server works the score out again from its parts and refuses what does not add up. A careful cheat could still get in, because the game runs in the player's browser.
 - **The game does not depend on it.** If the board is down, everything else works.
+- **Nothing is counted twice.** How many scores there are in each band, and each player's week, are kept up to date as scores come in, in the same step as the score itself. A new score on a board of 100,000 reads fewer than 2,000 rows and writes about 10. A page that was read in the last 15 seconds is used again.
+- **Limits are for floods, not crowds.** Phones on one network can share an address, so one address may ask 600 times a minute, one player 30 times, and 60 new players or saves can come from one address. A night holds 200,000 scores, and there is room for 200,000 saves.
 
 `npm run board` starts it on your own computer, next to `npm run dev`. To put it online:
 
@@ -105,7 +107,7 @@ npx wrangler d1 execute tallow-board --remote --file=schema.sql
 npx wrangler deploy
 ```
 
-Run the last two again whenever `server/` or `js/names.js` changes. The first only adds what is missing.
+Run the last two again whenever `server/` or `js/names.js` changes, in that order. The first adds what is missing and counts the totals again from the scores, so it also puts them right if they are ever wrong. Old scores are cleared out once a day.
 
 To take a name off the board, `npm run takedown -- "Some Name" 123` prints the command to run. The player keeps their scores as Nameless and cannot choose another name.
 

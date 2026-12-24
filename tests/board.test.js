@@ -1,12 +1,13 @@
 /*! Tallow. Copyright (c) 2026 Cj Angon. All rights reserved. See LICENSE. */
 import test from "node:test";
 import assert from "node:assert/strict";
-import worker, { believable } from "../server/worker.js";
+import worker, { believable, tidy } from "../server/worker.js";
 import { localBoard } from "../scripts/d1.mjs";
 import { newWords, readWords, wrongWord, keyOf, markOf, WORDS } from "../js/cloud.js";
 import { isName, whyNot, tidyName, someNames, withTag, crestOf } from "../js/names.js";
 import { cleanBoard, newId } from "../js/board.js";
-import { utcDay, scoreOf, resultOf, weekStart, dateOf } from "../js/daily.js";
+import { createRng } from "../js/engine/rng.js";
+import { utcDay, scoreOf, scoreFor, weekKey, rushKey, resultOf, weekStart, dateOf } from "../js/daily.js";
 import { mergeSave, toCode, fromCode } from "../js/store.js";
 
 const HOME = "https://cjangon-14.github.io", day = utcDay();
@@ -57,7 +58,7 @@ test("every score the game can give is believed", () => {
 test("the server lets the game in, slows floods, forgets old nights and admits when it is broken", async () => {
   const s = server(), pre = await s.call("/score", { method: "OPTIONS", headers: { Origin: HOME } }); assert.equal(pre.status, 204); assert.equal(pre.headers.get("Access-Control-Allow-Origin"), HOME);
   assert.equal((await s.call("/board?day=1", { headers: { Origin: "https://elsewhere.test" } })).headers.get("Access-Control-Allow-Origin"), null);
-  await s.env.DB.prepare("INSERT INTO entries VALUES (?, 'x', 'Old Wick', 1, 1, 1, 0, 0, 1)").bind(day - 31).run(); await s.post(entry()); assert.equal((await s.env.DB.prepare("SELECT COUNT(*) AS n FROM entries").first()).n, 1);
+  await s.env.DB.prepare("INSERT INTO entries VALUES (?, 'x', 'Old Wick', 1, 1, 1, 0, 0, 1)").bind(day - 31).run(); await s.post(entry()); await worker.scheduled({}, s.env); assert.equal((await s.env.DB.prepare("SELECT COUNT(*) AS n FROM entries").first()).n, 1);
   let n = 0; const l = server({ LIMIT: { limit: async () => ({ success: ++n < 3 }) } }); await l.get(1); await l.get(1); assert.equal((await l.get(1)).status, 429);
   const log = console.error; console.error = () => {}; const b = await server({ DB: null }).get(1); console.error = log; assert.equal(b.status, 500); assert.ok(!/null|prepare/.test(JSON.stringify(b.body)));
 });
@@ -112,18 +113,55 @@ test("only saves are kept, only from the game, and not for ever", async () => {
   const s = server(), key = await keyOf(newWords()), save = toCode(mergeSave({}));
   for (const bad of [{ save: "hello" }, { save: save + "<" }, { save: "TALLOW1." + "a".repeat(20100) + ".b" }, { rev: -1 }, { rev: "1" }, { save: null }, { key: "short" }, { key: null }]) assert.equal((await send(s, "/save", { key, save, rev: 0, ...bad })).status, 400, JSON.stringify(bad).slice(0, 40));
   assert.equal((await send(s, "/load", { key }, "https://elsewhere.test")).status, 403); assert.equal((await s.call("/load?key=" + key)).status, 404); assert.equal((await send(s, "/constructor", { key })).status, 404);
-  await s.env.DB.prepare("INSERT INTO saves VALUES ('old', 'x', 1, ?)").bind(Date.now() - 366 * 864e5).run(); await send(s, "/save", { key, save, rev: 0 }); assert.equal((await s.env.DB.prepare("SELECT COUNT(*) AS n FROM saves").first()).n, 1);
+  await s.env.DB.prepare("INSERT INTO saves VALUES ('old', 'x', 1, ?)").bind(Date.now() - 366 * 864e5).run(); await send(s, "/save", { key, save, rev: 0 }); await tidy(s.env.DB); assert.equal((await s.env.DB.prepare("SELECT COUNT(*) AS n FROM saves").first()).n, 1);
   const w = newWords(), st = mergeSave({ cloud: { words: w, rev: 3, at: 5, mark: "abc" } }); assert.deepEqual(st.cloud, { words: w, rev: 3, at: 5, mark: "abc" }); assert.equal(mergeSave({ cloud: { words: "a b c" } }).cloud.words, "");
   assert.ok(!atob(toCode(st).split(".")[1].replace(/-/g, "+").replace(/_/g, "/")).includes(w), "the words are never sent"); assert.ok(!("cloud" in fromCode(toCode(st))));
 });
 
 test("a week runs from Monday, adds up every first try, and says where you stand", async () => {
   assert.equal(dateOf(weekStart(1)), "21 December 2026"); for (let d = 1; d < 400; d++) { const s = weekStart(d); assert.ok(s <= d && d < s + 7); assert.equal(new Date(dateOf(s) + " UTC").getUTCDay(), 1); }
-  const s = server(), put = (id, d, score, won = 0, at = 1) => s.env.DB.prepare("INSERT INTO entries VALUES (?, ?, 'Old Wick', ?, 100, 1, 0, ?, ?)").bind(d, id, score, won, at).run(), ask = (d, id) => send(s, "/week", { day: d, id }), a = newId(), b = newId();
+  const s = server(), put = (id, d, score, won = 0, at = 1) => s.env.DB.prepare("INSERT INTO entries VALUES (?, ?, 'Old Wick', ?, 100, 1, 0, ?, ?)").bind(d, id, score, won, at).run(), ask = (d, id) => { s.env.recount(); s.env.DB = { ...s.env.DB }; return send(s, "/week", { day: d, id }); }, a = newId(), b = newId();
   const m = weekStart(30); await put(a, m, 3000, 1); await put(a, m + 6, 2000); await put(b, m + 1, 4500); await put(b, m + 7, 9000); await put(b, m - 1, 9000);
   const r = (await ask(m + 3, a)).body; assert.equal(r.day, m); assert.equal(r.total, 2); assert.equal(r.place, 1); assert.deepEqual(r.rows.map((x) => [x.score, x.nights, x.dawns, !!x.me]), [[5000, 2, 1, true], [4500, 1, 0, false]]); assert.ok(!JSON.stringify(r).includes(a));
   for (let i = 0; i < 25; i++) await put(newId(), m, 6000 + i); const low = (await ask(m, b)).body; assert.equal(low.place, 27); assert.equal(low.rows.length, 20); assert.equal(low.total, 27); assert.equal((await ask(m)).body.place, undefined);
   assert.deepEqual((await ask(900)).body, { day: weekStart(900), total: 0, rows: [] }); assert.equal((await ask(0)).status, 400); assert.equal((await send(s, "/week", { day: 5 }, "https://elsewhere.test")).status, 403);
+});
+
+/** What the totals say, next to what the scores themselves add up to. */
+const totals = async ({ env }) => { const get = async () => JSON.stringify([(await env.DB.prepare("SELECT * FROM tally WHERE n <> 0 ORDER BY day, band").all()).results, (await env.DB.prepare("SELECT * FROM weeks ORDER BY week, id").all()).results]), now = await get(); env.recount(); return [now, await get()]; };
+
+test("the running totals always match the scores, whatever is sent, changed, repeated or taken away", async () => {
+  const s = server(), r = createRng(7), ids = Array.from({ length: 30 }, newId), keys = [day - 1, day, day + 1, weekKey(day), rushKey(day)].filter((d) => d > 0);
+  for (let i = 0; i < 500; i++) {
+    const id = r.pick(ids), d = r.pick(keys), e = { id, name: "Old Wick", day: d, t: 100 + Math.floor(r.next() * 380), kills: Math.floor(r.next() * 3000), bosses: 0, won: false }; e.score = scoreFor(e);
+    if (r.chance(0.04)) await send(s, "/leave", { id }); else if (r.chance(0.2)) await Promise.all([s.post(e), s.post(e)]); else await s.post(e);
+  }
+  const [kept, true_] = await totals(s); assert.equal(kept, true_);
+  // The place that is given is the one counting by hand would give.
+  for (const d of keys) {
+    const all = (await s.env.DB.prepare("SELECT * FROM entries WHERE day = ? ORDER BY score DESC, at").bind(d).all()).results; assert.ok(all.length > 10); assert.equal((await s.get(d)).body.total, all.length);
+    for (const m of all) { const { place } = (await s.post({ id: m.id, name: m.name, day: d, score: m.score, t: m.t, kills: m.kills, bosses: 0, won: false })).body; assert.equal(place, 1 + all.filter((x) => x.score > m.score || (x.score === m.score && x.at < m.at)).length); }
+  }
+});
+
+test("clearing out goes a piece at a time, and leaves the totals right", async () => {
+  const s = server(), put = (d, id, at = 1) => s.env.DB.prepare("INSERT INTO entries VALUES (?, ?, 'Old Wick', 900, 90, 0, 0, 0, ?)").bind(d, id, at).run(), later = day + 100, now = Date.now() + 100 * 864e5;
+  for (let i = 0; i < 25; i++) { await put(day, `a${i}`); await put(weekKey(day), `a${i}`); await put(rushKey(day), `a${i}`); await put(later, `b${i}`); } s.env.recount();
+  const left = async () => (await s.env.DB.prepare("SELECT COUNT(*) AS n FROM entries").first()).n; await tidy(s.env.DB, now, 2, 10); assert.equal(await left(), 80); await tidy(s.env.DB, now, 40, 10); assert.equal(await left(), 25);
+  const [kept, true_] = await totals(s); assert.equal(kept, true_);
+});
+
+test("one busy address does not shut its neighbours out, but one player and a crowd of new ones are held back", async () => {
+  const limit = (most, n = {}) => ({ limit: async ({ key }) => ({ success: (n[key] = (n[key] ?? 0) + 1) <= most }) }), s = server({ PLAYER: limit(3), NEWCOMERS: limit(2) }), a = entry(), b = entry(), c = entry();
+  for (const want of [200, 200, 200, 429]) assert.equal((await s.post(a)).status, want); assert.equal((await s.post(b)).status, 200); assert.equal((await s.post(c)).status, 429); assert.equal((await s.get(day)).body.total, 2);
+  assert.equal((await send(s, "/save", { key: await keyOf(newWords()), save: toCode(mergeSave({})), rev: 0 })).status, 429);
+});
+
+test("a page that was read a moment ago is used again, but never in place of your own newer score", async () => {
+  const s = server(), a = entry(); await s.post(a); let n = 0; const { batch } = s.env.DB; s.env.DB.batch = (l) => { n++; return batch(l); };
+  for (let i = 0; i < 5; i++) assert.equal((await s.get(day)).body.total, 1); assert.equal(n, 0);
+  const seen = await send(s, "/week", { day, id: a.id }); assert.equal(seen.body.rows[0].score, a.score); await new Promise((r) => setTimeout(r, 3));
+  if (weekStart(day) === weekStart(day + 1)) { await s.post({ ...a, day: day + 1 }); const w = (await send(s, "/week", { day, id: a.id })).body; assert.equal(w.rows[0].score, a.score * 2); assert.equal(w.rows[0].nights, 2); assert.equal(w.place, 1); }
 });
 
 test("the copy kept on the device lists everything the game loads", async () => {

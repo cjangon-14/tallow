@@ -90,7 +90,7 @@ test("the board keeps the best weekly score, only for the weeks around now, and 
   const better = (await post({ t: 400, kills: 900 })).body.rows; assert.equal(better.length, 1); assert.ok(better[0].score > first);
   for (const day of [key - 2, key + 2]) assert.equal((await post({ day })).status, 400); assert.equal((await post({ t: 300, bosses: greatOnes(key) + 1 })).status, 400);
   const d = (await post({ day: today })).body.rows[0].score; assert.equal((await post({ day: today, t: 400 })).body.rows[0].score, d);
-  await env.DB.prepare("INSERT INTO entries VALUES (?, 'x', 'Old Wick', 1, 1, 1, 0, 0, 1)").bind(WEEKLY + 1).run(); await env.DB.prepare("INSERT INTO entries VALUES (?, 'y', 'Old Wick', 1, 1, 1, 0, 0, 1)").bind(key + 1).run(); await post({ id: newId() });
+  await env.DB.prepare("INSERT INTO entries VALUES (?, 'x', 'Old Wick', 1, 1, 1, 0, 0, 1)").bind(WEEKLY + 1).run(); await env.DB.prepare("INSERT INTO entries VALUES (?, 'y', 'Old Wick', 1, 1, 1, 0, 0, 1)").bind(key + 1).run(); await post({ id: newId() }); await worker.scheduled({}, env);
   const left = (await env.DB.prepare("SELECT DISTINCT day FROM entries WHERE day > 500000 ORDER BY day").all()).results.map((r) => r.day); assert.deepEqual(left, later ? [key, key + 1] : [...new Set([WEEKLY + 1, key])].concat(key + 1));
 });
 
