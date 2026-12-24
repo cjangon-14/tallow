@@ -4,6 +4,7 @@
  * The drawings are in figures.js and scenery.js; this turns them into frames.
  */
 import { createRng } from "../engine/rng.js";
+import { have, later, ready } from "../ready.js";
 import { TAU, C, canvas, blob, oval, line, finish, melt } from "./draw.js";
 import { boons } from "../engine/boons.js";
 import { panes } from "../engine/data.js";
@@ -92,6 +93,7 @@ function drawFace() {
 
 
 export function buildSprites(scale) {
+  scale = ready?.scale ?? scale;
   const one = (w, h, foot, draw, front = 0) => ({ w, h, foot, img: frame(scale, w, h, foot, draw, rest, 0.6, front) });
   const map = (set, w, h, foot, dim = 0, shade = "20,13,10", front = 0) => Object.fromEntries(Object.entries(set).map(([k, d]) => {
     const s = one(w, h, foot, d, front);
@@ -105,8 +107,11 @@ export function buildSprites(scale) {
   const grown = (set, id) => { if ((lands[id].look?.blades ?? 1500) > 0) Object.values(set).forEach((s, i) => { const g = s.img.getContext("2d"); g.setTransform(scale, 0, 0, scale, (s.w / 2) * scale, (s.h - s.foot) * scale); g.globalCompositeOperation = "source-over"; tufts(g, createRng(80 + i), lands[id].look?.grass); }); return set; };
   // Each place is drawn the first time a night is spent there.
   const built = {};
-  const enemies = {}, land = (id) => (built[id] ??= {
-    ...lands[id], own: Object.assign(enemies, keeps[id]?.()),
+  const enemies = {};
+  const land = (id) => (built[id] ??= {
+    ...lands[id], ...have(`land:${id}`, () => drawn(id)), own: Object.assign(enemies, have(`own:${id}`, () => keeps[id]?.())),
+  });
+  const drawn = (id) => ({
     props: grown(map(old(lands[id].props ?? props, id), 158, 176, 24, 0.48, lands[id].shade), id), flats: { ...map(Object.fromEntries(Object.entries(lands[id].flats).filter(([k]) => !gore[k])), 116, 84, 42, 0.42, lands[id].shade, -1), ...Object.fromEntries(Object.entries(gore).map(([k, d]) => { const c = canvas(116 * scale, 84 * scale), g = c.getContext("2d"); g.setTransform(scale, 0, 0, scale, 58 * scale, 42 * scale); d(g); return [k, { w: 116, h: 84, foot: 42, img: c }]; })) },
     ground: groundTile(512, lands[id].look),
     pool: id === "fen" ? one(236, 170, 82, pool) : null, vent: id === "works" ? one(112, 82, 41, vent) : null, round: id === "fair" ? one(216, 206, 103, J.deck) : null,
@@ -134,31 +139,38 @@ export function buildSprites(scale) {
   };
   land("yard");
   // Sixteen weapons, four looks and some with two frames. Each is drawn when it is first carried or offered.
-  const worn = {}, tried = {}, forged = {}, arm = (id, t = 0, f = 0) => (forged[id + t + f] ??= one(100, 100, 50, (g) => (bits[id] ?? arms[id])(g, t, f), 0.6));
+  const faces = {}, worn = {}, tried = {}, forged = {}, arm = (id, t = 0, f = 0) => (forged[id + t + f] ??= have(`arm:${id}${t}${f}`, () => one(100, 100, 50, (g) => (bits[id] ?? arms[id])(g, t, f), 0.6)));
+  // The ones that stand about behind the title, and then everybody else.
+  Object.assign(enemies, have("early", () => ({
+    kneeler: a(128, 112, 10, F.kneeler), handmaid: a(146, 90, 16, F.handmaid), weeper: a(76, 90, 10, F.weeper), tub: a(158, 152, 22, F.tub, { rough: 1.6 }),
+    still: a(126, 100, 8, F.still, { wind: false, extra: { held: [F.still, [0, 1, 2, 3].map((held) => ({ held }))] } }),
+  })));
+  later("enemies", () => ({
+    chorister: a(92, 74, 14, F.chorister, { rough: 0.7 }), snuffer: a(140, 124, 8, snuffer),
+    bearer: a(150, 128, 10, F.bearer, { rough: 1.3 }), wife: a(92, 128, 8, F.wife, { rough: 1.2 }), blister: a(96, 84, 10, F.blister, { rough: 0.8 }),
+    under: a(124, 96, 14, F.under, { wind: false, extra: { rise: [F.under, [0.25, 0.55, 0.85].map((k, i) => ({ k, p: i }))] } }),
+    verger: a(236, 192, 14, L.verger, { rough: 1.5 }), digger: a(170, 132, 10, L.digger, { rough: 1.2 }), mute: a(194, 160, 8, L.mute, { rough: 1.1 }),
+    saint: a(124, 134, 8, F.saint, { rough: 1.2 }), drowned: a(150, 100, 10, F.drowned), stilt: a(178, 140, 8, F.stilt), stoker: a(140, 108, 8, F.stoker), melted: a(128, 140, 22, F.melted),
+    deacon: a(330, 240, 24, F.deacon("walk"), { rough: 2, wind: false, extra: { reach: [F.deacon("reach"), WIND.map((w) => ({ w }))], lunge: [F.deacon("reach"), HIT.map((k) => ({ a: k }))], spent: [F.deacon("spent"), beats(4)], sermon: [F.deacon("sermon"), beats(4)] } }),
+    render: a(272, 220, 16, F.render(false), { rough: 2.4, walk: 6, wind: false, extra: { open: [F.render(true), [0.3, 0.7, 1, 0.85].map((w, i) => ({ w, p: i * 1.5 }))] } }),
+  }), (set) => Object.assign(enemies, set));
+  const things = { terrors: {}, pals: {}, errands: {} };
+  later("things", () => ({
+    terrors: { listener: a(196, 160, 21, D.listener, { rough: 1.2, wind: false }), tall: a(120, 266, 10, D.tall, { rough: 1.3, wind: false }), thief: a(96, 92, 10, D.thief, { rough: 0.6, wind: false }), grip: one(120, 74, 26, D.grip) },
+    pals: { dog: a(96, 62, 8, Z.dog, { rough: 0.5, wind: false, extra: { dig: [Z.dog, beats(4, { dig: 1 })], bite: [Z.dog, [{ a: 1 }]] } }), child: a(66, 78, 8, Z.child, { rough: 0.5, wind: false }) },
+    errands: { ...map(Q.errands, 132, 146, 24), small: a(62, 74, 8, Q.small, { rough: 0.5, wind: false }), horse: a(130, 104, 12, Q.horse, { rough: 0.6, wind: false }) },
+  }), (set) => Object.assign(things, set));
   return {
     scale, arm,
     /** Somebody in a coat of the right colour. Made the first time it is worn. */
-    dressed: (id, coat = "own") => { const draw = keeper(id, coat); return (worn[id + coat] ??= a(88, 102, 8, draw, { rough: 0.6, wind: false, extra: { idle: [draw, beats(4, { idle: true })] } })); },
-    fitting: (id, coat) => (tried[id + coat] ??= one(88, 102, 8, (g) => keeper(id, coat)(g, { p: 0.6, idle: true }))),
-    enemies: Object.assign(enemies, {
-      kneeler: a(128, 112, 10, F.kneeler), chorister: a(92, 74, 14, F.chorister, { rough: 0.7 }), snuffer: a(140, 124, 8, snuffer), handmaid: a(146, 90, 16, F.handmaid),
-      still: a(126, 100, 8, F.still, { wind: false, extra: { held: [F.still, [0, 1, 2, 3].map((held) => ({ held }))] } }),
-      weeper: a(76, 90, 10, F.weeper), tub: a(158, 152, 22, F.tub, { rough: 1.6 }),
-      bearer: a(150, 128, 10, F.bearer, { rough: 1.3 }), wife: a(92, 128, 8, F.wife, { rough: 1.2 }), blister: a(96, 84, 10, F.blister, { rough: 0.8 }),
-      under: a(124, 96, 14, F.under, { wind: false, extra: { rise: [F.under, [0.25, 0.55, 0.85].map((k, i) => ({ k, p: i }))] } }),
-      verger: a(236, 192, 14, L.verger, { rough: 1.5 }), digger: a(170, 132, 10, L.digger, { rough: 1.2 }), mute: a(194, 160, 8, L.mute, { rough: 1.1 }),
-      saint: a(124, 134, 8, F.saint, { rough: 1.2 }), drowned: a(150, 100, 10, F.drowned), stilt: a(178, 140, 8, F.stilt), stoker: a(140, 108, 8, F.stoker), melted: a(128, 140, 22, F.melted),
-      deacon: a(330, 240, 24, F.deacon("walk"), { rough: 2, wind: false, extra: { reach: [F.deacon("reach"), WIND.map((w) => ({ w }))], lunge: [F.deacon("reach"), HIT.map((k) => ({ a: k }))], spent: [F.deacon("spent"), beats(4)], sermon: [F.deacon("sermon"), beats(4)] } }),
-      render: a(272, 220, 16, F.render(false), { rough: 2.4, walk: 6, wind: false, extra: { open: [F.render(true), [0.3, 0.7, 1, 0.85].map((w, i) => ({ w, p: i * 1.5 }))] } }),
-    }),
-    land,
+    dressed: (id, coat = "own") => { const draw = keeper(id, coat); return (worn[id + coat] ??= have(`keeper:${id}:${coat}`, () => a(88, 102, 8, draw, { rough: 0.6, wind: false, extra: { idle: [draw, beats(4, { idle: true })] } }))); },
+    fitting: (id, coat) => (tried[id + coat] ??= have(`coat:${id}:${coat}`, () => one(88, 102, 8, (g) => keeper(id, coat)(g, { p: 0.6, idle: true })))),
+    enemies,
+    land, fright: (id) => (faces[id] ??= have(`fright:${id}`, () => D.fright(id))),
+    ...have("rest", () => ({
     before: a(130, 152, 12, Z.before, { rough: 0.8, wind: false }),
-    terrors: { listener: a(196, 160, 21, D.listener, { rough: 1.2, wind: false }), tall: a(120, 266, 10, D.tall, { rough: 1.3, wind: false }), thief: a(96, 92, 10, D.thief, { rough: 0.6, wind: false }), grip: one(120, 74, 26, D.grip) },
-    fright: D.fright,
-    pals: { dog: a(96, 62, 8, Z.dog, { rough: 0.5, wind: false, extra: { dig: [Z.dog, beats(4, { dig: 1 })], bite: [Z.dog, [{ a: 1 }]] } }), child: a(66, 78, 8, Z.child, { rough: 0.5, wind: false }) },
     items: map(items, 76, 68, 20),
     sites: map(sites, 100, 124, 24),
-    errands: { ...map(Q.errands, 132, 146, 24), small: a(62, 74, 8, Q.small, { rough: 0.5, wind: false }), horse: a(130, 104, 12, Q.horse, { rough: 0.6, wind: false }) },
     // Four turns of a wheel are enough to look like rolling.
     acts: { ...map({ lamp: acts.lamp, lamplit: acts.lamplit }, 80, 122, 16), cart: [0, 1, 2, 3].map((i) => one(170, 112, 14, (g) => acts.cart(g, { p: (i / 4) * (Math.PI / 4) }))) },
     light: soft(256, [[0, "rgba(0,0,0,1)"], [0.42, "rgba(0,0,0,0.98)"], [0.66, "rgba(0,0,0,0.72)"], [0.84, "rgba(0,0,0,0.25)"], [1, "rgba(0,0,0,0)"]]),
@@ -173,5 +185,7 @@ export function buildSprites(scale) {
     murk: murk(),
     stain: (() => { const c = canvas(96, 96), g = c.getContext("2d"), r = createRng(3); g.translate(48, 48); for (let i = 0; i < 16; i++) { const a = r.next() * TAU, d = r.range(0, 28); oval(g, "rgba(38,9,6,0.42)", Math.cos(a) * d, Math.sin(a) * d * 0.6, r.range(3, 15), r.range(2, 8), a); } return c; })(),
     face: drawFace(),
+    })),
+    get terrors() { return things.terrors; }, get pals() { return things.pals; }, get errands() { return things.errands; },
   };
 }

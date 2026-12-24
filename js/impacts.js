@@ -33,8 +33,10 @@ const recipes = {
   // Fat landing in the lamp: a drop, with a small glass edge to it.
   drip: [1, 0.2, 1.1, (dt) => { let ph = 0; return (t) => { ph += TAU * 440 * (1 - 0.3 * Math.exp(-t * 120)) * dt; return (Math.sin(ph) + 0.4 * Math.sin(ph * 2) * Math.exp(-t * 30) + 0.22 * Math.sin(ph * 5.4) * Math.exp(-t * 90)) * Math.exp(-t * 21) * Math.min(1, t * 900); }; }],
 };
+export const soundIds = Object.keys(recipes);
+export const cookOne = (ctx, id) => { const [takes, dur, drive, make] = recipes[id]; return Array.from({ length: takes }, () => cook(ctx, dur, drive, make)); };
 export function cookAll(ctx) {
-  return Object.fromEntries(Object.entries(recipes).map(([id, [takes, dur, drive, make]]) => [id, Array.from({ length: takes }, () => cook(ctx, dur, drive, make))]));
+  return Object.fromEntries(soundIds.map((id) => [id, cookOne(ctx, id)]));
 }
 
 /** A minor scale with the sweet notes left out. Climbs, then turns over an octave down rather than running out. */

@@ -148,6 +148,7 @@ button[data-mat]:focus-visible > .mat { filter: brightness(1.1) drop-shadow(0 0 
 .pick .bar { height: 14px; margin: 5px 0 3px; max-width: 250px; } .level .pick .art { width: 128px; height: 128px; margin: -14px auto 0; filter: drop-shadow(0 3px 3px rgba(40, 16, 4, .7)); } .level .pick .bar + small { font: 400 23px/1.05 var(--black); color: #7c1408; }
 .build .bar { width: 120px; height: 9px; margin-top: 3px; } .marks2 .bar { position: absolute; left: 4px; right: 4px; bottom: 3px; width: auto; height: 6px; gap: 1px; } .marks2 .art { margin-top: -3px; scale: 1.18; }
 .pick .more i { display: block; font-style: normal; } .short-text { display: none; }
+.level .pick .named { white-space: nowrap; } .level .pick .named .icon { display: inline-block; width: 1.6em; height: 1.6em; margin: -.3em .14em -.3em 0; vertical-align: -.12em; filter: drop-shadow(0 1px 1px rgba(40, 16, 4, .55)); }
 .pick .pair { margin-top: auto; padding-top: 8px; font-size: 17.5px; font-style: italic; color: var(--clot); }
 .pick:disabled { color: #1a0c05; }
 .pick:disabled > .mat { filter: brightness(.74) saturate(.5); }

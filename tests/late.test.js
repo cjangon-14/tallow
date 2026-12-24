@@ -66,3 +66,9 @@ test("on the scales the skill button stops the needle, and the skill is kept for
   for (let i = 0; i < 60 * 40 && s.state === "on"; i++) { const now = s.on && !(s.shown > 0) && s.t > 0.3 && Math.abs(needle(s) - s.gold) < 0.03; step(r, STEP, { x: 0, y: 0, skill: now }); r.events.length = 0; assert.equal(r.skillT, 0); }
   assert.equal(r.deeds.scales, 1); assert.equal(s.won, 3); assert.equal(r.status, "reliquary");
 });
+
+test("the help page can name wherever an enemy is found", async () => {
+  const { places } = await import("../js/engine/places.js"), { readFile } = await import("node:fs/promises"), ui = await readFile(new URL("../js/ui.js", import.meta.url), "utf8");
+  for (const [id, , , where] of text.bestiary) assert.ok(!where || where === "late" || places[where], id);
+  assert.ok(ui.includes("places[where] ?"), "late is not a place, so it must be looked up first");
+});

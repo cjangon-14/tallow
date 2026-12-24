@@ -1,6 +1,7 @@
 /*! Tallow. Copyright (c) 2026 Cj Angon. All rights reserved. See LICENSE. */
 /** Every version and what it brought. Written from CHANGELOG.md by `npm run offline`, so change it there. */
 export const news = [
+  {"v":"3.9.10","date":"24 December 2026","lead":"","lines":["When a card says what a weapon evolves with, there is now a small picture of it next to the name","How to survive opens again. It had not since 3.8.0","Sounds are made ready while you read the first page, so the first press answers sooner"]},
   {"v":"3.9.9","date":"24 December 2026","lead":"","lines":["The game has a new icon: your lamp, and somebody else's hands on it"]},
   {"v":"3.9.8","date":"24 December 2026","lead":"","lines":["The game says who made it now, at the top of this page and on the pictures you share"]},
   {"v":"3.9.7","date":"24 December 2026","lead":"","lines":["Every icon for charms, relics, skills and wares has light, shadow and dirt on it now, like the weapons. The Thimble, the Linchpin, the Widow's Ring, the Lucky Toe and the Render's Thumb have been drawn again","The Snuffers have been drawn again. The bell was hammered down over the head, and only the mouth is left out","When a night ends you can make a picture of it, to share, copy or save. It shows you, whoever killed you, how long you lasted and what you carried","If you die on a daily night, you will find yourself lying out there the next time you play one. It changes nothing about the night or your score"]},

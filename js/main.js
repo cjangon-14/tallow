@@ -2,6 +2,7 @@
 /** Ties the pure engine to the canvas, the speakers, the menus and the clock. */
 import { relics, RANKS } from "./engine/relics.js";
 import { VERSION } from "./version.js";
+import { ready, once } from "./ready.js";
 import { keepRelics } from "./engine/upgrades.js";
 import { createRun, step, choose, reroll, banish, canBanish, kept, closeReliquary, answer, stayOut, choosePath, stubsEarned, unpick, STEP } from "./engine/world.js";
 import { MAX_WEAPONS, weapons, omens, keepers, chandlery, wares, panes, coats, trails, spentOn, upgradeCost, nights } from "./engine/data.js";
@@ -43,6 +44,8 @@ import { leaveBody, layBody, wakeBody } from "./ghost.js";
 const store = load();
 const dev = new URLSearchParams(location.search).has("dev");
 const canvas = document.getElementById("view");
+// Whoever is standing on the title page has to be dressed for it.
+await ready?.bring([`keeper:${store.keeper}:${store.coat}`])?.catch(() => {});
 const sprites = buildSprites(Math.min(2.6, 1.5 * Math.min(window.devicePixelRatio || 1, 2)));
 const view = createRenderer(canvas, sprites, store.settings, store);
 const audio = createAudio(store.settings);
@@ -137,6 +140,11 @@ function begin(seed = (Math.random() * 2 ** 32) >>> 0, where = null, daily = nul
   // Somebody can go straight back to where they fell, even if they have only just come from there.
   if (setup.back && !daily && store.lamp) where ??= store.lamp.place;
   { const others = placeIds.filter((id) => id !== setup.place); setup.place = where ?? others[Math.floor(Math.random() * others.length)]; }
+  { const two = (daily?.vows ?? setup.vows).includes("two"); once(needs(daily?.rush ? Object.keys(places) : two ? [...new Set([setup.place, ...placeIds])] : [setup.place], daily?.keeper), () => setOut(seed, daily, tonight, first)); }
+}
+/** Every picture a night in those places is going to want. */
+const needs = (ids, who = setup.keeper) => [...ids.flatMap((id) => [`land:${id}`, `own:${id}`]), "enemies", "things", "arm:embers00", `keeper:${who}:${store.coat}`];
+function setOut(seed, daily, tonight, first) {
   // Nothing bought or unlocked comes along on a daily night, so that everyone starts level.
   run = createRun(daily ? { ...daily, night: 0, meta: {} } : { mastery: ranksOf(store.mastery), pal: pals[store.pal]?.has(store) ? store.pal : null, palRank: palRank(store.friends[store.pal]), seed, place: setup.place, keeper: setup.keeper, night: setup.night, meta: store.meta, omen: setup.omen, unlocked: unlocked(store.goals), tonight, brings: setup.keeper === "judith" && store.home ? ["ribbon"] : [], vows: store.wins ? setup.vows : [], gentle: first, lamp: store.lamp?.place === setup.place ? store.lamp : null, leaves: placeIds.includes(setup.place) ? lying(setup.place).filter((id) => !store.seen[id]) : [] });
   setup.back = false;
@@ -156,7 +164,8 @@ function begin(seed = (Math.random() * 2 ** 32) >>> 0, where = null, daily = nul
   if (run.drops.some((d) => d.kind === "oldlamp")) setTimeout(() => { if (run?.t < 16 && mode === "play") ui.card(text.oldlamp.start, 4600); }, 4600);
 }
 /** A night that counts for nothing: nothing is earned, nothing is written down, and any night that was left is still waiting afterwards. */
-function practiceNight() {
+const practiceNight = () => once(needs([setup.try.place]), practising);
+function practising() {
   run = createRun({ seed: (Math.random() * 2 ** 32) >>> 0, place: setup.try.place, keeper: setup.keeper, practice: setup.try }); run.daily = run.week = 0; run.counts = false;
   show(); mode = "play"; left = 0; botMove = null; guide = createGuide(store.taught);
   ui.card(["Practice", "Nothing here counts."], 3200);
@@ -171,6 +180,10 @@ function show() {
 function carryOn() {
   const kept = playable() && fetchNight();
   if (!kept) return home();
+  const all = kept.rush ? Object.keys(places) : kept.endless || kept.vows.includes("two") ? placeIds : [];
+  once(needs([...new Set([kept.place, ...all])], kept.keeper), () => takeUp(kept));
+}
+function takeUp(kept) {
   claim(); run = kept; setup.place = run.place;
   if (run.rush) for (const id of Object.keys(places)) sprites.land(id);
   if (run.endless || run.vows.includes("two")) for (const id of placeIds) sprites.land(id);
@@ -190,7 +203,7 @@ function endLeft() {
     settle();
     if (run.counts) post(resultOf(run, run.daily)); else if (run.week) post(playedWeekly(store, run.week));
   } catch { /* from a version too different to read */ }
-  run = null;
+  run = null; mode = "menu";
   return store.stubs - had;
 }
 /** The title screen, once any night that can no longer be played has been closed. */
@@ -268,6 +281,9 @@ function choose2(id) {
   ui.screens.ending(run); sync();
 }
 function stay() {
+  once(needs(placeIds, run.keeper), stayed);
+}
+function stayed() {
   if (!stayOut(run)) return;
   // Everything in the parish comes out now, so all of it has to be drawn.
   for (const id of placeIds) sprites.land(id);
@@ -354,12 +370,12 @@ function act(name, value, el) {
   if (name === "accept" || name === "title") home();
   else if (name === "carryon") carryOn();
   else if (name === "putdown") { keep(); home(); }
-  else if (name === "setup") { newOmens(); ui.screens.setup(setup); }
+  else if (name === "setup") { newOmens(); once([`keeper:maud:${store.coat}`], () => ui.screens.setup(setup)); }
   else if (name === "shop" && setup.keeper === "judith" && store.keepers.includes("judith") && !store.home) homecoming();
   else if (name === "glass") { ui.screens.glass(); audio.play({ t: "gust", a: 0 }); }
   else if (name === "write") write(el);
   else if (name === "scene") homecoming(value);
-  else if (["shop", "best", "settings", "help", "register", "daily", "weekly", "goals"].includes(name)) ui.screens[name]();
+  else if (["shop", "best", "settings", "help", "register", "daily", "weekly", "goals"].includes(name)) once(name === "register" ? Object.keys(places).flatMap((id) => [`land:${id}`, `own:${id}`, "enemies", "things"]) : name === "help" ? ["enemies", ...["school", "fair", "chimney"].map((id) => `own:${id}`)] : name === "shop" ? ["coat:maud:own"] : [], () => ui.screens[name]());
   else if (name === "book") { ui.screens.register(value); refocus(`book:${value}`); }
   else if (name === "news") { if (store.news !== VERSION) { store.news = VERSION; save(store); } ui.screens.news(); }
   else if (name === "bossnight") ui.screens.bossnight(setup);
@@ -794,6 +810,7 @@ addEventListener("blur", away);
 // The menus are measured and cut to fit, so the lettering has to be here first.
 await Promise.race([Promise.all([publishTextures(), ...['20px "Pirata One"', '20px "Fell"', 'italic 20px "Fell"'].map((f) => document.fonts.load(f))]).catch(() => {}), new Promise((r) => setTimeout(r, 4000))]);
 ui.screens.warning();
+audio.prepare(); ready?.warm();
 /** Something about the app has changed. Before anybody has begun, a new version can simply be loaded. */
 function retitle() { if (atTitle()) ui.screens.title(); }
 startApp(() => { if (app.update && document.querySelector('[data-do="accept"]')) app.renew(); else retitle(); });

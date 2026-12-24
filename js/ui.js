@@ -82,13 +82,13 @@ export function describe(offer, run) {
       // Only said when the other half is already being carried, since that is when it matters.
       duo: n === 1 && run ? duoOf(offer.id, run) : "",
       more: n > 1 ? factsOf(weaponStats({ ...me, level: n }), weaponStats({ ...me, level: n - 1 })).slice(0, 3).map((x) => `<i>${x}</i>`).join("") : "",
-      pair: gilt ? "" : both(`Fill the bar and carry ${charms[w.charm].name}${has ? " (you have it)" : ""} to evolve it into ${evolutions[w.evo].name}`, `Evolves with ${charms[w.charm].name}${has ? ", which you have" : ""}`),
+      pair: gilt ? "" : both(`Fill the bar and carry ${charmed(w.charm)}${has ? " (you have it)" : ""} to evolve it into ${armed(offer.id, w.evo)}`, `Evolves with ${charmed(w.charm)}${has ? ", which you have" : ""}`),
     };
   }
   if (offer.kind === "relic") { const r = relics[offer.id], have = run?.relics.find((x) => x.id === offer.id)?.n ?? 0; return { icon: offer.id, name: r.name + (offer.n > 1 ? `, two of them` : ""), step: `${rarities[r.rarity].name} relic${run?.keep ? (have ? `. You have ${have}` : "") : have > offer.n ? `. You now have ${have}` : ""}`, body: tell(r.text, offer.n), more: helps(offer.id, run), rarity: r.rarity }; }
   if (offer.kind === "charm") {
-    const c = charms[offer.id], w = Object.values(weapons).find((x) => x.charm === offer.id);
-    return { icon: offer.id, name: c.name, bar: bar(offer.level - 1, { next: true }), step: offer.level > 1 ? "Stronger" : "New charm", body: tell(c.text, offer.level, offer.level - 1), more: helps(offer.id, run), pair: run?.weapons.some((x) => waitsFor(run, x) === offer.id) ? `The bar on your ${w.name} is full. This is all it needs to evolve into ${evolutions[w.evo].name}` : w ? both(`Evolves ${w.name}${run?.weapons.some((x) => weapons[x.id] === w) ? " (you have it)" : ""} into ${evolutions[w.evo].name} once its bar is full`, `Evolves ${w.name}${run?.weapons.some((x) => weapons[x.id] === w) ? ", which you have" : ""}`) : "" };
+    const c = charms[offer.id], [arm, d] = Object.entries(weapons).find(([, x]) => x.charm === offer.id) ?? [], w = d && { ...d, id: arm };
+    return { icon: offer.id, name: c.name, bar: bar(offer.level - 1, { next: true }), step: offer.level > 1 ? "Stronger" : "New charm", body: tell(c.text, offer.level, offer.level - 1), more: helps(offer.id, run), pair: run?.weapons.some((x) => waitsFor(run, x) === offer.id) ? both(`The bar on your ${armed(w.id, null, MAX_LEVEL)} is full. This is all it needs to evolve into ${armed(w.id, w.evo)}`, `Turns your ${armed(w.id, null, MAX_LEVEL)} into ${armed(w.id, w.evo)}`) : w ? both(`Evolves ${armed(w.id)}${run?.weapons.some((x) => x.id === arm) ? " (you have it)" : ""} into ${armed(w.id, w.evo)} once its bar is full`, `Evolves ${armed(w.id)}${run?.weapons.some((x) => x.id === arm) ? ", which you have" : ""}`) : "" };
   }
   return { broth: { icon: "broth", name: "Bone Broth", step: "Gift", body: "Restores 40 health" }, oil: { icon: "oil", name: "Lamp Oil", step: "Gift", body: "Fills the lamp" }, stubs: { icon: "stubs", name: "Candle Stubs", step: "Gift", body: "5 stubs for the Chandlery" } }[offer.id];
 }
@@ -102,6 +102,10 @@ export function closeUp(img) {
   const size = Math.max(r - l, b - t, W * 0.42) * 1.04;
   return [(l + r - size) / 2, (t + b - size) / 2, size];
 }
+
+/** A small picture of a thing in front of its name, so that it can be known at a glance. */
+const charmed = (id) => `<span class="named">${icon(id)}${charms[id].name}</span>`;
+const armed = (id, evolved = null, level = evolved ? MAX_LEVEL : 1) => `<span class="named">${art(id, level, evolved)}${evolved ? evolutions[evolved].name : weapons[id].name}</span>`;
 
 /** The same thing said twice, for a wide screen and for a narrow one. */
 const both = (long, short) => `<span class="full-text">${long}</span><span class="short-text">${short}</span>`;
@@ -559,7 +563,7 @@ export function createUi({ store, sprites, act }) {
         <p>Each night is spent in one of five places. Deep water in the <strong>Sunken Fen</strong> slows everyone except the Drowned. Grates in the <strong>Rendering House</strong> glow before they burn, and they burn anyone. In the <strong>Board School</strong>, step into a chalk ring and nothing small can follow you for four seconds. At the <strong>Martinmas Fair</strong>, a roundabout creaks before it starts, and then it carries you round and throws your enemies off.</p>
         <p>There are <strong>ten nights</strong>. Each one you finish opens the next, which is harder, pays more, and adds a rule of its own.</p>
         <div class="row"><button data-mat="leather" class="btn" type="button" data-do="reteach">Show the hints again</button></div>
-        <h2>The congregation</h2><div class="cast">${text.bestiary.filter((b) => (["school", "fair"].includes(b[3]) && sprites.land(b[3])) || b[3] !== "chimney" || (store.seen.chimney && sprites.land("chimney"))).map(([id, name, line, where]) => `<div><canvas data-fig="enemies:${id}"></canvas><p><b>${name}</b>${line}${where ? ` <em>Only in ${places[where].name.replace("The", "the")}.</em>` : ""}</p></div>`).join("")}</div>
+        <h2>The congregation</h2><div class="cast">${text.bestiary.filter((b) => (["school", "fair"].includes(b[3]) && sprites.land(b[3])) || b[3] !== "chimney" || (store.seen.chimney && sprites.land("chimney"))).map(([id, name, line, where]) => `<div><canvas data-fig="enemies:${id}"></canvas><p><b>${name}</b>${line}${places[where] ? ` <em>Only in ${places[where].name.replace("The", "the")}.</em>` : ""}</p></div>`).join("")}</div>
         <div class="row"><button data-mat="skin" class="btn main" type="button" data-first data-do="title">Back</button></div></div>`, { mode: "solid" });
     },
   };

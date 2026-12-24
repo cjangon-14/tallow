@@ -4,6 +4,7 @@
  * Any element with data-mat="leather" or "skin" gets its own torn, stained piece.
  */
 import { createRng } from "../engine/rng.js";
+import { have } from "../ready.js";
 
 const TAU = Math.PI * 2;
 const make = (w, h) => { const c = document.createElement("canvas"); c.width = Math.max(1, Math.ceil(w)); c.height = Math.max(1, Math.ceil(h)); return c; };
@@ -53,7 +54,8 @@ function skinTile() {
 }
 
 let tiles = null;
-const getTiles = () => (tiles ??= { leather: leatherTile(), skin: skinTile() });
+export const drawTiles = () => ({ leather: leatherTile(), skin: skinTile() });
+const getTiles = () => (tiles ??= have("tiles", drawTiles));
 
 /** A ragged closed outline just inside the box. */
 function outline(r, x, y, w, h, rough, bite) {

@@ -5,7 +5,7 @@
  * Ambience follows the director's tension; cues are panned to where they come from.
  */
 import { boons } from "./engine/boons.js";
-import { cookAll, climb, marks } from "./impacts.js";
+import { cookAll, cookOne, soundIds, climb, marks } from "./impacts.js";
 
 /** How loud the mood is next to the fighting. Set by measuring both, not by ear. */
 const MOOD = 0.62;
@@ -20,21 +20,34 @@ export function createAudio(settings) {
   let beat = 0, breath = 6, hymn = 14, place = 5, hushT = 0, tension = 0, lastAt = {}, row = { drip: 0, dripAt: -9, kill: 0, killAt: -9 };
 
   /** Pass an OfflineAudioContext to measure the mix without speakers. */
+  const RATE = 48000;
+  let early = null;
+  function noises(at) {
+    const len = at.sampleRate * 3, noiseBuf = at.createBuffer(1, len, at.sampleRate), n = noiseBuf.getChannelData(0);
+    for (let i = 0; i < len; i++) n[i] = Math.random() * 2 - 1;
+    // The same noise with the sizzle taken out, for everything that is struck, thrown or burning.
+    const darkBuf = at.createBuffer(1, len, at.sampleRate), d = darkBuf.getChannelData(0);
+    for (let i = 0, a = 0, b = 0; i < len; i++) { a += (n[i] - a) * 0.2; b += (a - b) * 0.45; d[i] = b * 2.6; }
+    return { noiseBuf, darkBuf };
+  }
+  const makeSounds = (at) => ({ ...noises(at), made: cookAll(at) });
+  /** Works the sounds out a few at a time while somebody is reading, so that the first press does not have to wait for them. */
+  function prepare() {
+    if (ctx || early || typeof AudioBuffer === "undefined") return;
+    const at = { sampleRate: RATE, createBuffer: (numberOfChannels, length, sampleRate) => new AudioBuffer({ numberOfChannels, length, sampleRate }) }, mine = (early = { made: {} }), left = [...soundIds];
+    const next = () => { if (early !== mine) return; if (!mine.noiseBuf) Object.assign(mine, noises(at)); else if (left.length) { const id = left.pop(); mine.made[id] = cookOne(at, id); } else { mine.done = true; return; } setTimeout(next, 16); };
+    setTimeout(next, 60);
+  }
+
   function start(context) {
     if (ctx) { if (ctx.state === "suspended") ctx.resume?.(); return; }
     const Ctx = window.AudioContext || window.webkitAudioContext;
     if (!context && !Ctx) return;
     // Phones that are asked for the quickest sound cannot always keep up, and the gaps crackle. A few hundredths of a second are not noticed.
     ctx = context || new Ctx({ latencyHint: phone ? 0.06 : "interactive" });
-    const len = ctx.sampleRate * 3;
-    noiseBuf = ctx.createBuffer(1, len, ctx.sampleRate);
-    const n = noiseBuf.getChannelData(0);
-    for (let i = 0; i < len; i++) n[i] = Math.random() * 2 - 1;
-
-    // The same noise with the sizzle taken out, for everything that is struck, thrown or burning.
-    darkBuf = ctx.createBuffer(1, len, ctx.sampleRate);
-    const d = darkBuf.getChannelData(0);
-    for (let i = 0, a = 0, b = 0; i < len; i++) { a += (n[i] - a) * 0.2; b += (a - b) * 0.45; d[i] = b * 2.6; }
+    // Ready beforehand, if there was time and this device plays at the usual rate.
+    const got = early?.done && ctx.sampleRate === RATE ? early : makeSounds(ctx); early = null;
+    ({ noiseBuf, darkBuf, made } = got);
 
     const limit = ctx.createDynamicsCompressor();
     limit.threshold.value = -17; limit.knee.value = 8; limit.ratio.value = 14; limit.attack.value = 0.004; limit.release.value = 0.3;
@@ -50,7 +63,6 @@ export function createAudio(settings) {
     mood = ctx.createGain(); mood.connect(duck);
     sfx = ctx.createGain();
     const warm = filter("highshelf", 2400), top = filter("lowpass", 6500, 0.5); warm.gain.value = -7; sfx.connect(warm); warm.connect(top); top.connect(master);
-    made = cookAll(ctx);
 
     // A cold stone room.
     wet = ctx.createGain(); wet.gain.value = 0.55;
@@ -522,5 +534,5 @@ export function createAudio(settings) {
     if ((hymn -= dt) <= 0) { hymn = rnd(26, 44); if (!quiet) sing([[196, 233, 220, 185], [174.6, 207.7, 196, 164.8], [220, 207.7, 174.6, 185]][Math.floor(Math.random() * 3)], 3, 0.028, 0.985); }
   }
 
-  return { start, mix, play, update, whisper: (p) => ctx && whisper(p), suspend: () => ctx?.suspend?.(), resume: () => ctx?.resume?.(), ready: () => !!ctx };
+  return { start, prepare, mix, play, update, whisper: (p) => ctx && whisper(p), suspend: () => ctx?.suspend?.(), resume: () => ctx?.resume?.(), ready: () => !!ctx };
 }

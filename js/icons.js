@@ -3,6 +3,8 @@
  * Engraved marks for weapons, charms and gifts: bone, iron, ink and blood on a 64 unit plate.
  * Each is a self-contained image, so the rough ink edge is rasterised once and then cached.
  */
+import { ready } from "./ready.js";
+
 const B = 'fill="#d9c79c"', I = 'fill="#6d6258"', D = 'fill="#1a0e08"', R = 'fill="#96200f"', N = 'fill="none"', F = 'fill="#d8792a"', L = 'fill="#7b5230"';
 const h = (d) => `<path d="${d}" fill="none" stroke-width="1.1"/>`;                 // hatching
 const w = (d, c, n) => `<path d="${d}" fill="none" stroke="${c}" stroke-width="${n}"/>`; // coloured line
@@ -201,7 +203,7 @@ const P = {
   // For the tally of the dead.
   skull: `<path d="M32 6c15 0 23 9 23 22 0 8-4 12-8 15v9l-5 5H22l-5-5v-9c-4-3-8-7-8-15C9 15 17 6 32 6z" ${B}/><path d="M16 28c1-6 11-6 13 0 0 6-3 9-7 9s-7-4-6-9zM35 28c2-6 12-6 13 0 1 5-2 9-6 9s-7-3-7-9zM32 37l-4 8h8z" ${D}/>${h("M24 49v7M29 49v8M35 49v8M40 49v7M38 8l-3 7 4 3-2 4")}`,
 };
-const cache = {};
+const cache = { ...ready?.marks };
 /* Every part is lit on its own, so that a finger is round and a plank is flat, and then the whole thing is made old: grain, grime, a dark side and a rim of lamplight. */
 const LIGHT = `<filter id="p" filterUnits="userSpaceOnUse" x="-6" y="-6" width="76" height="76" color-interpolation-filters="sRGB"><feGaussianBlur in="SourceAlpha" stdDeviation="1.7" result="b"/><feDiffuseLighting in="b" surfaceScale="4.4" diffuseConstant="1.12" lighting-color="#fff2d8" result="d"><feDistantLight azimuth="-52" elevation="50"/></feDiffuseLighting><feComposite in="SourceGraphic" in2="d" operator="arithmetic" k1="1.02" k2=".06" result="l"/><feSpecularLighting in="b" surfaceScale="3" specularConstant=".5" specularExponent="16" lighting-color="#ffdca0" result="s"><feDistantLight azimuth="-52" elevation="46"/></feSpecularLighting><feComposite in="s" in2="l" operator="arithmetic" k2=".5" k3="1" result="m"/><feComposite in="m" in2="SourceAlpha" operator="in"/></filter>`;
 const OLD = `<filter id="r" x="-10%" y="-10%" width="120%" height="120%" color-interpolation-filters="sRGB"><feTurbulence type="fractalNoise" baseFrequency=".16" numOctaves="2" seed="4" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="2" xChannelSelector="R" yChannelSelector="G" result="g"/><feTurbulence type="fractalNoise" baseFrequency=".09 .13" numOctaves="4" seed="11"/><feColorMatrix values="0 0 0 0 .1  0 0 0 0 .04  0 0 0 0 .02  1.5 0 0 0 -.72" result="dirt"/><feMerge result="aged"><feMergeNode in="g"/><feMergeNode in="dirt"/></feMerge><feComposite in="aged" in2="g" operator="in" result="body"/><feGaussianBlur in="g" stdDeviation="3.2"/><feOffset dx="3.4" dy="-3" result="off"/><feFlood flood-color="#0a0306" flood-opacity=".7"/><feComposite in2="off" operator="out"/><feComposite in2="g" operator="in" result="far"/><feOffset in="g" dx="-1" dy="1"/><feFlood flood-color="#ffcf8c" flood-opacity=".6" result="f"/><feOffset in="g" dx="-.9" dy=".9" result="o"/><feComposite in="f" in2="o" operator="out"/><feComposite in2="g" operator="in" result="rim"/><feMerge><feMergeNode in="body"/><feMergeNode in="far"/><feMergeNode in="rim"/></feMerge></filter>`;
@@ -226,4 +228,6 @@ async function bake() {
 }
 const wanted = (id) => { if (cache[id] || typeof Image === "undefined") return; queue.add(id); if (!baking) { baking = true; soon(bake); } };
 export const icon = (id) => { wanted(id); return `<img class="icon" data-mark="${id}" src="${src(id)}" alt="" draggable="false">`; };
+/** The slow drawing itself, for making the app's pictures from. */
+export const drawn = src;
 export const iconIds = Object.keys(P);
