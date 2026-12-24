@@ -1,6 +1,6 @@
 /*! Tallow. Copyright (c) 2026 Cj Angon. All rights reserved. See LICENSE. */
 /** Everything kept between visits. Survives missing, blocked or damaged storage. */
-import { chandlery, keepers, wares, panes, coats, trails, nights, weapons } from "./engine/data.js";
+import { chandlery, keepers, wares, kit, KIT_TOP, panes, coats, trails, nights, weapons } from "./engine/data.js";
 import { cleanSeen, deadly } from "./register.js";
 import { cleanBody } from "./ghost.js";
 import { relics } from "./engine/relics.js";
@@ -13,6 +13,8 @@ import { placeIds } from "./engine/places.js";
 import { isWeek, isRush } from "./daily.js";
 import { pals } from "./engine/pals.js";
 import { CHOICES } from "./pace.js";
+import { levelOf, anyBest, ARM } from "./engine/craft.js";
+import { ROW } from "./box.js";
 
 const KEY = "tallow:v1";
 const calm = typeof matchMedia === "function" && matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -21,7 +23,7 @@ const coarse = typeof matchMedia === "function" && matchMedia("(pointer: coarse)
 
 const fresh = () => ({
   settings: { volume: 0.8, ambience: 0.9, effects: 0.85, shake: calm ? 0 : 0.8, flashes: !calm, scares: true, captions: true, hints: true, map: true, stick: "dynamic", graphics: "auto", smooth: "full", speed: false, lefty: false, full: coarse, buzz: true, spin: true, out: false },
-  news: "", stubs: 0, meta: {}, tonight: [], panes: ["amber"], pane: "amber", coats: ["own"], coat: "own", trails: ["none"], trail: "none", keepers: ["maud"], keeper: "maud", nights: 0, best: [], runs: 0, wins: 0, seen: {}, taught: [], goals: [], dawns: [], marks: {}, endless: { t: 0, kills: 0, dawns: 0 }, endings: [], home: 0, lamp: null, body: null, deaths: {}, daily: { streak: 0, best: 0, nights: [] }, weekly: { nights: [] }, rush: { nights: [] }, mastery: {}, pal: "", friends: {}, jobs: [], board: { id: "", name: "", tag: 0, sent: 0, week: 0, rush: 0, auto: false }, cloud: { words: "", rev: 0, at: 0, mark: "" },
+  news: "", stubs: 0, meta: {}, tonight: [], kit: {}, carry: [], pockets: 1, craft: {}, arms: [], box: { last: 0, n: 0 }, panes: ["amber"], pane: "amber", coats: ["own"], coat: "own", trails: ["none"], trail: "none", keepers: ["maud"], keeper: "maud", nights: 0, best: [], runs: 0, wins: 0, seen: {}, taught: [], goals: [], dawns: [], marks: {}, endless: { t: 0, kills: 0, dawns: 0 }, endings: [], home: 0, lamp: null, body: null, deaths: {}, daily: { streak: 0, best: 0, nights: [] }, weekly: { nights: [] }, rush: { nights: [] }, mastery: {}, pal: "", friends: {}, jobs: [], board: { id: "", name: "", tag: 0, sent: 0, week: 0, rush: 0, auto: false }, cloud: { words: "", rev: 0, at: 0, mark: "" },
 });
 
 export function mergeSave(raw) {
@@ -47,9 +49,17 @@ export function mergeSave(raw) {
   for (const id of out.goals) { const who = goals[id].gives.keeper; if (who && !out.keepers.includes(who)) out.keepers.push(who); }
   if (out.keepers.includes(raw.keeper)) out.keeper = raw.keeper;
   if (Array.isArray(raw.tonight)) out.tonight = Object.keys(wares).filter((id) => raw.tonight.includes(id));
+  // What is in the pockets, what each of them has learned, and how many parish boxes have been opened.
+  if (raw.kit && typeof raw.kit === "object") for (const id of Object.keys(kit)) if (Object.hasOwn(raw.kit, id) && num(raw.kit[id], 0) >= 1) out.kit[id] = Math.min(KIT_TOP, Math.floor(raw.kit[id]));
+  if (raw.pockets === 2) out.pockets = 2;
+  if (Array.isArray(raw.carry)) out.carry = [...new Set(raw.carry.filter((id) => Object.hasOwn(out.kit, id)))].slice(0, out.pockets);
+  if (raw.craft && typeof raw.craft === "object") for (const id of Object.keys(keepers)) if (Object.hasOwn(raw.craft, id) && num(raw.craft[id], 0) >= 1) out.craft[id] = Math.floor(raw.craft[id]);
+  if (Array.isArray(raw.arms)) out.arms = Object.keys(keepers).filter((id) => raw.arms.includes(id) && levelOf(out.craft[id]) >= ARM);
+  if (raw.box) out.box = { last: Math.floor(num(raw.box.last, 0)), n: Math.floor(num(raw.box.n, 0)) };
+  const earned = (x) => (!x.goal || out.goals.includes(x.goal)) && (!x.card || out.box.n >= x.card * ROW) && (!x.best || anyBest(out.craft));
   // Looks: the first of each kind is everybody's, and the ones that are earned have to have been.
   for (const [all, one, list] of [["panes", "pane", panes], ["coats", "coat", coats], ["trails", "trail", trails]]) {
-    if (Array.isArray(raw[all])) out[all] = Object.keys(list).filter((id, i) => !i || (raw[all].includes(id) && (!list[id].goal || out.goals.includes(list[id].goal))));
+    if (Array.isArray(raw[all])) out[all] = Object.keys(list).filter((id, i) => !i || (raw[all].includes(id) && earned(list[id])));
     if (out[all].includes(raw[one])) out[one] = raw[one];
   }
   if (Array.isArray(raw.dawns)) out.dawns = placeIds.filter((id) => raw.dawns.includes(id));

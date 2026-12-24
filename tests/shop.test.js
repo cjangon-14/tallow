@@ -1,8 +1,9 @@
 /*! Tallow. Copyright (c) 2026 Cj Angon. All rights reserved. See LICENSE. */
 import test from "node:test";
 import assert from "node:assert/strict";
-import { createRun, step, STEP } from "../js/engine/world.js";
-import { chandlery, shelves, wares, panes, spentOn, upgradeCost, keepers } from "../js/engine/data.js";
+import { createRun, step, choose, STEP } from "../js/engine/world.js";
+import { openBox, waitingToday, along, BOXES, UNDER } from "../js/box.js";
+import { chandlery, shelves, wares, panes, trails, kit, KIT_TOP, kitCost, takesOf, spentOn, upgradeCost, keepers } from "../js/engine/data.js";
 import { spawnEnemy, hurtEnemy } from "../js/engine/combat.js";
 import { useSkill } from "../js/engine/skills.js";
 import { putAway, takeUp } from "../js/engine/keeping.js";
@@ -54,4 +55,25 @@ test("Yesterday's lamp never burns down, burns what stands in it, and nothing hu
   let r = quiet({ keeper: "yesterday" }); const e = spawnEnemy(r, "tub", 120, 0); e.speed = 0; run(r, 4); assert.equal(r.oil, r.stats.oilMax); assert.ok(e.hp < e.maxHp);
   r = quiet({ keeper: "yesterday" }); r.path = "golden"; const t = spawnEnemy(r, "tub", 500, 0); t.stun = 99; r.grid.rebuild(r.enemies); useSkill(r); const hp = r.player.hp; r.hurtPlayer(50, "tub"); assert.equal(r.player.hp, hp); run(r, 1); assert.ok(t.hp < t.maxHp);
   const kept = takeUp(putAway(r)); assert.deepEqual(kept.sun, r.sun); run(r, 3.5); assert.equal(r.sun, null); r.player.hurtT = 0; r.hurtPlayer(50, "tub"); assert.ok(r.player.hp < hp);
+});
+
+test("what goes in a pocket gives and takes, costs more each time, and is never sold back or carried for nothing", () => {
+  const plain = createRun().stats;
+  for (const [id, k] of Object.entries(kit)) {
+    assert.ok(iconIds.includes(k.icon) && k.takes.length === KIT_TOP - 1, id); assert.ok(kitCost(id, 0) < kitCost(id, 1) && kitCost(id, 1) < kitCost(id, 2), id);
+    const [a, b, c] = [1, 2, 3].map((n) => createRun({ carry: [{ id, n }] }).stats); assert.notDeepEqual(a, b, id); assert.notDeepEqual(b, c, id); assert.ok(k.start || JSON.stringify(c) !== JSON.stringify(plain), id); assert.equal(takesOf(id, 3), null);
+  }
+  const r = createRun({ carry: [{ id: "primer", n: 3 }] }); let picks = 0; for (let i = 0; i < 9 && (step(r, STEP, still), r.status === "levelup"); i++) { choose(r, 0); picks++; } assert.equal(picks, 3);
+  const s = mergeSave({ kit: { taper: 2, briar: 99, constructor: 1 }, carry: ["taper", "briar", "rope"], pockets: 7 }); assert.deepEqual([s.kit, s.carry, s.pockets], [{ briar: 3, taper: 2 }, ["taper"], 1]);
+  const two = mergeSave({ kit: { taper: 2, briar: 3 }, carry: ["taper", "briar"], pockets: 2 }); assert.deepEqual(fromCode(toCode(two)).carry, ["taper", "briar"]);
+});
+
+test("a day has one parish box, a missed day costs nothing, and each full row has something under it", () => {
+  const s = mergeSave({}), won = { status: "won", t: 500 };
+  assert.equal(openBox(s, { status: "dead", t: 100 }, 5), null); assert.equal(openBox(s, { ...won, practice: true }, 5), null);
+  assert.deepEqual(openBox(s, { status: "dead", t: 200 }, 5), { at: 1, stubs: BOXES[0], under: null }); assert.equal(openBox(s, won, 5), null); assert.equal(openBox(s, won, 4), null, "not by turning the clock back a day");
+  assert.equal(openBox(s, won, 30).at, 2, "weeks later it is still the second"); for (let d = 31; d < 35; d++) openBox(s, won, d);
+  assert.equal(along(s.box, 35), 6); assert.equal(openBox(s, won, 35).under.id, "tithe"); assert.ok(s.panes.includes("tithe")); assert.deepEqual([along(s.box, 35), along(s.box, 36)], [7, 0]);
+  const back = mergeSave(JSON.parse(JSON.stringify(s))); assert.ok(back.panes.includes("tithe")); assert.deepEqual(back.box, s.box); assert.ok(!mergeSave({ panes: ["tithe"], box: { last: 3, n: 6 } }).panes.includes("tithe"), "not earned");
+  for (const u of UNDER) assert.ok({ pane: panes, trail: trails }[u.kind][u.id].card); assert.ok(waitingToday({ last: 9000, n: 1 }, 40), "a clock that was once wrong");
 });

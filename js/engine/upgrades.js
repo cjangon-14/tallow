@@ -1,6 +1,6 @@
 /*! Tallow. Copyright (c) 2026 Cj Angon. All rights reserved. See LICENSE. */
 /** Stats, level-up offers, reliquaries and weapon anointing. */
-import { BASE, weapons, evolutions, charms, keepers, omens, chandlery, wares, MAX_WEAPONS, MAX_CHARMS, MAX_LEVEL, FULL, second } from "./data.js";
+import { BASE, weapons, evolutions, charms, keepers, omens, chandlery, wares, kit, takesOf, MAX_WEAPONS, MAX_CHARMS, MAX_LEVEL, FULL, second } from "./data.js";
 import { vows, sworn, heal } from "./vows.js";
 import { boons } from "./boons.js";
 import { relics, RANKS, rollRelic, rollCurse } from "./relics.js";
@@ -23,6 +23,7 @@ export function recalc(run) {
   if (run.omen) apply(omens[run.omen].mods);
   for (const [id, n] of Object.entries(run.meta)) if (chandlery[id]) apply(chandlery[id].mods, n);
   for (const id of run.tonight ?? []) if (wares[id]) apply(wares[id].mods);
+  for (const { id, n } of run.carry ?? []) { apply(kit[id].mods); apply(takesOf(id, n)?.[1] ?? {}); }
   for (const id of run.vows ?? []) if (vows[id]) apply(vows[id].mods);
   for (const c of run.charms) {
     const d = charms[c.id];

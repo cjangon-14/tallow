@@ -340,6 +340,8 @@ export const keepers = {
       { id: "linger", name: "The Light Stays", text: "The light hangs where you opened it for four seconds and burns whatever walks in" },
       { id: "kindle", name: "The Light Mends", text: "Opening the shutters also gives back 18 health and a third of your lamp" },
     ],
+    other: "lens",
+    third: { id: "twice", name: "The Light Comes Back", text: "Two seconds later the shutters open again on their own, half as strong" },
   },
   crake: {
     name: "Tobias Crake", role: "Sexton", weapon: "spade", cost: 120, mods: { hp: 30, speed: -10, light: -12 },
@@ -350,6 +352,8 @@ export const keepers = {
       { id: "again", name: "And Back Again", text: "You can charge a second time before you have to rest" },
       { id: "gather", name: "Grave Goods", text: "Everything you run through gives back 2 health, up to 20 each time" },
     ],
+    other: "traps",
+    third: { id: "slam", name: "The Last Yard", text: "Where you stop, the ground jumps. Everything near is struck hard and stunned" },
   },
   isolde: {
     name: "Isolde Penn", role: "Bell-ringer", weapon: "bell", cost: 220, mods: { hp: -20, area: 0.15, speed: 10 },
@@ -360,6 +364,8 @@ export const keepers = {
       { id: "follow", name: "The Quiet Follows", text: "The circle moves with you instead of staying where you drew it" },
       { id: "toll", name: "The Quiet Breaks", text: "When the circle ends it rings out, and everything near is struck and stunned" },
     ],
+    other: "wheel",
+    third: { id: "lull", name: "The Quiet Mends", text: "While you stand inside the circle you heal 5 health a second" },
   },
   // Not for sale. She turns up once all five of her letters have been read.
   ashe: {
@@ -371,6 +377,8 @@ export const keepers = {
       { id: "row", name: "The Whole Row", text: "Fourteen of them answer, and they hit twice as hard" },
       { id: "candlelight", name: "By Candlelight", text: "For eight seconds after roll call your paper birds burn: they hit half as hard again and leave fire behind them" },
     ],
+    other: "rod",
+    third: { id: "keptin", name: "Kept In", text: "Everything near that does not answer has to stand still for three seconds" },
   },
   // The last two are meant to be too strong. Getting to them is the hard part, and neither is ever sent out on a daily night.
   judith: {
@@ -382,6 +390,8 @@ export const keepers = {
       { id: "hungry", name: "Deeper Still", text: "The grave stays open for twice as long" },
       { id: "feeds", name: "It Feeds You", text: "Everything it kills gives back 2 health, up to 40 each time" },
     ],
+    other: "hands",
+    third: { id: "lid", name: "The Lid Comes Off", text: "When the grave closes it bursts, and everything around it is thrown back and struck hard" },
   },
   yesterday: {
     name: "Yesterday", role: "What is left of the sun", weapon: "lens", goal: "book", mighty: true, mods: { light: 45, keep: 1, smoulder: 1, hp: 10, area: 0.1 },
@@ -392,6 +402,8 @@ export const keepers = {
       { id: "noon", name: "High Noon", text: "The sun stays up for seven seconds" },
       { id: "golden", name: "One Good Day", text: "Nothing can hurt you while the sun is up" },
     ],
+    other: "embers",
+    third: { id: "dusk", name: "Then Dusk", text: "When the sun goes down, everything you can see stands still for two and a half seconds" },
   },
   // He comes along after winning at both of the stalls. He is not one of the strong ones.
   tam: {
@@ -403,6 +415,8 @@ export const keepers = {
       { id: "encore", name: "Encore", text: "You keep catching for four seconds instead of two" },
       { id: "torches", name: "Torches", text: "What you throw back is on fire, and bursts where it lands" },
     ],
+    other: "birds",
+    third: { id: "quickhands", name: "Quick Hands", text: "Everything you catch brings the skill back half a second sooner, up to ten seconds" },
   },
 };
 
@@ -421,16 +435,16 @@ export const omens = {
 /* Nights: difficulty, each unlocked by surviving the one before ----------- */
 export const nights = [
   { name: "The First Night", text: "Hold the light until dawn.", hp: 1, dmg: 1, speed: 1, swarm: 1, stubs: 1 },
-  { name: "The Second Night", text: "They are quicker, and they remember you.", hp: 1.6, dmg: 1.35, speed: 1.08, swarm: 1.12, stubs: 1.5 },
-  { name: "The Third Night", text: "There was never a dawn. Hold anyway.", hp: 2.7, dmg: 1.85, speed: 1.14, swarm: 1.2, stubs: 2.2 },
+  { name: "The Second Night", text: "They are quicker, and they remember you.", hp: 1.6, dmg: 1.35, speed: 1.08, swarm: 1.12, stubs: 1.3 },
+  { name: "The Third Night", text: "There was never a dawn. Hold anyway.", hp: 2.7, dmg: 1.85, speed: 1.14, swarm: 1.2, stubs: 1.6 },
   // From here on each night keeps the rules of the ones before it and adds one of its own.
-  { name: "The Fourth Night", text: "Crowned enemies come in twos. Only one of them has a chest.", rule: "crowns", hp: 3.2, dmg: 1.95, speed: 1.15, swarm: 1.2, stubs: 2.6 },
-  { name: "The Fifth Night", text: "The One Before comes sooner, comes back sooner, and walks faster.", rule: "hunted", hp: 3.7, dmg: 2.05, speed: 1.16, swarm: 1.22, stubs: 3 },
-  { name: "The Sixth Night", text: "Every boss is already angry when it gets here.", rule: "angry", hp: 4.3, dmg: 2.15, speed: 1.17, swarm: 1.22, stubs: 3.5 },
-  { name: "The Seventh Night", text: "Every poor box is being watched.", rule: "watched", hp: 5, dmg: 2.25, speed: 1.18, swarm: 1.24, stubs: 4 },
-  { name: "The Eighth Night", text: "Enemies attack with less warning.", rule: "sudden", hp: 5.8, dmg: 2.35, speed: 1.19, swarm: 1.24, stubs: 4.6 },
-  { name: "The Ninth Night", text: "Another boss comes, two minutes before the end.", rule: "third", hp: 6.7, dmg: 2.45, speed: 1.2, swarm: 1.26, stubs: 5.3 },
-  { name: "The Tenth Night", text: "Mother Render does not come alone.", rule: "mothers", hp: 7.8, dmg: 2.6, speed: 1.2, swarm: 1.28, stubs: 6.2 },
+  { name: "The Fourth Night", text: "Crowned enemies come in twos. Only one of them has a chest.", rule: "crowns", hp: 3.2, dmg: 1.95, speed: 1.15, swarm: 1.2, stubs: 1.8 },
+  { name: "The Fifth Night", text: "The One Before comes sooner, comes back sooner, and walks faster.", rule: "hunted", hp: 3.7, dmg: 2.05, speed: 1.16, swarm: 1.22, stubs: 2 },
+  { name: "The Sixth Night", text: "Every boss is already angry when it gets here.", rule: "angry", hp: 4.3, dmg: 2.15, speed: 1.17, swarm: 1.22, stubs: 2.2 },
+  { name: "The Seventh Night", text: "Every poor box is being watched.", rule: "watched", hp: 5, dmg: 2.25, speed: 1.18, swarm: 1.24, stubs: 2.4 },
+  { name: "The Eighth Night", text: "Enemies attack with less warning.", rule: "sudden", hp: 5.8, dmg: 2.35, speed: 1.19, swarm: 1.24, stubs: 2.6 },
+  { name: "The Ninth Night", text: "Another boss comes, two minutes before the end.", rule: "third", hp: 6.7, dmg: 2.45, speed: 1.2, swarm: 1.26, stubs: 2.8 },
+  { name: "The Tenth Night", text: "Mother Render does not come alone.", rule: "mothers", hp: 7.8, dmg: 2.6, speed: 1.2, swarm: 1.28, stubs: 3 },
 ];
 nights.forEach((n, i) => { n.rules = nights.slice(0, i + 1).map((x) => x.rule).filter(Boolean); });
 /** Whether tonight has one of those rules. */
@@ -469,6 +483,26 @@ export const wares = {
   sack: { icon: "sack", name: "Something in a Sack", text: "Go out with a second weapon. He will not say which", cost: 40, mods: {} },
   blessed: { icon: "wick", name: "Blessed Candle", text: "Get back up one more time tonight", cost: 60, mods: { revives: 1 } },
 };
+/**
+ * Kept in a pocket: one a night, or two with a second pocket. Each gives something and takes something. He will work on
+ * one twice more, and each time it takes less. `mods` is what it gives, and `takes` what it costs you before each time.
+ */
+export const kit = {
+  briar: { icon: "thorns", name: "Briar Collar", text: "When you are hurt, everything near you takes damage and is pushed back", cost: 500, mods: { thorns: 1 }, takes: [["You take 12% more damage", { taken: 1.12 }], ["You take 6% more damage", { taken: 1.06 }]] },
+  taper: { icon: "wick", name: "The Long Taper", text: "Your lamp never falls below 60%", cost: 600, mods: { keep: 0.6 }, takes: [["Your light is 20% smaller", { lightMult: 0.8 }], ["Your light is 10% smaller", { lightMult: 0.9 }]] },
+  apron: { icon: "stomach", name: "The Butcher's Apron", text: "Heals 2 health for every 25 enemies killed", cost: 650, mods: { fed: 2 }, takes: [["10% less damage", { damage: -0.1 }], ["5% less damage", { damage: -0.05 }]] },
+  shears: { icon: "hook", name: "Widow's Shears", text: "Enemies below 12% health die at once. Not bosses", cost: 700, mods: { cull: 0.12 }, takes: [["30 less max health", { hp: -30 }], ["15 less max health", { hp: -15 }]] },
+  fob: { icon: "watch", name: "A Watch That Lies", text: "30% shorter skill cooldown", cost: 750, mods: { quick: 0.3 }, takes: [["Weapons attack 8% slower", { haste: -0.08 }], ["Weapons attack 4% slower", { haste: -0.04 }]] },
+  thirsty: { icon: "drinker", name: "The Thirsty Lamp", text: "The emptier your lamp, the harder you hit: up to +50% damage", cost: 800, mods: { drink: 0.5 }, takes: [["The lamp uses oil 25% faster", { oilMult: 1.25 }], ["The lamp uses oil 12% faster", { oilMult: 1.12 }]] },
+  rope: { icon: "tongue", name: "The Loose Bell-Rope", text: "18% chance for a weapon to attack twice", cost: 900, mods: { echo: 0.18 }, takes: [["You walk 9% slower", { speedMult: 0.91 }], ["You walk 5% slower", { speedMult: 0.95 }]] },
+  hymnal: { icon: "choir", name: "The Little Choir", text: "Every 40 kills, a great bell hurts everything around you", cost: 900, mods: { choir: 1 }, takes: [["10% less XP", { xp: -0.1 }], ["5% less XP", { xp: -0.05 }]] },
+  primer: { icon: "prayer", name: "The Worn Primer", text: "Begin the night by choosing three upgrades", cost: 1000, mods: {}, start: 3, takes: [["15% less XP", { xp: -0.15 }], ["8% less XP", { xp: -0.08 }]] },
+  earth: { icon: "dirt", name: "Turned Earth", text: "7% of the enemies you kill stand up again and fight for you", cost: 1200, mods: { rise: 0.07 }, takes: [["15% more enemies come", { swarm: 1.15 }], ["7% more enemies come", { swarm: 1.07 }]] },
+};
+export const KIT_TOP = 3, POCKET = 3000;
+/** What the next piece of work on one costs, and what one still takes from you. `n` is how many times it has been paid for. */
+export const kitCost = (id, n) => kit[id].cost * (1 + n);
+export const takesOf = (id, n) => kit[id].takes[Math.max(0, n - 1)] ?? null;
 // The colour of the lamp. Only for looking at.
 export const panes = {
   amber: { name: "Plain Glass", text: "As it came", cost: 0, rgb: [255, 176, 84] },
@@ -479,6 +513,8 @@ export const panes = {
   bone: { name: "Bone Glass", text: "Moonlight, or near enough", cost: 160, rgb: [214, 214, 196] },
   martyr: { name: "Martyr's Glass", text: "Five words were scratched in it. All of them were kept", goal: "five", rgb: [255, 132, 156] },
   morning: { name: "Morning Glass", text: "There is a day in it. Hold it up and look", goal: "both", rgb: [255, 240, 206] },
+  tithe: { name: "Tithe Glass", text: "Finish a row of seven parish boxes", card: 1, rgb: [120, 226, 196] },
+  verger: { name: "Verger's Glass", text: "Finish three rows of parish boxes", card: 3, rgb: [255, 122, 40] },
 };
 /** What the cloth of whoever is carrying the lamp is dyed. Looks, and nothing else. */
 export const coats = {
@@ -493,6 +529,7 @@ export const coats = {
   hire: { name: "Fairground Teal", text: "There is a price chalked on the back", goal: "fairday", rgb: [64, 158, 148] },
   ember: { name: "The Burnt Coat", text: "Whoever had it last did not take it off in time", goal: "tenth", rgb: [226, 92, 34] },
   before: { name: "The Coat Before Yours", text: "It has your name in the collar, in somebody else's writing", goal: "walk", rgb: [96, 106, 140] },
+  best: { name: "Their Own Best", text: "A different one for each of them. Take a keeper to level 8 to be given theirs", best: true, dyes: { maud: [168, 74, 52], crake: [92, 104, 122], isolde: [182, 134, 78], ashe: [72, 82, 118], judith: [148, 172, 196], yesterday: [244, 172, 156], tam: [158, 72, 112] } },
 };
 /** What is left behind on the ground by walking. Looks, and nothing else. */
 export const trails = {
@@ -503,6 +540,7 @@ export const trails = {
   feet: { name: "Bare Feet", text: "Somebody is walking close behind you", cost: 550, rgb: [140, 40, 30], print: "#a3281a" },
   sparks: { name: "Sparks", text: "Off the hem, mostly", cost: 800, rgb: [255, 150, 60], colors: ["#ffb25a", "#ff7a2a", "#ffe6a8"], size: 2.2, life: 0.8, up: 90, n: 3 },
   tickets: { name: "Torn Tickets", text: "Good for one ride", goal: "alldawns", rgb: [205, 189, 146], colors: ["#cdbd92", "#a8392a", "#477671"], size: 3.6, life: 1.6, up: 50, n: 2 },
+  soot: { name: "Collection Pennies", text: "Finish two rows of parish boxes", card: 2, rgb: [198, 142, 84], colors: ["#c68e54", "#8c5c30", "#ecc48c"], size: 2.6, life: 1.2, up: 40, n: 2 },
   stars: { name: "Small Hours", text: "They go out one at a time", goal: "twice", rgb: [176, 200, 255], colors: ["#dfe9ff", "#a9c0ff", "#fff6d8"], size: 2, life: 1.8, up: 26, n: 2 },
 };
 /** What everything bought so far cost, and so what he will give for it. */

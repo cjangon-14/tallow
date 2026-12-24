@@ -18,6 +18,7 @@ import { lantern, WAITS } from "../engine/pals.js";
 import { jobSpots, FILL, VALVE, WITH } from "../engine/jobs.js";
 import { needle, STAND, BAND, GOES, HEADS } from "../engine/stalls.js";
 import { trails } from "../engine/data.js";
+import { coatOf } from "../engine/craft.js";
 import { bodyShows } from "../ghost.js";
 import { createPacer, startAt, dots, STEPS } from "../pace.js";
 import { featuresIn, grate, inPool, ringLeft, turning } from "../engine/places.js";
@@ -468,10 +469,10 @@ export function createRenderer(canvas, sprites, settings, look = {}) {
     if (playing) Object.keys(run.boons).forEach((id, i) => { const left = run.boons[id], r = (50 + i * 9) * zoom; g.globalAlpha = left < 3 ? 0.35 + 0.3 * Math.sin(time * 9) ** 2 : 0.75; g.drawImage(sprites.glow[id], toX(px) - r, toY(py) - r * 0.6, r * 2, r * 1.2); }); g.globalAlpha = 1;
     // Rime under everything that has been stopped.
     if (run.boons.freeze > 0) { g.globalAlpha = Math.min(0.85, run.boons.freeze); for (const v of visible) { const e = v.e; if (!e || e.boss) continue; const r = (e.r ?? 14) * 2.1 * zoom; g.drawImage(sprites.glow.freeze, toX(v.x) - r, toY(v.y) - r * 0.62, r * 2, r * 1.24); } g.globalAlpha = 1; }
-    for (const v of visible) if (v.act) sprite(v.img ?? v.act.img, v.act, v.x, v.y, v.face ?? 1, v.k ?? 1); else if (v.pal) friend(v.pal, v.x, v.y); else if (v.hunter) stalk(v, px, py); else if (v.terror) dreadful(v, run); else if (v.behind) { const s = sprites.before; g.globalAlpha = clamp(Math.min(v.behind.age * 0.7, (9 - v.behind.age) * 0.8), 0, 1) * 0.92; sprite(s.sets.walk[run.player.moving ? Math.floor(time * 10) % 8 : 0], s, v.x, v.y + 6, body.face ?? 1); g.globalAlpha = 1; } else if (v.body) yourself(v.body); else if (v.double) { const s = sprites.dressed(run.keeper, look.coat), q = v.double; g.globalAlpha = Math.min(1, q.age * 1.2, q.left * 1.5) * 0.9; sprite(s.sets.idle[0], s, q.x, q.y + 9, q.face); g.globalAlpha = 1; } else body(run, v, px, py);
+    for (const v of visible) if (v.act) sprite(v.img ?? v.act.img, v.act, v.x, v.y, v.face ?? 1, v.k ?? 1); else if (v.pal) friend(v.pal, v.x, v.y); else if (v.hunter) stalk(v, px, py); else if (v.terror) dreadful(v, run); else if (v.behind) { const s = sprites.before; g.globalAlpha = clamp(Math.min(v.behind.age * 0.7, (9 - v.behind.age) * 0.8), 0, 1) * 0.92; sprite(s.sets.walk[run.player.moving ? Math.floor(time * 10) % 8 : 0], s, v.x, v.y + 6, body.face ?? 1); g.globalAlpha = 1; } else if (v.body) yourself(v.body); else if (v.double) { const s = sprites.dressed(run.keeper, coatOf(look, run.keeper)), q = v.double; g.globalAlpha = Math.min(1, q.age * 1.2, q.left * 1.5) * 0.9; sprite(s.sets.idle[0], s, q.x, q.y + 9, q.face); g.globalAlpha = 1; } else body(run, v, px, py);
     if (playing && run.boons.shield > 0) guard(run, px, py);
     // A keeper lost in the press still shows through it.
-    if (playing) { g.globalAlpha = 0.38; const s = sprites.dressed(run.keeper, look.coat), strip = run.player.moving ? s.sets.walk : s.sets.idle; sprite(strip[Math.floor(time * (run.player.moving ? 13 : 3.5)) % strip.length], s, px, py + 9, body.face ?? 1); g.globalAlpha = 1; }
+    if (playing) { g.globalAlpha = 0.38; const s = sprites.dressed(run.keeper, coatOf(look, run.keeper)), strip = run.player.moving ? s.sets.walk : s.sets.idle; sprite(strip[Math.floor(time * (run.player.moving ? 13 : 3.5)) % strip.length], s, px, py + 9, body.face ?? 1); g.globalAlpha = 1; }
     air(run, px, py, a, dt);
     darkness(run, px, py, a, dt);
     // It is looking at you before you can see it.
@@ -592,7 +593,7 @@ export function createRenderer(canvas, sprites, settings, look = {}) {
   function body(run, v, px, py) {
     if (v.hero) {
       shed(run, px, py);
-      const s = sprites.dressed(run.keeper, look.coat), p = run.player;
+      const s = sprites.dressed(run.keeper, coatOf(look, run.keeper)), p = run.player;
       if (run.status === "dead") { fallen += 1 / 60; return sprite(at(s.sets.die, fallen / 1.5), s, px, py + 9, body.face ?? 1); }
       if (p.hurtT > 0 && Math.floor(time * 16) % 2 && settings.flashes) g.globalAlpha = 0.55;
       const strip = p.moving ? s.sets.walk : s.sets.idle, f = Math.floor(time * (p.moving ? 13 : 3.5)) % strip.length;

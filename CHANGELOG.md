@@ -3,6 +3,17 @@
 To release a version: add a section here, then change the number in `js/version.js` and `package.json`. Players read this in the game, so run `npm run offline` afterwards.
 Fixes raise the last number (1.0.1), new content the middle one (1.1.0), and a big overhaul the first (2.0.0).
 
+## 3.10.0 (24 December 2026)
+
+Something to come back for. Everything you have already bought and earned is still yours.
+
+- Every keeper now has ten levels, and learns by going out. They bring a second weapon to start with, a third way for the skill to turn out, something to read, a coat of their own, and at level 10 the skill turns into two things in one night
+- The Chandlery has Pockets: ten things to carry, one a night, or two with a second pocket. Each gives something and takes something, and Amos can work on it until it takes nothing
+- The parish box: finish one night a day to open it. There are seven to a row, and missing a day costs you nothing
+- Two new lamp glasses and something new to leave behind you, for full rows of parish boxes
+- Later nights pay fewer stubs than they did, now that there is more to spend them on. The First Night pays the same
+- Daily nights, the weekly challenge and Boss Night are the same for everyone, as before. None of this comes with you there
+
 ## 3.9.12 (24 December 2026)
 
 - Settings has Graphics: Auto, Low, Medium and High. Low is for slower phones, and the night is just as hard on it

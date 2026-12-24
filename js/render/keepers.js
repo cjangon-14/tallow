@@ -250,7 +250,7 @@ function dyed(g, id, rgb) {
 }
 const bright = (hex) => { const n = parseInt(hex, 16); return 0.3 * (n >> 16) + 0.59 * ((n >> 8) & 255) + 0.11 * (n & 255); };
 
-export const keeper = (id, coat = "own") => (g, q) => paint(id)(coats[coat]?.rgb ? dyed(g, id, coats[coat].rgb) : g, q);
+export const keeper = (id, coat = "own") => (g, q) => { const rgb = coats[coat]?.dyes?.[id] ?? coats[coat]?.rgb; return paint(id)(rgb ? dyed(g, id, rgb) : g, q); };
 const paint = (id) => (g, { p, idle }) => {
   const s = idle ? 0 : Math.sin(p), c = idle ? 0 : Math.cos(p);
   // Crake lands heavily. Isolde hardly lands at all.

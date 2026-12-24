@@ -7,7 +7,7 @@
  */
 import { createRng } from "./rng.js";
 import { createGrid } from "./grid.js";
-import { enemies, keepers, nights, omens, weapons, PATH_LEVEL, MAX_LEVEL, MAX_WEAPONS, lastOf, bent } from "./data.js";
+import { kit, enemies, keepers, nights, omens, weapons, PATH_LEVEL, MAX_LEVEL, MAX_WEAPONS, lastOf, bent } from "./data.js";
 import { boons, blessed, HITS } from "./boons.js";
 import { heal, vowPay } from "./vows.js";
 import { rollRelic, relics, RANKS } from "./relics.js";
@@ -28,15 +28,16 @@ import { freshRush, rushPlace, rushXp, rushDone } from "./bossnight.js";
 import { useSkill, stepDash, stepWard, stepPaths, choosePath, sheltered } from "./skills.js";
 import { stepPlace, placeIds, WADE } from "./places.js";
 import { freshClimb } from "./climb.js";
+import { turned, isArm, BOTH, BOTH_AT } from "./craft.js";
 
 export { answer, stayOut, choosePath };
 export const STEP = 1 / 60;
 
-export function createRun({ seed = 1, keeper = "maud", night = 0, meta = {}, omen = null, unlocked = [], tonight = [], brings = [], vows = [], gentle = false, mastery = {}, pal = null, palRank = 0, rush = false, tame = false, leaves = [], lamp = null, practice = null, place = placeIds[(seed >>> 0) % placeIds.length] } = {}) {
+export function createRun({ seed = 1, keeper = "maud", night = 0, meta = {}, omen = null, unlocked = [], tonight = [], brings = [], vows = [], gentle = false, mastery = {}, pal = null, palRank = 0, rush = false, tame = false, leaves = [], lamp = null, practice = null, craft = 0, arm = null, carry = [], place = placeIds[(seed >>> 0) % placeIds.length] } = {}) {
   const rng = createRng(seed), nightOf = rush ? freshRush(rng) : null;
   if (rush) place = rushPlace(nightOf);
   const run = {
-    seed, rng, keeper, place, rush: nightOf, pal: pal && freshPal(pal, palRank), hunter: null, huntT: FIRST + (seed % 40), double: null, behind: null, terror: null, terrorAt: 150 + (seed % 30), terrorBag: [], lastTerror: null, ring: null, chalk: {}, climb: place === "chimney" ? freshClimb() : null, near: [], nearT: 0, beat: 0, wading: false, snag: 0, pull: null, skillT: 0, skillMax: 1, path: null, second: 0, glow: null, alight: 0, pit: null, sun: null, smoulderT: 0, tonight, vows: [...vows], boons: {}, guard: 0, hap: null, haps: [], hapAt: 125, lastHap: null, unlocked, gentle, sites: [], bargain: null, endless: false, dawnAt: 0, leg: 0, legAt: 0, rest: 0, road: [], dawned: [], dawnKills: 0, last: false, job: null, jobAt: gentle ? 175 : 100, stalls: [], stalled: false, juggle: null, tame, hurtAt: 0, stood: 0, stoodX: 0, stoodY: 0,
+    seed, rng, keeper, place, rush: nightOf, pal: pal && freshPal(pal, palRank), hunter: null, huntT: FIRST + (seed % 40), double: null, behind: null, terror: null, terrorAt: 150 + (seed % 30), terrorBag: [], lastTerror: null, ring: null, chalk: {}, climb: place === "chimney" ? freshClimb() : null, near: [], nearT: 0, beat: 0, wading: false, snag: 0, pull: null, skillT: 0, skillMax: 1, path: null, also: null, craft, relit: 0, carry, second: 0, glow: null, alight: 0, pit: null, sun: null, smoulderT: 0, tonight, vows: [...vows], boons: {}, guard: 0, hap: null, haps: [], hapAt: 125, lastHap: null, unlocked, gentle, sites: [], bargain: null, endless: false, dawnAt: 0, leg: 0, legAt: 0, rest: 0, road: [], dawned: [], dawnKills: 0, last: false, job: null, jobAt: gentle ? 175 : 100, stalls: [], stalled: false, juggle: null, tame, hurtAt: 0, stood: 0, stoodX: 0, stoodY: 0,
     deeds: { boxes: 0, curses: 0, grave: 0, bell: 0, shrine: 0, unhurt: 0, jobs: 0, shy: 0, scales: 0 }, dash: null, ward: null, tally: {}, floods: [], stoke: -99, nightIndex: night, night: nights[night], meta, omen,
     status: "play", t: 0, clock: 0, kills: 0, level: 1, xp: 0, need: xpNeed(1), nextId: 0,
     player: { x: 0, y: 0, px: 0, py: 0, r: 11, fx: 1, fy: 0, mx: 0, my: 0, hurtT: 0, hp: undefined, maxHp: undefined, moving: false },
@@ -46,9 +47,10 @@ export function createRun({ seed = 1, keeper = "maud", night = 0, meta = {}, ome
   };
   run.hurtPlayer = (amount, by) => hurtPlayer(run, amount, by);
   if (bent(run, "hunted")) run.huntT *= 0.5;
-  applyUpgrade(run, { kind: "weapon", id: keepers[keeper].weapon });
+  const own = isArm(arm) ? arm : keepers[keeper].weapon;
+  applyUpgrade(run, { kind: "weapon", id: own });
   if (omen && omens[omen].mods.extraWeapon) {
-    applyUpgrade(run, { kind: "weapon", id: rng.pick(Object.keys(weapons).filter((w) => w !== keepers[keeper].weapon)) });
+    applyUpgrade(run, { kind: "weapon", id: rng.pick(Object.keys(weapons).filter((w) => w !== own)) });
   }
   if (tonight.includes("sack")) applyUpgrade(run, { kind: "weapon", id: rng.pick(Object.keys(weapons).filter((id) => !run.weapons.some((w) => w.id === id))) });
   run.oil = run.stats.oilMax;
@@ -57,6 +59,7 @@ export function createRun({ seed = 1, keeper = "maud", night = 0, meta = {}, ome
   // Whatever a keeper never goes out without.
   for (const id of brings) applyUpgrade(run, { kind: "relic", id, n: 1 });
   if (tonight.includes("key")) applyUpgrade(run, rollRelic(run, "crowned"));
+  for (const c of carry) if (kit[c.id].start) run.xp += Array.from({ length: kit[c.id].start }, (_, i) => xpNeed(i + 1)).reduce((a, b) => a + b, 0);
   if (rush) { run.xp = rushXp(); run.hapAt = 1e9; }
   if (lamp) leaveLamp(run, lamp);
   if (practice) rehearse(run, practice);
@@ -182,7 +185,7 @@ function stepLamp(run, dt) {
 
 export function hurtPlayer(run, amount, by) {
   const p = run.player;
-  if (p.hurtT > 0 || amount <= 0 || run.safe || run.status !== "play" || sheltered(run, by) || (run.sun && run.path === "golden")) return;
+  if (p.hurtT > 0 || amount <= 0 || run.safe || run.status !== "play" || sheltered(run, by) || (run.sun && turned(run, "golden"))) return;
   if (run.juggle) { p.hurtT = 0.25; run.juggle.n += 2; run.events.push({ t: "catch", x: p.x, y: p.y, n: run.juggle.n }); return; }
   if (blessed(run, "shield")) {
     p.hurtT = 0.5; run.guard--;
@@ -327,7 +330,7 @@ export function choose(run, index) {
   run.status = "play";
   levelCheck(run);
   // Asked once, when nothing else is waiting for an answer.
-  if (run.status === "play" && !run.path && run.level >= PATH_LEVEL) run.status = "path";
+  if (run.status === "play" && ((!run.path && run.level >= PATH_LEVEL) || (run.path && !run.also && run.craft >= BOTH && run.level >= BOTH_AT))) run.status = "path";
   return true;
 }
 

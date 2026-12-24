@@ -90,5 +90,5 @@ test("coats and trails are bought or earned, and change nothing else", () => {
   assert.deepEqual([s.coats, s.coat, s.trails, s.trail], [["own", "choir"], "own", ["none", "ash"], "ash"]);
   assert.deepEqual([mergeSave({}).coat, mergeSave({}).trail], ["own", "none"]);
   grant(s, "tenth"); assert.ok(s.coats.includes("ember")); s.coat = "ember"; assert.equal(mergeSave(JSON.parse(JSON.stringify(s))).coat, "ember");
-  for (const list of [coats, trails]) for (const [id, x] of Object.entries(list)) { assert.ok(x.name && x.text); assert.ok(x.goal ? goals[x.goal].gives.coat === id || goals[x.goal].gives.trail === id : x.cost >= 0); }
+  for (const list of [coats, trails]) for (const [id, x] of Object.entries(list)) { assert.ok(x.name && x.text); assert.ok(x.goal ? goals[x.goal].gives.coat === id || goals[x.goal].gives.trail === id : x.card > 0 || x.best || x.cost >= 0); }
 });

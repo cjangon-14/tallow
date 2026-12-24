@@ -36,7 +36,7 @@ A night lasts eight minutes, with the place's own boss in the middle and the sam
 - **A parish register** to fill with everything you meet and find
 - **9 short-lived blessings**: double damage, speed, XP, range or attack speed, half the skill cooldown, a shield, life steal and a freeze
 - **Night events**: fog, a hungry minute, falling tallow, and a funeral you can rob
-- **7 keepers**, each with a skill of their own that turns into one of two things, 8 omens that bend the rules of a run, 5 vows that make it harder for more stubs, and permanent upgrades bought between runs
+- **7 keepers**, each with ten levels to learn, a second weapon to start with, and a skill of their own that turns into one of three things, 8 omens that bend the rules of a run, 5 vows that make it harder for more stubs, and permanent upgrades bought between runs
 - Every enemy winds up before it attacks, and stopping it in time calls the blow off
 - Best runs, progress and settings are saved in the browser. **Settings → Move progress** gives you a code or a file to carry them to another device
 

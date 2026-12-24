@@ -5,7 +5,9 @@ import { VERSION } from "./version.js";
 import { ready, once } from "./ready.js";
 import { keepRelics } from "./engine/upgrades.js";
 import { createRun, step, choose, reroll, banish, canBanish, kept, closeReliquary, answer, stayOut, choosePath, stubsEarned, unpick, STEP } from "./engine/world.js";
-import { MAX_WEAPONS, weapons, omens, keepers, chandlery, wares, panes, coats, trails, spentOn, upgradeCost, nights } from "./engine/data.js";
+import { MAX_WEAPONS, weapons, omens, keepers, chandlery, wares, kit, KIT_TOP, kitCost, POCKET, panes, coats, trails, spentOn, upgradeCost, nights } from "./engine/data.js";
+import { learn, levelOf, armOf, coatOf, ARM, COAT } from "./engine/craft.js";
+import { openBox } from "./box.js";
 import { places, placeIds } from "./engine/places.js";
 import { lying } from "./engine/leaves.js";
 import { happenings } from "./engine/happenings.js";
@@ -46,7 +48,7 @@ const store = load();
 const dev = new URLSearchParams(location.search).has("dev");
 const canvas = document.getElementById("view");
 // Whoever is standing on the title page has to be dressed for it.
-await ready?.bring([`keeper:${store.keeper}:${store.coat}`])?.catch(() => {});
+await ready?.bring([`keeper:${store.keeper}:${coatOf(store, store.keeper)}`])?.catch(() => {});
 const sprites = buildSprites(Math.min(2.6, 1.5 * Math.min(window.devicePixelRatio || 1, 2)));
 const view = createRenderer(canvas, sprites, store.settings, store);
 const audio = createAudio(store.settings);
@@ -144,10 +146,10 @@ function begin(seed = (Math.random() * 2 ** 32) >>> 0, where = null, daily = nul
   { const two = (daily?.vows ?? setup.vows).includes("two"); once(needs(daily?.rush ? Object.keys(places) : two ? [...new Set([setup.place, ...placeIds])] : [setup.place], daily?.keeper), () => setOut(seed, daily, tonight, first)); }
 }
 /** Every picture a night in those places is going to want. */
-const needs = (ids, who = setup.keeper) => [...ids.flatMap((id) => [`land:${id}`, `own:${id}`]), "enemies", "things", "arm:embers00", `keeper:${who}:${store.coat}`];
+const needs = (ids, who = setup.keeper) => [...ids.flatMap((id) => [`land:${id}`, `own:${id}`]), "enemies", "things", "arm:embers00", `keeper:${who}:${coatOf(store, who)}`];
 function setOut(seed, daily, tonight, first) {
   // Nothing bought or unlocked comes along on a daily night, so that everyone starts level.
-  run = createRun(daily ? { ...daily, night: 0, meta: {} } : { mastery: ranksOf(store.mastery), pal: pals[store.pal]?.has(store) ? store.pal : null, palRank: palRank(store.friends[store.pal]), seed, place: setup.place, keeper: setup.keeper, night: setup.night, meta: store.meta, omen: setup.omen, unlocked: unlocked(store.goals), tonight, brings: setup.keeper === "judith" && store.home ? ["ribbon"] : [], vows: store.wins ? setup.vows : [], gentle: first, lamp: store.lamp?.place === setup.place ? store.lamp : null, leaves: placeIds.includes(setup.place) ? lying(setup.place).filter((id) => !store.seen[id]) : [] });
+  run = createRun(daily ? { ...daily, night: 0, meta: {} } : { mastery: ranksOf(store.mastery), pal: pals[store.pal]?.has(store) ? store.pal : null, palRank: palRank(store.friends[store.pal]), seed, place: setup.place, keeper: setup.keeper, night: setup.night, meta: store.meta, craft: levelOf(store.craft[setup.keeper]), arm: armOf(store, setup.keeper), carry: store.carry.map((id) => ({ id, n: store.kit[id] })), omen: setup.omen, unlocked: unlocked(store.goals), tonight, brings: setup.keeper === "judith" && store.home ? ["ribbon"] : [], vows: store.wins ? setup.vows : [], gentle: first, lamp: store.lamp?.place === setup.place ? store.lamp : null, leaves: placeIds.includes(setup.place) ? lying(setup.place).filter((id) => !store.seen[id]) : [] });
   setup.back = false;
   run.daily = daily?.day ?? 0; run.week = daily?.key ?? 0;
   if (run.vows.includes("two")) for (const id of placeIds) sprites.land(id);
@@ -167,7 +169,7 @@ function setOut(seed, daily, tonight, first) {
 /** A night that counts for nothing: nothing is earned, nothing is written down, and any night that was left is still waiting afterwards. */
 const practiceNight = () => once(needs([setup.try.place]), practising);
 function practising() {
-  run = createRun({ seed: (Math.random() * 2 ** 32) >>> 0, place: setup.try.place, keeper: setup.keeper, practice: setup.try }); run.daily = run.week = 0; run.counts = false;
+  run = createRun({ seed: (Math.random() * 2 ** 32) >>> 0, place: setup.try.place, keeper: setup.keeper, craft: levelOf(store.craft[setup.keeper]), practice: setup.try }); run.daily = run.week = 0; run.counts = false;
   show(); mode = "play"; left = 0; botMove = null; guide = createGuide(store.taught);
   ui.card(["Practice", "Nothing here counts."], 3200);
 }
@@ -228,6 +230,9 @@ function settle() {
   const earned = stubsEarned(run);
   store.stubs += Math.max(0, earned - paid.stubs); paid.stubs = Math.max(paid.stubs, earned);
   (paid.risen ??= []).push(...practise(store.mastery, run, (paid.practised ??= {})).filter((id) => !paid.risen.includes(id)));
+  const up = learn(store, run, paid); (paid.grown ??= []).push(...up);
+  if (up.includes(COAT) && !store.coats.includes("best")) store.coats.push("best");
+  if (run.status !== "play" && !paid.box) paid.box = openBox(store, run, dayNumber());
   // Boss Night is a thing of its own. It opens no other nights and is not one of the best ones.
   if (won && !paid.won && run.rush) paid.won = true;
   if (won && !paid.won) {
@@ -320,9 +325,19 @@ function trade(name, value, el) {
   } else if (name === "pack") {
     if (store.tonight.includes(value)) { store.tonight = store.tonight.filter((id) => id !== value); store.stubs += wares[value].cost; said = "unpack"; }
     else if (pay(wares[value].cost)) { store.tonight.push(value); said = "pack"; }
+  } else if (name === "kit") {
+    // The first press buys it and puts it in a pocket. After that it goes in and out.
+    const has = store.kit[value], on = store.carry.includes(value);
+    if (has && on) { store.carry = store.carry.filter((id) => id !== value); said = "unpack"; }
+    else if (has || pay(kitCost(value, 0))) { store.kit[value] ??= 1; store.carry = [...store.carry, value].slice(-store.pockets); said = has ? "pocket" : "kit"; }
+  } else if (name === "mendkit") {
+    const n = store.kit[value];
+    if (n && n < KIT_TOP && pay(kitCost(value, n))) { store.kit[value] = n + 1; said = "work"; }
+  } else if (name === "pocket") {
+    if (store.pockets < 2 && pay(POCKET)) { store.pockets = 2; said = "work"; }
   } else if (LOOKS[name]) {
     const [all, list] = LOOKS[name];
-    if (store[all].includes(value) || (!list[value].goal && pay(list[value].cost))) { if (!store[all].includes(value)) store[all].push(value); store[name] = value; said = name; }
+    if (store[all].includes(value) || (list[value].cost >= 0 && !list[value].goal && pay(list[value].cost))) { if (!store[all].includes(value)) store[all].push(value); store[name] = value; said = name; }
   } else {
     if (!el.dataset.sure) { el.dataset.sure = "1"; el.textContent = "Press again to return everything"; return; }
     store.stubs += spentOn(store.meta); store.meta = {}; said = "back";
@@ -371,7 +386,7 @@ function act(name, value, el) {
   if (name === "accept" || name === "title") home();
   else if (name === "carryon") carryOn();
   else if (name === "putdown") { keep(); home(); }
-  else if (name === "setup") { newOmens(); once([`keeper:maud:${store.coat}`], () => ui.screens.setup(setup)); }
+  else if (name === "setup") { newOmens(); once(Object.keys(keepers).map((id) => `keeper:${id}:${coatOf(store, id)}`), () => ui.screens.setup(setup)); }
   else if (name === "shop" && setup.keeper === "judith" && store.keepers.includes("judith") && !store.home) homecoming();
   else if (name === "glass") { ui.screens.glass(); audio.play({ t: "gust", a: 0 }); }
   else if (name === "write") write(el);
@@ -389,6 +404,13 @@ function act(name, value, el) {
   } else if (name === "night") { setup.night = Number(value); ui.screens.setup(setup); refocus(`night:${value}`); }
   else if (name === "vow") { const on = !setup.vows.includes(value); setup.vows = on ? [...setup.vows, value] : setup.vows.filter((id) => id !== value); audio.play({ t: on ? "vow" : "ui" }); ui.screens.setup(setup); refocus(`vow:${value}`); }
   else if (name === "omen") { setup.omen = value; ui.screens.setup(setup); refocus(`omen:${value}`); }
+  else if (name === "arm") {
+    if (levelOf(store.craft[setup.keeper]) < ARM) return;
+    store.arms = store.arms.filter((id) => id !== setup.keeper); if (value === "1") store.arms.push(setup.keeper);
+    save(store); audio.play({ t: "ui" }); ui.screens.setup(setup); refocus(`arm:${value}`);
+  }
+  else if (name === "years") ui.screens.years(value);
+  else if (name === "box") ui.screens.box();
   else if (name === "start") begin();
   else if (name === "indoors") { if (performance.now() - shownAt > 500 && ended) { shownAt = performance.now(); ended(); } }
   else if (name === "back") { setup.back = value === "1"; ui.screens.setup(setup); refocus(`back:${value}`); }
@@ -416,7 +438,7 @@ function act(name, value, el) {
   else if (["startsafe", "loadwords", "copywords", "savenow", "stopsafe", "forget", "keep", "later"].includes(name)) safe(name, value, el);
   else if (name === "share") share(Number(value));
   else if (name === "picture") picture(value, el);
-  else if (["buy", "pack", "pane", "coat", "trail", "counter", "giveback"].includes(name)) trade(name, value, el);
+  else if (["buy", "pack", "kit", "mendkit", "pocket", "pane", "coat", "trail", "counter", "giveback"].includes(name)) trade(name, value, el);
   else if (name === "toggle") { 
     // After Escape in the middle of a night it is wanted but not there, and then a press brings it back.
     const back = value === "full" && !touch && store.settings.full && !document.fullscreenElement && !refused;
@@ -617,7 +639,7 @@ async function picture(how, el) {
     el.disabled = true;
     try {
       await Promise.all(["82px 'Pirata One'", "38px Fell", "italic 34px Fell"].map((f) => document.fonts.load(f)));
-      const blob = await new Promise((done) => pictureOf(run, sprites, store.coat).toBlob(done, "image/jpeg", 0.92)), file = new File([blob], "tallow.jpg", { type: "image/jpeg" });
+      const blob = await new Promise((done) => pictureOf(run, sprites, coatOf(store, run.keeper)).toBlob(done, "image/jpeg", 0.92)), file = new File([blob], "tallow.jpg", { type: "image/jpeg" });
       if (!box.isConnected) return;
       if (shot) URL.revokeObjectURL(shot.url);
       shot = { file, url: URL.createObjectURL(blob) };
@@ -746,7 +768,7 @@ function present(e) {
     if (e.t === "won" && run.counts) store.body = null;
     if (e.t === "dead" && !run.practice) {
       if (deadly.includes(run.by)) store.deaths[run.by] = (store.deaths[run.by] ?? 0) + 1;
-      if (run.counts) store.body = leaveBody(run, store.coat);
+      if (run.counts) store.body = leaveBody(run, coatOf(store, run.keeper));
       if (!run.daily && !run.week && !run.climb && !run.last && placeIds.includes(run.place)) store.lamp = { place: run.place, x: Math.round(run.player.x), y: Math.round(run.player.y), relic: kept(run) };
     }
     settle(); if (run.practice) { /* The night that was left is still there. */ } else if (e.t === "dead") dropNight(); else keepNight(run); mode = "ending"; endT = e.t === "won" ? 5 : 2.6; ui.quiet(); }
@@ -813,7 +835,7 @@ addEventListener("keydown", (e) => {
   if (e.code === "Escape" || e.code === "KeyP") { if (mode === "play") pause(); else if (mode === "paused") resume(); }
   else if (mode === "choosing" && /^(Digit|Numpad)[1-3]$/.test(e.code) && run.status === "levelup") act("choose", Number(e.code.at(-1)) - 1);
   else if (mode === "choosing" && /^(Digit|Numpad)[1-3]$/.test(e.code) && run.status === "reliquary" && chosen) act("relic", Number(e.code.at(-1)) - 1);
-  else if (mode === "choosing" && /^(Digit|Numpad)[12]$/.test(e.code) && run.status === "path") act("path", Number(e.code.at(-1)) - 1);
+  else if (mode === "choosing" && /^(Digit|Numpad)[123]$/.test(e.code) && run.status === "path") act("path", Number(e.code.at(-1)) - 1);
   else if (mode === "choosing" && e.code === "KeyR" && run.status === "levelup") act("reroll");
   else if (mode === "choosing" && e.code === "KeyB" && run.status === "levelup") act("banish");
 });

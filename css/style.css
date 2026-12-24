@@ -490,3 +490,13 @@ h2 small { font: italic 19px/1 var(--serif); color: var(--dim); }
 
 /* Taking a charm out of the coat. */
 .about .cut { margin-top: 8px; color: #7a1408; } .about .row { justify-content: flex-start; margin: 0; } .about .warn { color: #ffb39c; }
+
+/* What a keeper has learned, the parish box, and what he keeps under the counter. */
+.far { display: block; height: 10px; margin: 6px 0; background: #0d0704; border: 1px solid #6b4c2b; border-radius: 2px; overflow: hidden; } .far i { display: block; height: 100%; background: linear-gradient(#f6d58a, #c8772a); }
+.craft { margin-bottom: 18px; } .craft .far { max-width: 420px; } .lvl { color: var(--wax); }
+.levels, .boxes { list-style: none; margin: 14px 0; padding: 0; } .levels li { display: grid; grid-template-columns: 44px 1fr; align-items: baseline; padding: 9px 0; border-bottom: 1px dashed rgba(107, 76, 43, .6); color: var(--dim); } .levels b { font: 400 27px/1 var(--black); } .levels .got { color: var(--pale); } .levels .got b { color: var(--wax); }
+.boxes { display: grid; grid-template-columns: repeat(7, 1fr); gap: 8px; } .boxes li { display: grid; justify-items: center; align-content: start; gap: 4px; min-width: 0; padding: 10px 6px; text-align: center; background: #0d0704; border: 1px solid #3a2415; } .boxes .icon { width: 46px; height: 46px; } .boxes b { font: 400 20px/1.1 var(--black); } .boxes span { font-size: 15px; line-height: 1.2; } .boxes .got { opacity: .5; } .boxes .next { border-color: var(--wax); background: radial-gradient(ellipse at 50% 30%, rgba(255, 176, 84, .35), transparent 70%), #150b06; }
+.boxline { display: inline-flex; align-items: center; gap: 10px; }
+.kitbit { display: grid; grid-template-rows: 1fr auto; min-width: 0; } .kits { align-items: stretch; } .ware .takes { color: #d98a72; } .mend { font-size: 16px; line-height: 1.2; padding: 8px 6px 14px; min-height: 44px; }
+@media (max-width: 680px) { .boxes { grid-template-columns: repeat(4, 1fr); } .boxes li:last-child { grid-column: span 2; } .shopfront .tabs { gap: 4px; } .shopfront .tab { flex: 1 1 auto; padding-inline: 2px; font-size: 16.5px; } .boxline { flex-direction: column; gap: 5px; } .craft .picks.two { grid-template-columns: 1fr 1fr; gap: 8px; } }
+.years .tonight { gap: 30px; }
