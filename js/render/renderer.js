@@ -1,3 +1,4 @@
+/*! Tallow. Copyright (c) 2026 Cj Angon. All rights reserved. See LICENSE. */
 /**
  * Draws a run on a 2D canvas. Order: ground, stains, long shadows, bodies,
  * then a low-resolution sheet of darkness with holes burned in it, then the

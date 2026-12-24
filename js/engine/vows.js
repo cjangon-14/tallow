@@ -1,3 +1,4 @@
+/*! Tallow. Copyright (c) 2026 Cj Angon. All rights reserved. See LICENSE. */
 /** Promises made before a night. Each makes it worse in a different way, and pays for it. */
 export const vows = {
   wick: { icon: "shortwick", name: "Short Wick", text: "The lamp burns twice as fast, and nothing keeps it from burning down", pay: 0.2, mods: { oilMult: 2 } },

@@ -1,3 +1,4 @@
+/*! Tallow. Copyright (c) 2026 Cj Angon. All rights reserved. See LICENSE. */
 // Prints the line to put in js/glass.js, so that the words themselves are never kept in the project.
 //   node scripts/glass.mjs "the words" judith yesterday
 import { heard, tidy } from "../js/glass.js";

@@ -1,3 +1,4 @@
+/*! Tallow. Copyright (c) 2026 Cj Angon. All rights reserved. See LICENSE. */
 /** How each thing moves. Everything reads run.light, so the lamp is always part of the fight. */
 import { stepCalled } from "./skills.js";
 import { soon, later } from "./later.js";

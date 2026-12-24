@@ -1,3 +1,4 @@
+/*! Tallow. Copyright (c) 2026 Cj Angon. All rights reserved. See LICENSE. */
 // What came with 3.2: pairs, mastery, the One Before, Boss Night, companions and the Board School.
 import test from "node:test";
 import assert from "node:assert/strict";

@@ -1,3 +1,4 @@
+/*! Tallow. Copyright (c) 2026 Cj Angon. All rights reserved. See LICENSE. */
 // Tiny static server for local development. No dependencies.
 // Serves the site under /tallow/ too, to mirror a static host in a subfolder.
 import { createServer } from "node:http";

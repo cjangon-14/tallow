@@ -1,3 +1,4 @@
+/*! Tallow. Copyright (c) 2026 Cj Angon. All rights reserved. See LICENSE. */
 /**
  * Puts a night away as text and takes it up again exactly, down to the next random number.
  * A night is plain data apart from sets, and things that point at each other: a needle knows whom it is after.

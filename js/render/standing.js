@@ -1,7 +1,9 @@
+/*! Tallow. Copyright (c) 2026 Cj Angon. All rights reserved. See LICENSE. */
 /** Things that stand about in the dark: the mourner that is in every place, one thing that belongs to each of them, and what lies on the ground between. */
 import { createRng } from "../engine/rng.js";
 import { TAU, C, blob, poly, oval, line, curve, limb, flesh, hand, pressedFace, teeth, flame, candle, gaunt } from "./draw.js";
 import { skull, bone } from "./scenery.js";
+import { carve } from "./maker.js";
 
 const SACK_DARK = "#3b2f20", SACK = "#75623f", SACK_LIGHT = "#9c8659", ROPE = "#8d7748", RAG_DARK = "#1c1613", RAG = "#3a3028", RAG_LIGHT = "#564838";
 const ground = (g, w, col = "#0c0806") => { oval(g, col, 0, 2, w, w * 0.18); };
@@ -87,7 +89,7 @@ export const yardThings = {
     for (const x of [-34, 32]) { poly(g, D, [[x - 6, 3], [x - 5, -62], [x + 6, -62], [x + 7, 3]]); poly(g, L, [[x + 1, 1], [x + 1, -60], [x + 4, -60], [x + 5, 1]]); poly(g, S, [[x - 8, -58], [x - 7, -65], [x + 8, -65], [x + 9, -58]]); }
     blob(g, "#050303", [[-19, 4], [-20, -40], [-12, -54], [0, -58], [13, -54], [20, -40], [19, 4]]); poly(g, "#241c17", [[4, 5], [5, -53], [15, -51], [24, -42], [25, 9]]); for (const y of [-44, -24, -6]) line(g, C.iron, 1.8, [6, y], [24, y + 2]); poly(g, "#3a2e25", [[9, 4], [10, -50], [14, -48], [14, 5]]);
     oval(g, "#cfc49a", -10, -32, 1.4); oval(g, "#cfc49a", -4, -32.6, 1.4); hand(g, C.skinMid, 4, -22, 0.15, 11, 5, 1, 1.4, 0.2); hand(g, C.skinMid, 5, -39, -0.1, 10, 5, 1, 1.3, 0.2); for (let i = 0; i < 6; i++) curve(g, C.hair, 1.2, [-14 + i * 2.4, -36], [-15 + i * 2.6, -20], [-16 + i * 3, 2]);
-    skull(g, 1, -80, 1.05, 0, L); for (const d of [-1, 1]) for (let i = 0; i < 4; i++) curve(g, D, 1.5, [1 + d * 8, -84 + i * 2], [1 + d * (15 + i), -88 + i * 5], [1 + d * (19 - i * 2), -77 + i * 3]);
+    carve(g, 1, -64.6, 5.4, 50); skull(g, 1, -80, 1.05, 0, L); for (const d of [-1, 1]) for (let i = 0; i < 4; i++) curve(g, D, 1.5, [1 + d * 8, -84 + i * 2], [1 + d * (15 + i), -88 + i * 5], [1 + d * (19 - i * 2), -77 + i * 3]);
     line(g, "#15110e", 1.4, [-28, -62], [-22, -46], [-27, -34], [-23, -14]); for (let i = 0; i < 9; i++) { const x = -48 + r.next() * 30; curve(g, "#2c3220", 1.5, [x, 4], [x + r.range(-6, 6), -24], [x + r.range(-10, 14), -r.range(36, 74)]); } drips(g, C.rawDark, [[-8, 4, 5, 3], [-14, 4, 3, 2.4]]);
   },
 };

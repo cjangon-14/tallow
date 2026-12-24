@@ -1,3 +1,4 @@
+/*! Tallow. Copyright (c) 2026 Cj Angon. All rights reserved. See LICENSE. */
 /** Being an app: a copy kept on the device, a place on the home screen, and new versions when they come. */
 const local = ["localhost", "127.0.0.1"].includes(location.hostname);
 const inApp = matchMedia("(display-mode: fullscreen), (display-mode: standalone)").matches || navigator.standalone === true;

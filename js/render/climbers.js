@@ -1,3 +1,4 @@
+/*! Tallow. Copyright (c) 2026 Cj Angon. All rights reserved. See LICENSE. */
 /** Everything that is only inside the chimney: who lives in it, what they have left there, the bricks and the wax. */
 import { TAU, C, canvas, blob, poly, oval, line, curve, limb, flesh, hand, pressedFace, teeth, flame, gaunt } from "./draw.js";
 import { skull, bone, flats as yardFlats } from "./scenery.js";

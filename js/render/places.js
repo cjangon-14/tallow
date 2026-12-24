@@ -1,3 +1,4 @@
+/*! Tallow. Copyright (c) 2026 Cj Angon. All rights reserved. See LICENSE. */
 /** The fen, the rendering house, and what the school, the fair and the chimney leave here: what stands in them, what lies on the ground, and the ground. */
 import { TAU, C, blob, poly, oval, line, curve, limb, flesh, hand, pressedFace, teeth, flame, candle } from "./draw.js";
 import { props as yard, flats as yardFlats, gore, skull, bone } from "./scenery.js";

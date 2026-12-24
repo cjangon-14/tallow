@@ -1,3 +1,4 @@
+/*! Tallow. Copyright (c) 2026 Cj Angon. All rights reserved. See LICENSE. */
 /**
  * After the first dawn, for anyone who stays out: the same eight minutes again, somewhere else.
  * Each stretch has its own place, its own boss halfway through and Mother Render at the end of it.

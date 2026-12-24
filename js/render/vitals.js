@@ -1,3 +1,4 @@
+/*! Tallow. Copyright (c) 2026 Cj Angon. All rights reserved. See LICENSE. */
 /** The two things keeping you alive: a heart that drains, and a lantern with the fat burning down in it. */
 import { createRng } from "../engine/rng.js";
 

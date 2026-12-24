@@ -1,3 +1,4 @@
+/*! Tallow. Copyright (c) 2026 Cj Angon. All rights reserved. See LICENSE. */
 /** The keepers, the churchyard, and what is left lying in it. */
 import { createRng } from "../engine/rng.js";
 import { TAU, C, INK, canvas, blob, poly, oval, line, curve, limb, flesh, hand, pressedFace, teeth, flame, candle } from "./draw.js";

@@ -1,3 +1,4 @@
+/*! Tallow. Copyright (c) 2026 Cj Angon. All rights reserved. See LICENSE. */
 /**
  * The director paces the night. It decides who comes out of the dark and when,
  * and it spends fear carefully: quiet, a cue, the thing itself, then room to breathe.

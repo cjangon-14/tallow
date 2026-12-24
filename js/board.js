@@ -1,3 +1,4 @@
+/*! Tallow. Copyright (c) 2026 Cj Angon. All rights reserved. See LICENSE. */
 /** Talks to the score server in server/. Nothing is sent until somebody chooses a name. */
 import { isName } from "./names.js";
 

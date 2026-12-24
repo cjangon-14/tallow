@@ -1,3 +1,4 @@
+/*! Tallow. Copyright (c) 2026 Cj Angon. All rights reserved. See LICENSE. */
 /**
  * One thing to be done in each place, for anybody who wants to. It is marked on the map, it starts when you get
  * there, and it pays a relic. Leaving it alone costs nothing.

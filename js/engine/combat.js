@@ -1,3 +1,4 @@
+/*! Tallow. Copyright (c) 2026 Cj Angon. All rights reserved. See LICENSE. */
 /** Damage, deaths, drops and the automatic weapons. */
 import { enemies as DEFS, MAX_ENEMIES, lastOf } from "./data.js";
 import { heal, sworn } from "./vows.js";

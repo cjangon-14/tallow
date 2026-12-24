@@ -1,3 +1,4 @@
+/*! Tallow. Copyright (c) 2026 Cj Angon. All rights reserved. See LICENSE. */
 /**
  * Where the night happens. A place can put things in the ground that matter: deep water in
  * the fen, fire grates in the rendering house. They are worked out from the seed and the

@@ -1,3 +1,4 @@
+/*! Tallow. Copyright (c) 2026 Cj Angon. All rights reserved. See LICENSE. */
 /** Things lying about that make you stronger for a few seconds. `mult` multiplies the finished stats. */
 export const boons = {
   fury: { name: "2x Damage", text: "Hit twice as hard", lasts: 12, rgb: "255, 92, 58", mult: { damage: 2 } },

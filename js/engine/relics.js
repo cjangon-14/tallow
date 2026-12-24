@@ -1,3 +1,4 @@
+/*! Tallow. Copyright (c) 2026 Cj Angon. All rights reserved. See LICENSE. */
 /**
  * Relics: things found in chests. They stack, take up no room, and last until the run ends.
  * `mods` are added to the keeper's stats once for each copy carried.

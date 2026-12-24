@@ -1,3 +1,4 @@
+/*! Tallow. Copyright (c) 2026 Cj Angon. All rights reserved. See LICENSE. */
 /** The ones that only come out after the first dawn: the Iron Verger, the Gravedigger and the Mute. */
 import { C, blob, poly, oval, line, curve, limb, flesh, hand, teeth, flame, candle, gaunt, folds } from "./draw.js";
 

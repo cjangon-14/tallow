@@ -1,3 +1,4 @@
+/*! Tallow. Copyright (c) 2026 Cj Angon. All rights reserved. See LICENSE. */
 // The score server on this computer, for trying the board without a Cloudflare account. Scores are forgotten when it stops.
 import { createServer } from "node:http";
 import { localBoard } from "./d1.mjs";

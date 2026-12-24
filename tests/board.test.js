@@ -1,3 +1,4 @@
+/*! Tallow. Copyright (c) 2026 Cj Angon. All rights reserved. See LICENSE. */
 import test from "node:test";
 import assert from "node:assert/strict";
 import worker, { believable } from "../server/worker.js";

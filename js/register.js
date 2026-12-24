@@ -1,3 +1,4 @@
+/*! Tallow. Copyright (c) 2026 Cj Angon. All rights reserved. See LICENSE. */
 /** The parish register: everything you have met, found or stood in, and what is written beside it. */
 import { evolutions } from "./engine/data.js";
 import { leafIds, allLeaves, carried, LAST } from "./engine/leaves.js";

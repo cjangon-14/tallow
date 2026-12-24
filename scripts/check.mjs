@@ -1,3 +1,4 @@
+/*! Tallow. Copyright (c) 2026 Cj Angon. All rights reserved. See LICENSE. */
 // Checks that every script parses and every local file the site asks for exists.
 import { readdir, readFile, access } from "node:fs/promises";
 import { execFileSync } from "node:child_process";
@@ -21,6 +22,8 @@ for (const f of files) {
     await access(join(dirname(f), r)).catch(() => fail(`${name}: missing ${r}`));
   }
 }
+const NOTICE = "Tallow. Copyright (c) 2026 Cj Angon. All rights reserved. See LICENSE.";
+for (const f of files) { const name = relative(ROOT, f).replaceAll("\\", "/"); if (/^((js|scripts|server|tests|css)\/.*|sw|index|icon)\.(m?js|css|html|svg|sql|jsonc)$/.test(name) && !(await readFile(f, "utf8")).slice(0, 400).includes(NOTICE)) fail(`${name}: no copyright notice at the top`); }
 const { version } = JSON.parse(await readFile(join(ROOT, "package.json"), "utf8"));
 if (!(await readFile(join(ROOT, "js/version.js"), "utf8")).includes(`"${version}"`)) fail(`js/version.js does not match package.json (${version})`);
 if (!(await readFile(join(ROOT, "CHANGELOG.md"), "utf8")).includes(`## ${version} `)) fail(`CHANGELOG.md has no section for ${version}`);

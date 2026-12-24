@@ -1,3 +1,4 @@
+/*! Tallow. Copyright (c) 2026 Cj Angon. All rights reserved. See LICENSE. */
 /**
  * Every weapon, in four states: as found, better, at its best, and evolved. `t` says which, 0 to 3.
  * Each is drawn round the middle of a 100 unit square. Whatever flies points right. The cards show the same drawings.

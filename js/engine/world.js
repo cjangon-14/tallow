@@ -1,3 +1,4 @@
+/*! Tallow. Copyright (c) 2026 Cj Angon. All rights reserved. See LICENSE. */
 /**
  * One run of Tallow. Pure rules: no DOM, no audio, no wall-clock time.
  * Call step() with a fixed dt and read run.events for anything worth showing.

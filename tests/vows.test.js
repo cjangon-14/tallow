@@ -1,3 +1,4 @@
+/*! Tallow. Copyright (c) 2026 Cj Angon. All rights reserved. See LICENSE. */
 import test from "node:test";
 import assert from "node:assert/strict";
 import { createRun, step, stubsEarned, stayOut, STEP } from "../js/engine/world.js";

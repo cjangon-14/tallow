@@ -1,3 +1,4 @@
+/*! Tallow. Copyright (c) 2026 Cj Angon. All rights reserved. See LICENSE. */
 /** What the jobs and the two stalls look like, and the road that everything goes back to. */
 import { TAU, C, INK, blob, poly, oval, line, curve, limb, flesh, hand, teeth, flame, candle } from "./draw.js";
 import { flats as yardFlats, skull } from "./scenery.js";

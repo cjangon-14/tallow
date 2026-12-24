@@ -1,3 +1,4 @@
+/*! Tallow. Copyright (c) 2026 Cj Angon. All rights reserved. See LICENSE. */
 /**
  * Somebody to go with you. They follow, they help, and they can be lost: put down, they wait where they
  * fell for a little while, and only you can pick them up again. Never on a daily night or in anything scored.

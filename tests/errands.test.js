@@ -1,3 +1,4 @@
+/*! Tallow. Copyright (c) 2026 Cj Angon. All rights reserved. See LICENSE. */
 // What came with 3.6.0: the road at the end of five dawns, jobs, stalls, the juggler's boy and companions that learn.
 import test from "node:test";
 import assert from "node:assert/strict";

@@ -1,3 +1,4 @@
+/*! Tallow. Copyright (c) 2026 Cj Angon. All rights reserved. See LICENSE. */
 /** The one thing each keeper does on purpose. Everything else they carry works by itself. */
 import { heal } from "./vows.js";
 import { keepers, enemies } from "./data.js";

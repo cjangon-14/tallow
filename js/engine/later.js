@@ -1,3 +1,4 @@
+/*! Tallow. Copyright (c) 2026 Cj Angon. All rights reserved. See LICENSE. */
 /**
  * Things that have been set going but have not happened yet.
  * They are written down by name rather than kept as functions, so that a night can be put away and taken up again.

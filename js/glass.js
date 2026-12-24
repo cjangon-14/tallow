@@ -1,3 +1,4 @@
+/*! Tallow. Copyright (c) 2026 Cj Angon. All rights reserved. See LICENSE. */
 /**
  * There is somebody at the window of the Chandlery, and it can be told things.
  * What it is waiting to hear is not written here, only what that turns into, so reading this gives nothing away.

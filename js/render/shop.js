@@ -1,3 +1,4 @@
+/*! Tallow. Copyright (c) 2026 Cj Angon. All rights reserved. See LICENSE. */
 /** Inside the Chandlery: Amos Candler, his counter, and what hangs from the ceiling. Drawn once for each colour of lamp. */
 import { createRng } from "../engine/rng.js";
 import { TAU, C, canvas, blob, poly, oval, line, curve, limb, hand, candle, pressedFace, finish } from "./draw.js";

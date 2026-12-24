@@ -1,3 +1,4 @@
+/*! Tallow. Copyright (c) 2026 Cj Angon. All rights reserved. See LICENSE. */
 /** One night a day, the same for everyone, worked out from the date alone. Only the first try counts. */
 import { createRng } from "./engine/rng.js";
 import { keepers, omens, NIGHT_LENGTH } from "./engine/data.js";

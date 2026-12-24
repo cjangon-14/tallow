@@ -1,7 +1,9 @@
 {
   "name": "tallow",
-  "version": "3.9.7",
+  "version": "3.9.8",
   "private": true,
+  "author": "Cj Angon",
+  "license": "SEE LICENSE IN LICENSE",
   "description": "Tallow: a horror survival roguelike for the browser. Keep the lamp lit until dawn.",
   "type": "module",
   "scripts": {

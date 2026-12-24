@@ -1,3 +1,4 @@
+/*! Tallow. Copyright (c) 2026 Cj Angon. All rights reserved. See LICENSE. */
 /**
  * Places worth walking to. Stand by one for a moment and it does something for you, at a price.
  * There is no button: staying put is the whole of it, and it is hard enough.

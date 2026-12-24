@@ -1,3 +1,4 @@
+/*! Tallow. Copyright (c) 2026 Cj Angon. All rights reserved. See LICENSE. */
 /** What the helpless ones look like, and every face that fills the screen. */
 import { createRng } from "../engine/rng.js";
 import { TAU, C, canvas, blob, poly, oval, line, curve, limb, flesh, hand, teeth, flame, gaunt, folds } from "./draw.js";

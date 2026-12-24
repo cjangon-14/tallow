@@ -1,3 +1,4 @@
+/*! Tallow. Copyright (c) 2026 Cj Angon. All rights reserved. See LICENSE. */
 /** The Board School: who is still in it, what they left lying about, and the floor. Also the two who can go with you, and the One Before. */
 import { TAU, C, blob, poly, oval, line, curve, limb, flesh, hand, teeth, flame, candle, pressedFace, gaunt, folds } from "./draw.js";
 import { skull, bone, flats as yardFlats } from "./scenery.js";

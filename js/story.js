@@ -1,3 +1,4 @@
+/*! Tallow. Copyright (c) 2026 Cj Angon. All rights reserved. See LICENSE. */
 /**
  * The torn pages: what happened to the parish, a piece at a time. Kept apart from the code so it can be edited as writing.
  *

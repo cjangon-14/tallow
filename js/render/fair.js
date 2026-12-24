@@ -1,3 +1,4 @@
+/*! Tallow. Copyright (c) 2026 Cj Angon. All rights reserved. See LICENSE. */
 /** The Martinmas Fair: who runs it, what is left of the stalls, and the grass it was set up on. */
 import { TAU, C, blob, poly, oval, line, curve, limb, flesh, hand, teeth, flame, candle, gaunt, folds } from "./draw.js";
 import { skull, flats as yardFlats } from "./scenery.js";

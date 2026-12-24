@@ -1,3 +1,4 @@
+/*! Tallow. Copyright (c) 2026 Cj Angon. All rights reserved. See LICENSE. */
 /** A picture of how a night went, to send to somebody: you, what found you, how long it took and what you had with you. */
 import { places } from "./engine/places.js";
 import { keepers, weapons, evolutions, nights } from "./engine/data.js";
@@ -5,6 +6,7 @@ import { lookOf } from "./engine/upgrades.js";
 import { createRng } from "./engine/rng.js";
 import { closeUp, clock } from "./ui.js";
 import { deathLine } from "./text.js";
+import { mark } from "./render/maker.js";
 
 export const WIDE = 1080, HIGH = 1350;
 const TAU = Math.PI * 2, BLACK = `"Pirata One", "Old English Text MT", serif`, SERIF = `Fell, "Palatino Linotype", Georgia, serif`;
@@ -90,6 +92,7 @@ export function pictureOf(run, sprites, coat = "own") {
     const s = sprites.arm(w.id, lookOf(w.level, w.evolved)), [sx, sy, d] = (s.close ??= closeUp(s.img)), x = WIDE / 2 + (i - (held.length - 1) / 2) * (size + 22);
     glow2(g, x, top + size / 2, size * 0.75); g.drawImage(s.img, sx, sy, d, d, x - size / 2, top, size, size);
   });
+  g.fillStyle = "rgba(179,154,108,.6)"; g.font = `italic 17px ${SERIF}`; g.fillText(`Tallow, a game by ${mark}`, WIDE / 2, HIGH - 9);
   return c;
 }
 const glow2 = (g, x, y, r) => { const f = g.createRadialGradient(x, y, 0, x, y, r); f.addColorStop(0, "rgba(190,120,50,.34)"); f.addColorStop(1, "rgba(190,120,50,0)"); g.fillStyle = f; g.fillRect(x - r, y - r, r * 2, r * 2); };

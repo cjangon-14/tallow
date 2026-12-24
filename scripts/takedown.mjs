@@ -1,3 +1,4 @@
+/*! Tallow. Copyright (c) 2026 Cj Angon. All rights reserved. See LICENSE. */
 // Prints the command that takes a name off the board for good: npm run takedown -- "Some Name" 123
 // The player keeps their scores as Nameless, and cannot choose another name.
 import { isName } from "../js/names.js";

@@ -1,3 +1,4 @@
+/*! Tallow. Copyright (c) 2026 Cj Angon. All rights reserved. See LICENSE. */
 /**
  * The seven who carry the lamp. Feet at 0, facing right, about sixty tall.
  * Each has a build, a walk and an outline of their own, so that they can be told apart by shape alone.

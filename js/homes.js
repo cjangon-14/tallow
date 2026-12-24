@@ -1,3 +1,4 @@
+/*! Tallow. Copyright (c) 2026 Cj Angon. All rights reserved. See LICENSE. */
 /**
  * What is waiting for each of them the first time they get home. One short scene each. Judith has a longer one of
  * her own, in the Chandlery. The same things are true here as in story.js: the light that got you home is a candle,

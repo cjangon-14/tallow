@@ -1,3 +1,4 @@
+/*! Tallow. Copyright (c) 2026 Cj Angon. All rights reserved. See LICENSE. */
 /**
  * You, where you fell on the last daily night. Only for looking at: it is not part of the night's rules,
  * touches no chance and pays nothing, so that a scored night is still the same for everybody.

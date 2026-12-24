@@ -1,3 +1,4 @@
+/*! Tallow. Copyright (c) 2026 Cj Angon. All rights reserved. See LICENSE. */
 /** The Snuffer: employed to put out the candles after evensong. Faces right, feet at the origin, like the rest of the congregation. */
 import { C, blob, poly, oval, line, curve, limb, flesh, hand, teeth, folds } from "./draw.js";
 

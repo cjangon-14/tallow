@@ -1,3 +1,4 @@
+/*! Tallow. Copyright (c) 2026 Cj Angon. All rights reserved. See LICENSE. */
 /** Torn pages lying about in the dark. Two at most in a night, always the next ones this place has to tell. */
 import { drop } from "./combat.js";
 

@@ -1,3 +1,4 @@
+/*! Tallow. Copyright (c) 2026 Cj Angon. All rights reserved. See LICENSE. */
 import { goalIds } from "../js/goals.js";
 import { placeIds } from "../js/engine/places.js";
 import { chandlery } from "../js/engine/data.js";

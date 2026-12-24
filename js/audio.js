@@ -1,3 +1,4 @@
+/*! Tallow. Copyright (c) 2026 Cj Angon. All rights reserved. See LICENSE. */
 /**
  * All sound is synthesised here with the Web Audio API: no samples, no downloads.
  * It should sound like wood, wax, bone and bells: low and warm. Bare noise reads as static, so it is kept dark and quiet.

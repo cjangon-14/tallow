@@ -1,3 +1,4 @@
+/*! Tallow. Copyright (c) 2026 Cj Angon. All rights reserved. See LICENSE. */
 /**
  * The board for the daily night, and progress for those who want it kept, as a Cloudflare Worker with a D1 database.
  *   GET  /board?day=N   the best twenty

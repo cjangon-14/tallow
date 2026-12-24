@@ -1,3 +1,4 @@
+/*! Tallow. Copyright (c) 2026 Cj Angon. All rights reserved. See LICENSE. */
 /**
  * Boss Night: all six of the great ones, one after another, with a short rest and a chest between them.
  * The lamp goes out before each, and when it comes back you are standing wherever that one belongs.

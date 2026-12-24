@@ -1,3 +1,4 @@
+/*! Tallow. Copyright (c) 2026 Cj Angon. All rights reserved. See LICENSE. */
 /** Using a weapon a great deal. Counted in enemies put down with it, over every night there has ever been. */
 export const RANKS = [
   { at: 400, name: "Practised", bonus: 0.04 },

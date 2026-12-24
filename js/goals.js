@@ -1,3 +1,4 @@
+/*! Tallow. Copyright (c) 2026 Cj Angon. All rights reserved. See LICENSE. */
 /** Things worth doing on purpose. Each is done once, and some of them add something new to every night after. */
 import { relics } from "./engine/relics.js";
 import { charms, keepers, panes, coats, trails } from "./engine/data.js";

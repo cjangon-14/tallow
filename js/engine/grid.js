@@ -1,3 +1,4 @@
+/*! Tallow. Copyright (c) 2026 Cj Angon. All rights reserved. See LICENSE. */
 /** Hashed spatial grid, rebuilt every step. Buckets are reused, not reallocated. */
 const CELL = 48;
 const SIZE = 4096;

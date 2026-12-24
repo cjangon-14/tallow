@@ -1,3 +1,4 @@
+/*! Tallow. Copyright (c) 2026 Cj Angon. All rights reserved. See LICENSE. */
 /**
  * The congregation. Every figure faces right with its feet at the origin, in world units.
  * o.p is the walk phase, o.w how far wound up (0..1), o.a how far into the blow (0..1).

@@ -1,0 +1,35 @@
+Tallow
+Copyright (c) 2026 Cj Angon. All rights reserved.
+
+This covers everything in this repository except the typefaces listed below:
+the code, drawings, icons, sounds, music, writing, story, characters, and the
+design of the game as it is expressed in them.
+
+You may:
+
+- play Tallow, for free, where Cj Angon has published it, and install it from
+  there on your own devices
+- share links to it, and share pictures, videos and streams of yourself
+  playing it
+- read this source code to see how it works
+
+Without written permission from Cj Angon, you may not:
+
+- copy, host, republish, sell or give away the game or any part of it, changed
+  or unchanged
+- use its code, drawings, sounds, writing or characters in another project
+- publish it under another name, or claim that you made it
+- remove or change the copyright notices
+
+Nothing here takes away rights that the law gives you, or those that GitHub's
+terms give its users for public repositories. To ask for permission, open an
+issue at https://github.com/cjangon-14/tallow.
+
+THE GAME IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND. TO THE EXTENT THE
+LAW ALLOWS, CJ ANGON IS NOT LIABLE FOR ANY DAMAGE ARISING FROM ITS USE.
+
+Typefaces
+
+The files in fonts/ belong to their own authors and are used under the SIL Open
+Font License 1.1. Pirata One is by Rodrigo Fuenzalida and Nicolas Massi, and IM
+Fell DW Pica is by Igino Marini. Their licences are in the same folder.

@@ -1,3 +1,4 @@
+/*! Tallow. Copyright (c) 2026 Cj Angon. All rights reserved. See LICENSE. */
 // Just enough of Cloudflare's D1, on top of Node's own SQLite, to run the score server here and in tests.
 import { DatabaseSync } from "node:sqlite";
 import { readFileSync } from "node:fs";

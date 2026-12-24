@@ -1,3 +1,4 @@
+/*! Tallow. Copyright (c) 2026 Cj Angon. All rights reserved. See LICENSE. */
 /**
  * A controller: Xbox, PlayStation, or anything else a browser calls "standard".
  * It walks and uses the skill during a night, and moves around the menus the rest of the time.

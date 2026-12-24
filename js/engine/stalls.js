@@ -1,3 +1,4 @@
+/*! Tallow. Copyright (c) 2026 Cj Angon. All rights reserved. See LICENSE. */
 /**
  * Two stalls at the Martinmas Fair that are still open. Both are games of skill, and neither of them costs anything.
  * While somebody is playing, everybody else stops to watch.

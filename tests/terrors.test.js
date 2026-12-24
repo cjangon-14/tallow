@@ -1,3 +1,4 @@
+/*! Tallow. Copyright (c) 2026 Cj Angon. All rights reserved. See LICENSE. */
 /** The ones that take something away: that each does what its card says, and that doing what it says is enough. */
 import { test } from "node:test";
 import assert from "node:assert/strict";

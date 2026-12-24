@@ -1,3 +1,4 @@
+/*! Tallow. Copyright (c) 2026 Cj Angon. All rights reserved. See LICENSE. */
 /** Small seeded random generator (mulberry32). Same seed, same night. */
 export function createRng(seed) {
   let s = seed >>> 0;

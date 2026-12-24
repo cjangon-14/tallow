@@ -1,3 +1,4 @@
+/*! Tallow. Copyright (c) 2026 Cj Angon. All rights reserved. See LICENSE. */
 /**
  * The ones that take something away from you: the light and your weapons, your back, your feet, or the lamp
  * itself. None of them can be hurt, and none of them is part of the crowd. Each says once what to do about it,

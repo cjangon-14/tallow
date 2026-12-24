@@ -1,3 +1,4 @@
+-- Tallow. Copyright (c) 2026 Cj Angon. All rights reserved. See LICENSE.
 -- One row for each player on each daily night. No accounts, emails or addresses.
 CREATE TABLE IF NOT EXISTS entries (
   day    INTEGER NOT NULL,

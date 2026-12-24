@@ -1,3 +1,4 @@
+/*! Tallow. Copyright (c) 2026 Cj Angon. All rights reserved. See LICENSE. */
 /**
  * Eight pairs of weapons that do something together. Carrying both halves is all it takes.
  * Once both halves have evolved the pair grows into its `full` form, and `run.bound` lists it as well.

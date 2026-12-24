@@ -1,3 +1,4 @@
+/*! Tallow. Copyright (c) 2026 Cj Angon. All rights reserved. See LICENSE. */
 // What came with 3.8.0: who comes out after the first dawn, the unpicker, and a button for the scales.
 import { test } from "node:test";
 import assert from "node:assert/strict";

@@ -1,3 +1,4 @@
+/*! Tallow. Copyright (c) 2026 Cj Angon. All rights reserved. See LICENSE. */
 // Writes the changelog into js/news.js for the What's New screen, then the list of files and the build name into sw.js. Run it after changing anything the game loads.
 import { readdir, readFile, writeFile } from "node:fs/promises";
 import { createHash } from "node:crypto";
@@ -14,7 +15,7 @@ export async function news() {
     else if (list.length && line.startsWith("- ")) list.at(-1).lines.push(line.slice(2));
     else if (list.length && line.trim()) list.at(-1).lead = line.trim();
   }
-  const want = `/** Every version and what it brought. Written from CHANGELOG.md by \`npm run offline\`, so change it there. */\nexport const news = [\n${list.map((n) => `  ${JSON.stringify(n)},\n`).join("")}];\n`;
+  const want = `/*! Tallow. Copyright (c) 2026 Cj Angon. All rights reserved. See LICENSE. */\n/** Every version and what it brought. Written from CHANGELOG.md by \`npm run offline\`, so change it there. */\nexport const news = [\n${list.map((n) => `  ${JSON.stringify(n)},\n`).join("")}];\n`;
   const have = await readFile(join(ROOT, "js/news.js"), "utf8").catch(() => "");
   return { want, fresh: have.replaceAll("\r\n", "\n") === want };
 }

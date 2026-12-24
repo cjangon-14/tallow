@@ -1,3 +1,4 @@
+/*! Tallow. Copyright (c) 2026 Cj Angon. All rights reserved. See LICENSE. */
 /**
  * All tunable content: weapons, charms, enemies, keepers, omens, nights and
  * permanent upgrades. No logic here beyond small text helpers.

@@ -1,3 +1,4 @@
+/*! Tallow. Copyright (c) 2026 Cj Angon. All rights reserved. See LICENSE. */
 /** A map on a scrap of skin. Whatever is walking shows up on it as blood; whatever is worth having, as gold. */
 import { boons } from "../engine/boons.js";
 import { grate, turning } from "../engine/places.js";

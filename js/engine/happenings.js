@@ -1,3 +1,4 @@
+/*! Tallow. Copyright (c) 2026 Cj Angon. All rights reserved. See LICENSE. */
 /** Things that happen to the whole night at once. Each is announced, lasts a while, and gives as well as takes. */
 import { soon, later } from "./later.js";
 import { NIGHT_LENGTH, BOSS_TIME } from "./data.js";

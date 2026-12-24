@@ -3,6 +3,10 @@
 To release a version: add a section here, then change the number in `js/version.js` and `package.json`. Players read this in the game, so run `npm run offline` afterwards.
 Fixes raise the last number (1.0.1), new content the middle one (1.1.0), and a big overhaul the first (2.0.0).
 
+## 3.9.8 (24 December 2026)
+
+- The game says who made it now, at the top of this page and on the pictures you share
+
 ## 3.9.7 (24 December 2026)
 
 - Every icon for charms, relics, skills and wares has light, shadow and dirt on it now, like the weapons. The Thimble, the Linchpin, the Widow's Ring, the Lucky Toe and the Render's Thumb have been drawn again

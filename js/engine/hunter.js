@@ -1,3 +1,4 @@
+/*! Tallow. Copyright (c) 2026 Cj Angon. All rights reserved. See LICENSE. */
 /**
  * The One Before: whoever carried this lamp until you did. It cannot be hurt, and it is not one of the
  * crowd, so no weapon ever looks at it. It walks after you for half a minute, the lamp sinks as it comes

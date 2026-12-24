@@ -1,3 +1,4 @@
+/*! Tallow. Copyright (c) 2026 Cj Angon. All rights reserved. See LICENSE. */
 /** The one night that has been left and not finished. It stays on this device, apart from the rest of the progress. */
 import { putAway, takeUp } from "./engine/keeping.js";
 import { VERSION } from "./version.js";

@@ -1,3 +1,4 @@
+/*! Tallow. Copyright (c) 2026 Cj Angon. All rights reserved. See LICENSE. */
 /** Everything kept between visits. Survives missing, blocked or damaged storage. */
 import { chandlery, keepers, wares, panes, coats, trails, nights, weapons } from "./engine/data.js";
 import { cleanSeen, deadly } from "./register.js";

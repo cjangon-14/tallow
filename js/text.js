@@ -1,3 +1,4 @@
+/*! Tallow. Copyright (c) 2026 Cj Angon. All rights reserved. See LICENSE. */
 import { boons } from "./engine/boons.js";
 import { pals } from "./engine/pals.js";
 /** Everything the parish says. Kept apart from the code so it can be edited as writing. */

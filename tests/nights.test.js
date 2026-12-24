@@ -1,3 +1,4 @@
+/*! Tallow. Copyright (c) 2026 Cj Angon. All rights reserved. See LICENSE. */
 /** Sending cards away, going back for a lamp, practising, and what is waiting at home. */
 import { test } from "node:test";
 import assert from "node:assert/strict";

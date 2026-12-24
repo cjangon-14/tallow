@@ -1,3 +1,4 @@
+/*! Tallow. Copyright (c) 2026 Cj Angon. All rights reserved. See LICENSE. */
 /** Menus and heads-up display. Plain DOM; the game itself never waits on it. */
 import { weaponStats, lookOf, waitsFor } from "./engine/upgrades.js";
 import { weapons, evolutions, charms, keepers, omens, nights, chandlery, shelves, wares, panes, coats, trails, tell, NO_REACH, spentOn, upgradeCost, NIGHT_LENGTH, MAX_LEVEL, second, secondText, PATH_LEVEL, lastOf } from "./engine/data.js";
@@ -30,6 +31,7 @@ import { vows, vowPay } from "./engine/vows.js";
 import * as text from "./text.js";
 import { waiting } from "./left.js";
 import { VERSION } from "./version.js";
+import { mark, year } from "./render/maker.js";
 import { news } from "./news.js";
 
 const $ = (id) => document.getElementById(id);
@@ -290,12 +292,13 @@ export function createUi({ store, sprites, act }) {
         <div class="fixed"><button data-mat="leather" class="btn" type="button" data-do="daily">Daily night ${zero(dayNumber())}${n?.counts && n.day === dayNumber() ? ", not finished" : playedDaily(store, dayNumber()) ? ", played" : ""}</button>${store.runs ? `<button data-mat="leather" class="btn week" type="button" data-do="weekly">Weekly challenge</button><button data-mat="leather" class="btn week" type="button" data-do="bossnight">Boss Night</button>` : ""}</div>${BOARD && !n ? `<small class="soft why">Same for everyone. Scores go on the leaderboard.</small>` : ""}
         <div>${BOARD ? `<button class="btn bare" type="button" data-do="board:${dayNumber()}">Leaderboard</button>` : ""}<button class="btn bare" type="button" data-do="shop">Chandlery</button><button class="btn bare" type="button" data-do="register">Collection</button><button class="btn bare" type="button" data-do="goals">Goals</button><button class="btn bare" type="button" data-do="help">How to survive</button><button class="btn bare" type="button" data-do="best">Best nights</button><button class="btn bare" type="button" data-do="settings">Settings</button>${app.install ? `<button class="btn bare" type="button" data-do="install">Install</button>` : ""}</div>
         ${app.update ? `<button class="btn bare new" type="button" data-do="renew">A new version is ready. Load it</button>` : ""}<span class="soft">${b ? `Best: ${b.won ? `reached dawn, ${nights[b.night]?.name ?? ""}` : `lasted ${clock(b.t)}`}` : "Nobody has come back yet."}${store.nights ? `<span class="high">Highest night open: ${zero(store.nights + 1)} of ${zero(nights.length)}</span>` : ""}</span><button class="btn bare version" type="button" data-do="news">Version ${VERSION}: what's new${store.runs && store.news !== VERSION ? `<b class="fresh">New</b>` : ""}</button></nav></div>`, { mode: "clear" });
-      const at = drawWordmark(screen.querySelector(".wordmark canvas"));
+      const at = drawWordmark(screen.querySelector(".wordmark canvas")); let taps = 0;
+      screen.querySelector(".wordmark").addEventListener("click", (e) => { if (++taps === 7) e.currentTarget.nextElementSibling.textContent = `${mark} made this, in ${year}.`; });
       screen.querySelectorAll(".flame").forEach((f, i) => { f.style.left = `${at[i][0]}%`; f.style.top = `${at[i][1]}%`; });
     },
     news() {
       const safe = (t) => t.replaceAll("&", "&amp;").replaceAll("<", "&lt;");
-      show(`<div data-mat="leather" class="sheet wide news"><h1>What's new</h1>${news.map((n) => `<section><h2>${zero(n.v)}${n.v === VERSION ? " <small>You are playing this one</small>" : ""}</h2><p class="soft">${n.date}${n.lead ? `. ${safe(n.lead)}` : ""}</p><ul>${n.lines.map((l) => `<li>${safe(l)}</li>`).join("")}</ul></section>`).join("")}<div class="row stay"><button data-mat="skin" class="btn main" type="button" data-first data-do="title">Back</button></div></div>`);
+      show(`<div data-mat="leather" class="sheet wide news"><h1>What's new</h1><p class="soft">Tallow. © ${year} ${mark}. All rights reserved.</p>${news.map((n) => `<section><h2>${zero(n.v)}${n.v === VERSION ? " <small>You are playing this one</small>" : ""}</h2><p class="soft">${n.date}${n.lead ? `. ${safe(n.lead)}` : ""}</p><ul>${n.lines.map((l) => `<li>${safe(l)}</li>`).join("")}</ul></section>`).join("")}<div class="row stay"><button data-mat="skin" class="btn main" type="button" data-first data-do="title">Back</button></div></div>`);
     },
     setup(s) {
       show(`<div data-mat="leather" class="sheet wide"><h1>Who carries the lamp?</h1>${ends()}<div class="picks two">${Object.entries(keepers).map(([id, k]) => {

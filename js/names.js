@@ -1,3 +1,4 @@
+/*! Tallow. Copyright (c) 2026 Cj Angon. All rights reserved. See LICENSE. */
 /**
  * Names for the board: typed, or picked from the lists below. The page and the server both check them with this file,
  * and the server's answer is the one that counts. No filter catches everything, so a name can also be taken down: see the README.

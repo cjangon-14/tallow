@@ -1,3 +1,4 @@
+/*! Tallow. Copyright (c) 2026 Cj Angon. All rights reserved. See LICENSE. */
 /**
  * Leather, skin and iron for the menus, painted in code at the size they are needed.
  * Any element with data-mat="leather" or "skin" gets its own torn, stained piece.

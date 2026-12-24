@@ -1,3 +1,4 @@
+/*! Tallow. Copyright (c) 2026 Cj Angon. All rights reserved. See LICENSE. */
 /**
  * The inside of the works chimney. Four floors one above the other, each shut off by a hatch, and
  * hot wax coming up from below. "Up" is up the screen, so a higher floor has a smaller y.

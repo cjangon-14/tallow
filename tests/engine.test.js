@@ -1,3 +1,4 @@
+/*! Tallow. Copyright (c) 2026 Cj Angon. All rights reserved. See LICENSE. */
 import { swarmTarget } from "../js/engine/director.js";
 import test from "node:test";
 import assert from "node:assert/strict";

@@ -1,3 +1,4 @@
+/*! Tallow. Copyright (c) 2026 Cj Angon. All rights reserved. See LICENSE. */
 /** A plain autopilot, used by the balance simulator and the ?dev test hook. Not part of the game. */
 import { weapons, evolutions } from "./data.js";
 import { canEvolve, keepRelics } from "./upgrades.js";

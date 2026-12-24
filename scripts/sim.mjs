@@ -1,3 +1,4 @@
+/*! Tallow. Copyright (c) 2026 Cj Angon. All rights reserved. See LICENSE. */
 /**
  * Plays whole nights without a browser and prints how they went. For balance.
  *   npm run sim -- --runs=40 --keeper=maud --night=0 --meta=0..1 --skill=1 [--verbose] [--endless=1]

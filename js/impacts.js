@@ -1,3 +1,4 @@
+/*! Tallow. Copyright (c) 2026 Cj Angon. All rights reserved. See LICENSE. */
 /**
  * The sounds that happen many times a second, worked out once as short recordings.
  * Each is a snap to say when, a body to say how hard, and a texture to say what it was.

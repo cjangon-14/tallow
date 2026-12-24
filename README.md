@@ -132,3 +132,7 @@ Opening the game with `?dev` adds `window.tallow`, with an autopilot (`tallow.bo
 ## Credits
 
 Design, code, art, sound and writing are original to this project. The genre owes a debt to *Vampire Survivors* and *Survivor.io*; no names, art or designs are taken from either.
+
+## Copyright
+
+Copyright (c) 2026 Cj Angon. All rights reserved. The source is here to be read, not reused: you may not copy, host, sell or republish the game or any part of it without permission. See [LICENSE](LICENSE). The typefaces belong to their own authors.

@@ -1,3 +1,4 @@
+/*! Tallow. Copyright (c) 2026 Cj Angon. All rights reserved. See LICENSE. */
 /**
  * Every figure in the game, drawn in code once at load and kept as bitmaps.
  * The drawings are in figures.js and scenery.js; this turns them into frames.

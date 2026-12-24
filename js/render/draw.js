@@ -1,3 +1,4 @@
+/*! Tallow. Copyright (c) 2026 Cj Angon. All rights reserved. See LICENSE. */
 /** Shared drawing tools: soft shapes, limbs, hands, and the engraved finish every figure gets. */
 import { createRng } from "../engine/rng.js";
 

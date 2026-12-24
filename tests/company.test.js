@@ -1,3 +1,4 @@
+/*! Tallow. Copyright (c) 2026 Cj Angon. All rights reserved. See LICENSE. */
 // What came with 2.20: four more things that happen at night, the weekly challenge, Judith's ribbon and controllers.
 import test from "node:test";
 import assert from "node:assert/strict";

@@ -1,3 +1,4 @@
+/*! Tallow. Copyright (c) 2026 Cj Angon. All rights reserved. See LICENSE. */
 /**
  * One hint at a time, each the first time it matters, and gone as soon as it has been done.
  * Knows nothing about the page: step() is given the night and says what to show.

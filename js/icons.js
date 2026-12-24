@@ -1,3 +1,4 @@
+/*! Tallow. Copyright (c) 2026 Cj Angon. All rights reserved. See LICENSE. */
 /**
  * Engraved marks for weapons, charms and gifts: bone, iron, ink and blood on a 64 unit plate.
  * Each is a self-contained image, so the rough ink edge is rasterised once and then cached.
